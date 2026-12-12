@@ -51,7 +51,7 @@ inline std::string language_panel(const fs::path& root,const fs::path& profile) 
     input>>selected;
     if(std::none_of(available.begin(),available.end(),[&](auto language){return selected==language.code;}))
         selected="en";
-    std::string html=R"(<p class="language-help">Only in-game messages change. Voices stay in English.</p><div class="language-options">)";
+    std::string html=R"(<p class="language-help">Choose the in-game text. Voices stay in English.</p><div class="language-options">)";
     for(auto language:available) {
         html+="<button data-action=\"language-"+std::string(language.code)+"\"";
         if(selected==language.code)html+=" class=\"selected\"";

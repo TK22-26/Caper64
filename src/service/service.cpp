@@ -161,7 +161,7 @@ struct Installation {
         return {{"revision",c.revision},{"message","USA "+c.revision+" verified and imported locally."}};
     }
     json support() const {
-        json report{{"version","0.1.0"},{"system",engine},{"cartridges",json::array()}};
+        json report{{"version","0.1.1"},{"system",engine},{"cartridges",json::array()}};
         for (string rev : {"1.1", "1.0"}) {
             report["cartridges"].push_back({{"revision",rev},{"imported",fs::is_regular_file(rom(rev))},
                 {"runtime",fs::is_regular_file(bin/rev/engine)},{"save_present",fs::is_regular_file(pak(rev))}});

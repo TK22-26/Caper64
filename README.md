@@ -19,7 +19,7 @@
 
 ## Start playing
 
-**Local preview 0.1.0** · Windows x64 and Linux x86-64. The complete campaign is awaiting playtesting.
+**Local preview 0.1.1** · Windows x64 and Linux x86-64. The complete campaign is awaiting playtesting.
 
 1. Pick the build for your system and keep the entire package together.
 2. Open **Caper64** and choose **Select ROM**. Use an unmodified 16 MiB USA 1.0 or 1.1 dump in `.z64`, `.v64` or `.n64` format. Extract zipped ROMs first.
@@ -34,7 +34,9 @@ Use a Vulkan-capable GPU with a current driver. Windows also needs the [Microsof
 
 ### Text language
 
-English is the default. When compatible local `.c64lang` files are installed in a `languages` folder beside Caper64, choose **Game → Text language** before pressing Play. The selection applies to dialogue, pickup messages and inventory names. Voices, menus and images stay in English. The standard package contains no translation files.
+English is the default. With compatible `.c64lang` files installed in a `languages` folder beside Caper64, choose **Game → Text language** before pressing Play. The standard package contains no translation files.
+
+The latest pack format supports dialogue, pickups, inventory names, Controller Pak prompts, save and options menus, credit headings and selected signs. Episode cards keep their original lettering with a translated subtitle. Earlier packs cover dialogue, pickups and inventory names only. Voices and the launcher interface remain in English.
 
 ## Controls
 

@@ -188,9 +188,12 @@ def bridge(directory, selected, data, generated, candidates, boundaries):
     stores = {}
     renamed = {a: 0 for a in hooks if a not in excluded}
     renamed[pi_start]=0
-    # Both supported USA revisions use the same text entry points. The ROM
-    # hash is checked before generation. Addresses of data differ by revision.
-    text_hooks = [0x80042608, 0x8003BE30, 0x8003E620, 0x8003E76C, 0x8003EAF8, 0x8003EBBC]
+    # Normalize the font routines to their USA 1.1 identifiers. The earlier
+    # dialogue and inventory routines stayed in place in both revisions.
+    text_hooks = {a: a for a in [0x80042608, 0x8003BE30, 0x8003E620, 0x8003E76C, 0x8003EAF8, 0x8003EBBC]}
+    font_shift = 0 if selected["header_revision_byte"] else 0x50
+    for entry in (0x8005FB2C, 0x80067818, 0x80067F20):
+        text_hooks[entry - font_shift] = entry
     renamed.update({address: 0 for address in text_hooks})
     for source in sorted(generated.iterdir()):
         target = private_generated / source.name
@@ -209,12 +212,12 @@ def bridge(directory, selected, data, generated, candidates, boundaries):
     registry = ['#include "boot_host.h"', 'extern "C" {', '#include "funcs.h"',
                 '#include "hardware_boundaries.h"', '}']
     registry.append('#include "language.hpp"')
-    for address in text_hooks:
+    for address, entry in text_hooks.items():
         name = names[address]
         registry.extend([
             f'extern "C" void original_{name}(uint8_t*, recomp_context*);',
             f'extern "C" void {name}(uint8_t* ram, recomp_context* ctx) {{',
-            f'    caper::text_call(0x{address:08X}u, ram, ctx, original_{name});',
+            f'    caper::text_call(0x{entry:08X}u, ram, ctx, original_{name});',
             '}'])
     registry.extend([
         f'extern "C" void original_{names[pi_start]}(uint8_t*, recomp_context*);',
