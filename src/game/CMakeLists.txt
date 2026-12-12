@@ -11,13 +11,12 @@ add_executable(caper-game boot_host.cpp audio_bridge.cpp language.cpp
     ${resident_sources} "${SCOOBY_PRIVATE_BOOT_DIR}/registry.cpp")
 target_compile_features(caper-game PRIVATE c_std_17 cxx_std_20)
 target_include_directories(caper-game PRIVATE "${SCOOBY_PRIVATE_BOOT_DIR}"
-    "${SCOOBY_PRIVATE_BOOT_DIR}/recompiled" "${CMAKE_CURRENT_SOURCE_DIR}" ../../include)
+    ../../external/rt64/src/contrib/json "${SCOOBY_PRIVATE_BOOT_DIR}/recompiled" "${CMAKE_CURRENT_SOURCE_DIR}" ../../include)
 if(WIN32)
     target_link_libraries(caper-game PRIVATE winmm)
 else()
     find_package(SDL2 REQUIRED CONFIG)
     target_link_libraries(caper-game PRIVATE SDL2::SDL2 ${CMAKE_DL_LIBS})
-    target_include_directories(caper-game PRIVATE ../../external/rt64/src/contrib/json)
 endif()
 if(MSVC)
     # Host errors may cross the generated C frames.

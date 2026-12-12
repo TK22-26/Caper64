@@ -1,11 +1,10 @@
-// Transparent RmlUi surface adapted from JFG's MIT launcher presentation.
+// RmlUi launcher surface adapted from JFG's MIT launcher presentation.
 // Copyright and license terms are in third_party/jfg/LICENSE.
 #include "surface.hpp"
 #include <RmlUi_Platform_Win32.h>
 #include <RmlUi_Renderer_DX11.h>
 #include <d3d11.h>
 #include <dxgi1_2.h>
-#include <dcomp.h>
 #include <wrl/client.h>
 #include <fstream>
 #include <stdexcept>
@@ -30,9 +29,7 @@ struct Surface::Impl {
     ComPtr<ID3D11DeviceContext> gpu;
     ComPtr<IDXGISwapChain1> swap;
     ComPtr<ID3D11RenderTargetView> target;
-    ComPtr<IDCompositionDevice> composition;
-    ComPtr<IDCompositionTarget> composition_target;
-    ComPtr<IDCompositionVisual> visual;
+    std::unique_ptr<PadMenu> overlay;
     LogSystem system;
     TextInputMethodEditor_Win32 ime;
     std::unique_ptr<RenderInterface_DX11> renderer;
@@ -55,12 +52,9 @@ Surface::Surface(HWND window,const std::filesystem::path& assets,const std::file
     ComPtr<IDXGIFactory2> factory;check(adapter->GetParent(IID_PPV_ARGS(&factory)));
     DXGI_SWAP_CHAIN_DESC1 desc{};desc.Width=desc.Height=1;desc.Format=DXGI_FORMAT_B8G8R8A8_UNORM;
     desc.SampleDesc.Count=1;desc.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT;desc.BufferCount=2;
-    desc.SwapEffect=DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;desc.AlphaMode=DXGI_ALPHA_MODE_PREMULTIPLIED;
-    check(factory->CreateSwapChainForComposition(s.device.Get(),&desc,nullptr,&s.swap));
-    check(DCompositionCreateDevice(dxgi.Get(),IID_PPV_ARGS(&s.composition)));
-    check(s.composition->CreateTargetForHwnd(window,TRUE,&s.composition_target));
-    check(s.composition->CreateVisual(&s.visual));check(s.visual->SetContent(s.swap.Get()));
-    check(s.composition_target->SetRoot(s.visual.Get()));check(s.composition->Commit());
+    desc.SwapEffect=DXGI_SWAP_EFFECT_FLIP_DISCARD;desc.AlphaMode=DXGI_ALPHA_MODE_IGNORE;
+    check(factory->CreateSwapChainForHwnd(s.device.Get(),window,&desc,nullptr,nullptr,&s.swap));
+    check(factory->MakeWindowAssociation(window,DXGI_MWA_NO_ALT_ENTER));
     s.system.SetWindow(window);
     s.renderer=std::make_unique<LauncherRenderer>(s.device.Get(),assets);
     if(!panel) {
@@ -75,7 +69,7 @@ Surface::Surface(HWND window,const std::filesystem::path& assets,const std::file
        !Rml::LoadFontFace(utf8(assets/"fonts/JetBrainsMono[wght].ttf")))
         throw std::runtime_error("Cannot load the bundled launcher fonts");
     }
-    s.context=Rml::CreateContext(panel?"scooby-panel":"scooby-launcher",{1,1},s.renderer.get());
+    s.context=Rml::CreateContext("caper64-"+std::to_string(reinterpret_cast<uintptr_t>(window)),{1,1},s.renderer.get());
     if(!s.context)throw std::runtime_error("Cannot create RmlUi context");
     s.document=s.context->LoadDocument(utf8(assets/(panel?"panel.rml":"main.rml")));
     if(!s.document)throw std::runtime_error("Cannot load launcher interface");
@@ -96,18 +90,26 @@ void Surface::resize(){
     check(s.device->CreateRenderTargetView(buffer.Get(),nullptr,&s.target));
     s.context->SetDimensions({w,h});s.renderer->SetViewport(w,h);
 }
-void Surface::render(){
+PadMenu& Surface::pad_menu() {
+    auto& s=*impl_;
+    if(!s.overlay)s.overlay=std::make_unique<PadMenu>(s.device.Get(),s.gpu.Get());
+    return *s.overlay;
+}
+PadMenu::Result Surface::render(scooby::launcher::Preferences* prefs){
     auto& s=*impl_;
     const double scene_time=s.system.GetElapsedTime();
-    scene_motion::update(s.document,scene_time);s.context->Update();const float clear[]{0,0,0,0};s.gpu->ClearRenderTargetView(s.target.Get(),clear);
+    scene_motion::update(s.document,scene_time);s.context->Update();const float clear[]{0.06f,0.04f,0.10f,1.f};s.gpu->ClearRenderTargetView(s.target.Get(),clear);
     s.renderer->BeginFrame();s.context->Render();s.renderer->EndFrame(s.target.Get());
-    check(s.swap->Present(1,0));
+    auto result=PadMenu::Result::none;
+    if(prefs && s.overlay && s.overlay->visible()){
+        s.gpu->OMSetRenderTargets(1,s.target.GetAddressOf(),nullptr);
+        result=s.overlay->render(*prefs,s.width,s.height);
+    }
+    check(s.swap->Present(0,0));
+    return result;
 }
 void Surface::message(HWND source,UINT m,WPARAM w,LPARAM l){
     auto& s=*impl_;
-    // The bar and the input shield share one RmlUi context, but Windows sends
-    // mouse-leave events separately for each HWND. The stock single-window
-    // tracker would clear the dropdown hover as soon as the pointer enters it.
     if(m==WM_MOUSEMOVE) {
         if(s.mouse_window!=source) {
             if(s.mouse_window) {

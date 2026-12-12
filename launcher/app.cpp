@@ -12,6 +12,7 @@
 #include <dwmapi.h>
 #include <wrl/client.h>
 #include <deque>
+#include <map>
 #include <sstream>
 #include <iomanip>
 #include <functional>
@@ -21,7 +22,6 @@ using namespace scooby;
 using namespace scooby::launcher;
 using Microsoft::WRL::ComPtr;
 namespace {
-constexpr int menu_height_dp=24; // Kept in sync with #bar.
 std::wstring wide(const std::string& s) {
     const int n=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s.data(),int(s.size()),nullptr,0);
     if(n<=0 && !s.empty())throw std::runtime_error("Invalid UTF-8 text");
@@ -65,9 +65,16 @@ struct Process {
 };
 LRESULT CALLBACK panel_procedure(HWND,UINT,WPARAM,LPARAM);
 struct App : Rml::EventListener {
-    HWND window=nullptr,viewport_window=nullptr,shield=nullptr,render=nullptr;
+    HWND window=nullptr;
+    App* host=nullptr;
+    std::map<std::string,std::unique_ptr<App>> panels;
+    std::wstring session_name;
+    bool waiting_for_frame=false;
+    bool chord_ready=false;
+    float wheel=0;
     HANDLE instance_lock=INVALID_HANDLE_VALUE,job=nullptr;
-    std::unique_ptr<Surface> surface,panel_surface;
+    std::unique_ptr<Surface> main_surface,panel_surface;
+    Surface* surface=nullptr;
     HWND panel_window=nullptr;
     bool exit_after_play=false;
     Preferences panel_saved;
@@ -83,28 +90,48 @@ struct App : Rml::EventListener {
     json catalog;
     std::string page,status="Checking local game files...",operation_name;
     std::deque<std::pair<std::string,std::string>> actions;
-    bool fullscreen=false,manual_pause=false,closing=false,quick_play=false,building=false,invalid_settings=false;
+    bool manual_pause=false,closing=false,quick_play=false,building=false,invalid_settings=false;
     bool last_active=true;
     int learning=-1,pad_learning=-1;
     bool pad_released=false,home_pad_ready=false;
     ULONGLONG stop_began=0,last_health=0;
-    ULONGLONG resize_pause_until=0;
-    bool resizing=false;
-    WINDOWPLACEMENT placement{sizeof(WINDOWPLACEMENT)};
     Rml::Element* element(const char* id){
         if(panel_surface)if(auto* e=panel_surface->document()->GetElementById(id))return e;
         return surface->document()->GetElementById(id);
     }
-    Surface* active_surface(){return modal()?panel_surface.get():surface.get();}
+    Surface* active_surface(){return modal()?panel_surface.get():surface;}
     HWND active_window() const{return modal()?panel_window:window;}
     bool settings_page() const{return page=="audio" || page=="video";}
-    void preview_settings(){if(channel)channel->configure(preferences.game);}
     void cancel_draft(){
-        if(!draft_active)return;
-        const auto saved=panel_saved;draft_active=false;
-        if(fullscreen!=saved.fullscreen)toggle_fullscreen();
-        if(preferences.width!=saved.width || preferences.height!=saved.height)window_size(saved.width,saved.height);
-        preferences=saved;save();
+        if(draft_active){preferences=panel_saved;draft_active=false;}
+    }
+    void open_panel(const std::string& name) {
+        auto& panel=panels[name];
+        if(!panel) {
+            panel=std::make_unique<App>();
+            panel->host=this; panel->window=window; panel->surface=surface;
+            panel->root=root; panel->profile=profile; panel->executable=executable;
+        }
+        panel->catalog=catalog;
+        if(!panel->modal()) {
+            panel->preferences=preferences;
+            panel->show_page(name);
+        }
+        if(IsIconic(panel->panel_window))ShowWindow(panel->panel_window,SW_RESTORE);
+        SetForegroundWindow(panel->panel_window);
+    }
+    void hide_panels(){
+        for(auto& [name,panel]:panels){
+            panel->actions.clear();
+            if(panel->modal())panel->show_page("");
+        }
+    }
+    void shutdown_panels(){
+        for(auto& [name,panel]:panels){
+            panel->panel_surface.reset();
+            if(panel->panel_window)DestroyWindow(panel->panel_window);
+        }
+        panels.clear();
     }
     void update_draft(){
         if(!draft_active)return;
@@ -118,7 +145,7 @@ struct App : Rml::EventListener {
     void ensure_panel(){
         if(panel_window)return;
         panel_window=CreateWindowExW(0,L"Caper64SettingsWindow",L"Caper64 settings",WS_OVERLAPPEDWINDOW,
-            0,0,720,700,window,nullptr,GetModuleHandleW(nullptr),nullptr);
+            0,0,720,700,window,nullptr,GetModuleHandleW(nullptr),this);
         if(!panel_window)throw std::runtime_error("Cannot create settings window");
         const BOOL dark=TRUE;DwmSetWindowAttribute(panel_window,20,&dark,sizeof(dark));
         SendMessageW(panel_window,WM_SETICON,ICON_BIG,reinterpret_cast<LPARAM>(LoadIconW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(1))));
@@ -152,18 +179,14 @@ struct App : Rml::EventListener {
     }
     std::string controller_choices() {
         controller_mask=connected_controllers();
-        // Show actual connected pads only. Pick the first available pad when
-        // the previous selection is automatic, legacy keyboard-only, or removed.
-        int selected=preferences.game.device;
-        if(selected<=0 || !(controller_mask&(1u<<(selected-1)))){
-            selected=-1;for(unsigned i=0;i<4;++i)if(controller_mask&(1u<<i)){selected=int(i+1);break;}
+        // Opening the editor or unplugging a pad must not rewrite the
+        // device selected in the game menu.
+        std::vector<std::pair<int,std::string>> choices{{-1,"First connected"},{0,"Keyboard only"}};
+        for(int slot=1;slot<=4;++slot){
+            const bool connected=(controller_mask&(1u<<(slot-1)))!=0;
+            if(connected || slot==preferences.game.device)
+                choices.emplace_back(slot,"Xbox Controller "+std::to_string(slot)+(connected?"":" (offline)"));
         }
-        if(selected!=preferences.game.device){preferences.game.device=selected;save();}
-        std::vector<std::pair<int,std::string>> choices;
-        if(controller_mask){
-            for(unsigned i=0;i<4;++i)if(controller_mask&(1u<<i))choices.emplace_back(i+1,"Xbox Controller "+std::to_string(i+1));
-        }
-        if(choices.empty())return "<select id=\"setting-device\" data-setting=\"device\" disabled=\"disabled\"><option value=\"-1\">No controller connected</option></select>";
         return select("device",preferences.game.device,choices);
     }
     void update_controller_status(){
@@ -178,7 +201,6 @@ struct App : Rml::EventListener {
                 selector->HideSelectBox();selector->RemoveAll();
                 current->SetInnerRML(markup.substr(begin,end-begin));
                 selector->SetValue(std::to_string(preferences.game.device));
-                if(mask)current->RemoveAttribute("disabled");else current->SetAttribute("disabled","");
                 building=was_building;
             }
         }
@@ -191,10 +213,9 @@ struct App : Rml::EventListener {
         label("controller-status",keyboard_tab?"Keys stand in for the N64 controller":preferences.game.device==0?"Controller input disabled":connected.empty()?"Connect an XInput gamepad or use the keyboard.":"Connected: "+connected);
         label("device-state",keyboard_tab?"Ready":preferences.game.device==0?"Disabled":available?"Connected":"Disconnected");element("device-pill")->SetClass("offline",!available);
     }
-    bool playing() const {return game.running();}
+    bool playing() const {return host ? host->playing() : game.handle!=nullptr;}
     bool popup() const {return page.rfind("menu-",0)==0;}
     bool modal() const {return !page.empty() && !popup();}
-    int scaled(int n) const{return MulDiv(n,int(GetDpiForWindow(window)),96);}
     void label(const char* id,const std::string& text){
         if(std::string(id)=="dialog-title"){SetWindowTextW(panel_window,wide(text).c_str());return;}
         element(id)->SetInnerRML(escaped(text));
@@ -211,16 +232,39 @@ struct App : Rml::EventListener {
         label("capture-current","Current binding: "+(pad?pad_name(preferences.game.pad.at(index)):key_name(preferences.game.keys.at(index))));
         label("capture-count","");element("capture-progress")->SetProperty("width","100%");
     }
-    void set_status(const std::string& text){status=text;if(surface)label("status",text.rfind("Ready",0)==0?"Ready":text);}
+    void set_status(const std::string& text){
+        if(host){host->set_status(text);return;}
+        status=text;
+        if(surface)label("status",text.starts_with("Ready")?"In game, press Esc or Back + Start for settings and Quit.":text);
+    }
     void save() {
-        if(draft_active){preview_settings();update_draft();return;}
+        if(playing())return;
+        if(draft_active){update_draft();return;}
+        if(host) {
+            // Modeless tools only commit the fields they edit. A volume
+            // change must not replace a pending display or binding change.
+            auto next=host->preferences;
+            auto& dst=next.game;
+            const auto& src=preferences.game;
+            if(page=="video") {
+                next.width=preferences.width;next.height=preferences.height;
+                next.fullscreen=preferences.fullscreen;next.pause_inactive=preferences.pause_inactive;
+                dst.resolution=src.resolution;dst.filtering=src.filtering;
+            } else if(page=="audio") {
+                dst.volume=src.volume;dst.muted=src.muted;
+            } else if(page=="controllers") {
+                dst.keys=src.keys;dst.pad=src.pad;dst.device=src.device;dst.deadzone=src.deadzone;
+            } else return;
+            atomic_json(profile/"settings.json",serialize(next));
+            host->preferences=preferences=next;
+            return;
+        }
         if(invalid_settings) {
             const auto original=profile/"settings.json";
             if(fs::exists(original))fs::copy_file(original,profile/("settings-invalid-"+std::to_string(GetTickCount64())+".json"));
             invalid_settings=false;
         }
         atomic_json(profile/"settings.json",serialize(preferences));
-        if(channel)channel->configure(preferences.game);
     }
     void ProcessEvent(Rml::Event& event) override {
         if(building)return;
@@ -246,60 +290,35 @@ struct App : Rml::EventListener {
             actions.emplace_back(name,page==name?"toggle":"open");
         } else actions.emplace_back(name,"");
     }
-    void layout() {
-        RECT area{};GetClientRect(window,&area);const int top=scaled(menu_height_dp),bottom=scaled(32);
-        MoveWindow(viewport_window,0,top,std::max(1L,area.right),std::max(1L,area.bottom-top-bottom),TRUE);
-        const auto fitted=launcher::viewport(area.right,area.bottom-top-bottom);
-        if(render && IsWindow(render))MoveWindow(render,fitted.x,fitted.y,fitted.width,fitted.height,TRUE);
-        MoveWindow(shield,0,top,std::max(1L,area.right),std::max(1L,area.bottom-top-bottom),FALSE);
-        if(surface)surface->resize();
-    }
-    void sync_capture() {
+    void layout(){if(surface && !IsIconic(window))surface->resize();}
+    void sync_focus(){
         const auto foreground=GetForegroundWindow();
         const bool active=foreground==window || (foreground && GetAncestor(foreground,GA_ROOTOWNER)==window);
-        const bool resize_pause=resizing || GetTickCount64()<resize_pause_until;
-        const bool capture=!page.empty() || !active || manual_pause || closing || resize_pause;
-        const bool home_visible=!render || !channel || frontend::read((*channel)->tasks)==0;
-        const bool shield_visible=!page.empty() || home_visible;
-        ShowWindow(shield,shield_visible?SW_SHOW:SW_HIDE);
-        if(shield_visible)SetWindowPos(shield,HWND_TOP,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE);
-        if(channel) {
-            frontend::write((*channel)->capture,capture);
-            frontend::write((*channel)->pause,launcher::pause_reasons(manual_pause,modal(),!active,preferences.pause_inactive)|(resize_pause?8:0));
-        }
-        if(active!=last_active && !active) {cancel_binding();if(popup())show_page("");}
+        if(!active && last_active){cancel_binding();if(popup())show_page("");}
         last_active=active;
     }
     void toggle_fullscreen() {
-        if(channel) {
-            resize_pause_until=GetTickCount64()+250;
-            frontend::write((*channel)->pause,frontend::read((*channel)->pause)|8);
-            const auto deadline=GetTickCount64()+100;
-            while(!frontend::read((*channel)->paused) && GetTickCount64()<deadline)Sleep(1);
-        }
-        if(!fullscreen) {
-            GetWindowPlacement(window,&placement);MONITORINFO monitor{sizeof(monitor)};
-            GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&monitor);
-            fullscreen=true;SetWindowLongPtrW(window,GWL_STYLE,WS_POPUP|WS_VISIBLE|WS_CLIPCHILDREN);
-            SetWindowPos(window,nullptr,monitor.rcMonitor.left,monitor.rcMonitor.top,monitor.rcMonitor.right-monitor.rcMonitor.left,
-                         monitor.rcMonitor.bottom-monitor.rcMonitor.top,SWP_NOZORDER|SWP_FRAMECHANGED|SWP_NOACTIVATE);
-        } else {
-            fullscreen=false;SetWindowLongPtrW(window,GWL_STYLE,WS_OVERLAPPEDWINDOW|WS_VISIBLE|WS_CLIPCHILDREN);
-            auto restored=placement;
-            SetWindowPlacement(window,&restored);SetWindowPos(window,nullptr,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_FRAMECHANGED|SWP_NOACTIVATE);
-        }
-        preferences.fullscreen=fullscreen;save();layout();if(surface)surface->document()->SetClass("fullscreen",fullscreen);
-        if(page.empty() && render)SetFocus(render);
+        preferences.fullscreen=!preferences.fullscreen;
+        save();
     }
     void window_size(int width,int height) {
-        if(fullscreen)toggle_fullscreen();preferences.width=width;preferences.height=height;
-        RECT r{0,0,width,height+scaled(menu_height_dp)};AdjustWindowRectExForDpi(&r,WS_OVERLAPPEDWINDOW,FALSE,0,GetDpiForWindow(window));
-        SetWindowPos(window,nullptr,0,0,r.right-r.left,r.bottom-r.top,SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);save();
+        preferences.width=width;preferences.height=height;save();
     }
     bool ready() const {return ready_to_play(catalog,preferences.revision);}
     void refresh_home() {
+        if(host)return;
         building=true;
         update_home(*surface->document(),catalog,preferences.revision,playing() || operation.running());
+        if(playing()){
+            label("revision",waiting_for_frame?"Opening the game window...":"Game running  ·  Esc or Back + Start for settings");
+            auto* stop=element("session-stop");
+            stop->SetProperty("display","flex");
+            element("play")->SetProperty("display","none");
+            element("swap-rom")->SetProperty("display","none");
+        }else{
+            element("session-stop")->SetProperty("display","none");
+            element("play")->RemoveProperty("display");element("swap-rom")->RemoveProperty("display");
+        }
         set_status(status);building=false;
     }
     void launch_helper(Process& process,const std::string& action,const std::vector<std::wstring>& extra={}) {
@@ -322,7 +341,9 @@ struct App : Rml::EventListener {
         const auto launch_error=created?ERROR_SUCCESS:GetLastError();
         CloseHandle(log);
         if(!created)throw std::runtime_error("Cannot start bin/CaperService.exe (Windows error "+std::to_string(launch_error)+")");
-        if(!AssignProcessToJobObject(job,info.hProcess)) {
+        const bool is_game=&process==&game;
+        if(is_game)AllowSetForegroundWindow(info.dwProcessId);
+        if(is_game ? !channel->bind(info.hProcess) : !AssignProcessToJobObject(job,info.hProcess)) {
             TerminateProcess(info.hProcess,1);CloseHandle(info.hThread);CloseHandle(info.hProcess);
             throw std::runtime_error("Cannot supervise the local game process");
         }
@@ -338,11 +359,34 @@ struct App : Rml::EventListener {
     void start_game() {
         if(playing() || operation.running() || closing)return;
         if(!ready())throw std::runtime_error("Select and verify a supported ROM first");
-        channel=std::make_unique<frontend::Channel>();
-        const auto name=L"Local\\Scooby-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());
-        if(!channel->create(name,viewport_window))throw std::runtime_error("Cannot create game session channel");
-        channel->configure(preferences.game);manual_pause=false;stop_began=0;show_page("");
-        launch_helper(game,"play",{L"--channel",name,L"--renderer",L"vulkan"});set_status("Starting USA "+preferences.revision+"...");refresh_home();
+        surface->pad_menu().hide();
+        hide_panels();show_page("");save();
+        auto session=std::make_unique<frontend::Channel>();
+        session->create(session_name);
+        channel=std::move(session);
+        manual_pause=false;stop_began=0;
+        try {launch_helper(game,"play",{L"--channel",session_name,L"--renderer",L"vulkan"});}
+        catch(...){channel.reset();throw;}
+        waiting_for_frame=true;
+        set_status("Starting USA "+preferences.revision+" in its own window...");
+        refresh_home();
+    }
+    bool reconnect() {
+        BY_HANDLE_FILE_INFORMATION id{};
+        if(!GetFileInformationByHandle(instance_lock,&id))throw std::runtime_error("Cannot identify the profile");
+        session_name=L"Local\\Caper64-"+std::to_wstring(id.dwVolumeSerialNumber)+L"-"+
+            std::to_wstring(id.nFileIndexHigh)+L"-"+std::to_wstring(id.nFileIndexLow);
+        auto session=std::make_unique<frontend::Channel>();
+        if(!session->open(session_name))return false;
+        game.handle=session->reconnect();
+        game.result=profile/"operations"/"play.json";
+        channel=std::move(session);
+        manual_pause=frontend::read((*channel)->pause)!=0;
+        if(fs::exists(profile/"catalog.json"))catalog=read_json(profile/"catalog.json");
+        quick_play=false;
+        set_status("Connected to the running game. Press Esc in the game for settings.");
+        refresh_home();
+        return true;
     }
     void stop_game() {
         if(channel)frontend::write((*channel)->stop,1);
@@ -380,13 +424,22 @@ struct App : Rml::EventListener {
         set_status("Direct-play shortcut saved.");
     }
     void show_page(const std::string& next) {
+        if(!host && !next.empty() && !next.starts_with("menu-")){
+            if(popup())show_page("");
+            if(playing() && next!="about" && next!="support"){
+                set_status("Press Esc or Back + Start in the game window to change settings.");return;
+            }
+            open_panel(next);return;
+        }
         const std::string old_page=page;
         if(next!=page)cancel_draft();
         page=next;cancel_binding();building=true;
         auto* doc=surface->document();
-        doc->SetClass("menu-visible",popup());
-        element("popup")->SetProperty("display",popup()?"block":"none");
-        element("popup")->SetInnerRML("");
+        if(!host){
+            doc->SetClass("menu-visible",popup());
+            element("popup")->SetProperty("display",popup()?"block":"none");
+            element("popup")->SetInnerRML("");
+        }
         if(modal()){
             ensure_panel();
             if(old_page!=page){size_panel();if(settings_page()){panel_saved=preferences;draft_active=true;}}
@@ -395,20 +448,22 @@ struct App : Rml::EventListener {
             ShowWindow(panel_window,SW_SHOW);
         }else if(panel_window)ShowWindow(panel_window,SW_HIDE);
         if(panel_surface)element("dialog-body")->SetInnerRML("");
-        for(const auto* name:{"game","controllers","video","audio","help"})
+        if(!host)for(const auto* name:{"game","controllers","video","audio","help"})
             element((std::string("menu-")+name).c_str())->SetClass("selected",page==name || page==std::string("menu-")+name);
-        if(page.empty()){building=false;sync_capture();if(render)SetFocus(render);return;}
+        if(page.empty()){building=false;return;}
         SetFocus(active_window());
         std::string html,note="Preferences are saved automatically.";
         if(popup()) {
             const auto menu=page.substr(5);
-            if(menu=="game") {
+            if(playing() && (menu=="audio" || menu=="video" || menu=="controllers")) {
+                html=button("in-game","Esc in the game for settings",true);
+            } else if(menu=="game") {
                 if(playing())html+=button(manual_pause?"resume":"pause",manual_pause?"Resume game":"Pause game")+button("stop","Stop / return home");
                 else html+=button("play","Play",operation.running() || !ready());
-                html+=language_menu(root)+button("verify","Verify game files...",playing() || operation.running())+button("rom","Select ROM...",playing() || operation.running())+
+                html+=(playing()?std::string{}:language_menu(root))+button("verify","Verify game files...",playing() || operation.running())+button("rom","Select ROM...",playing() || operation.running())+
                     button("shortcut","Save direct-launch shortcut...",!ready())+button("saves","Open save folder")+"<div class=\"separator\"/>"+button("quit","Quit");
-            } else if(menu=="controllers")html=button("controllers","Controller mapping...");
-            else if(menu=="video")html=button("video","Video settings...")+menu_shortcut("fullscreen",fullscreen?"Leave fullscreen":"Fullscreen","F11");
+            } else if(menu=="controllers")html=button("controllers","Controller mapping...")+menu_shortcut("pad-menu","Controller menu","Back+Start");
+            else if(menu=="video")html=button("video","Video settings...")+menu_shortcut("fullscreen",preferences.fullscreen?"Start windowed":"Start fullscreen","F11");
             else if(menu=="audio")html=button("audio","Audio settings...")+menu_shortcut("mute",preferences.game.muted?"Unmute":"Mute","Ctrl+M");
             else html=button("logs","Open session logs")+button("support","Support report...")+button("about","About Caper64...");
             element("popup")->SetInnerRML(html);surface->context()->Update();
@@ -425,7 +480,7 @@ struct App : Rml::EventListener {
                 note="Saved automatically. Changes apply next time you play.";
             } else if(page=="video") {
                 label("dialog-title","Video settings");
-                html=R"(<div class="panel"><div class="section-title">DISPLAY <span class="section-hint">Applies right away</span></div>)";
+                html=R"(<div class="panel"><div class="section-title">DISPLAY <span class="section-hint">Next game launch</span></div>)";
                 html+=row("Window mode","<div class=\"segments\">"+button("windowed","Windowed")+button("borderless","Borderless")+"</div>");
                 html+=row("Window size",select("window-size",preferences.width,{{1280,"1280 x 720"},{1600,"1600 x 900"},{1920,"1920 x 1080"},{2560,"2560 x 1440"}}));
                 html+=R"(<div class="row toggle-row"><label>Pause when inactive<span class="sub-label">Pause the game when you click away from the window.</span></label><button id="action-pause-inactive" class="switch" data-action="pause-inactive"><span/></button></div><p class="panel-note info-note">Aspect ratio follows the original game setting.</p></div>)";
@@ -511,9 +566,9 @@ struct App : Rml::EventListener {
             element("dialog-footer-actions")->SetInnerRML(settings_page()?button("cancel","Cancel")+button("apply","Apply",true):button("close","Close"));
             if(settings_page()){element("action-apply")->SetClass("primary",true);update_draft();}
             if(page=="video") {
-                element("action-windowed")->SetClass("selected",!fullscreen);element("action-borderless")->SetClass("selected",fullscreen);
+                element("action-windowed")->SetClass("selected",!preferences.fullscreen);element("action-borderless")->SetClass("selected",preferences.fullscreen);
                 element("action-pause-inactive")->SetClass("selected",preferences.pause_inactive);
-                if(fullscreen)element("setting-window-size")->SetAttribute("disabled","");
+                if(preferences.fullscreen)element("setting-window-size")->SetAttribute("disabled","");
             }
             if(page=="audio"){
                 element("action-mute")->SetClass("selected",s.muted!=0);
@@ -529,7 +584,7 @@ struct App : Rml::EventListener {
             if(page=="about" || page=="about-licenses")element(("action-"+page).c_str())->SetClass("selected",true);
             if(page=="about-licenses")element(("action-license-"+std::to_string(selected_license)).c_str())->SetClass("selected",true);
         }
-        building=false;sync_capture();
+        building=false;
     }
     void set_setting(const std::string& name,const std::string& value) {
         if(name=="window-size"){
@@ -547,9 +602,15 @@ struct App : Rml::EventListener {
         save();refresh_home();if(name=="device" && page=="controllers")update_controller_status();
     }
     void act(const std::string& action,const std::string& value="") {
+        if(playing() && (action=="fullscreen" || action=="mute" || action.starts_with("setting:") || action.starts_with("language-"))){
+            set_status("Change settings in the game with Esc or Back + Start.");return;
+        }
         if(action.rfind("setting:",0)==0){set_setting(action.substr(8),value);return;}
         if(action.rfind("menu-",0)==0){show_page(page==action && value!="open"?"":action);return;}
         if(action=="close" || action=="cancel"){show_page("");return;}
+        if(action=="pad-menu" && !playing() && !operation.running()){
+            show_page("");hide_panels();surface->pad_menu().show();return;
+        }
         if(action=="language"){show_page("language");return;}
         if(action.starts_with("language-")){
             save_language(root,profile,action.substr(9));
@@ -559,10 +620,10 @@ struct App : Rml::EventListener {
         if(action=="video" || action=="audio" || action=="controllers" || action=="support" || action=="about" || action=="about-licenses"){show_page(action);return;}
         if(action=="play"){start_game();return;}
         if(action=="stop"){show_page("");stop_game();return;}
-        if(action=="pause" || action=="resume"){manual_pause=action=="pause";show_page("");return;}
+        if(action=="pause" || action=="resume"){manual_pause=action=="pause";if(channel)frontend::write((*channel)->pause,manual_pause);show_page("");return;}
         if(action=="quit"){PostMessageW(window,WM_CLOSE,0,0);return;}
         if(action=="fullscreen"){toggle_fullscreen();if(!page.empty())show_page(page);return;}
-        if(action=="windowed" || action=="borderless"){if((action=="borderless")!=fullscreen)toggle_fullscreen();show_page("video");return;}
+        if(action=="windowed" || action=="borderless"){if((action=="borderless")!=preferences.fullscreen)toggle_fullscreen();show_page("video");return;}
         if(action=="pause-inactive"){preferences.pause_inactive=!preferences.pause_inactive;save();show_page("video");return;}
         if(action=="mute"){preferences.game.muted=!preferences.game.muted;save();if(page=="audio" || page=="menu-audio")show_page(page);return;}
         if(action=="volume-up" || action=="volume-down"){preferences.game.volume=std::clamp(preferences.game.volume+(action=="volume-up"?5:-5),0,100);save();show_page("audio");return;}
@@ -583,7 +644,7 @@ struct App : Rml::EventListener {
                 CloseClipboard();label("action-copy-build","Copied");
             }return;
         }
-        if(action=="export"){set_status("Creating support report...");start_operation("support");return;}
+        if(action=="export"){if(host){host->act(action);return;}set_status("Creating support report...");start_operation("support");return;}
         if(action=="controls-keyboard" || action=="controls-controller"){keyboard_tab=action=="controls-keyboard";show_page("controllers");return;}
         if(action=="controls-list" || action=="controls-diagram"){controller_diagram=action=="controls-diagram";show_page("controllers");return;}
         if(action=="reset-controls") {auto defaults=frontend::Settings{};if(keyboard_tab)preferences.game.keys=defaults.keys;else{preferences.game.pad=defaults.pad;preferences.game.deadzone=defaults.deadzone;}save();show_page("controllers");return;}
@@ -609,7 +670,9 @@ struct App : Rml::EventListener {
         else if(ok && operation_name=="import")catalog=read_json(profile/"catalog.json");
         if(operation_name=="import" && result.value("ok",false)) {preferences.revision=result.at("revision").get<std::string>();save();}
         set_status(result.value("message",ready()?"Ready. Choose Play to begin.":"Select your supported USA ROM."));
-        refresh_home();if(page=="support"){show_page(page);label("dialog-note",status);}
+        refresh_home();
+        if(auto it=panels.find("support");it!=panels.end() && it->second->modal())
+            it->second->label("dialog-note",status);
         if(quick_play){
             quick_play=false;
             if(!closing && ok && ready()){start_game();exit_after_play=true;}
@@ -617,11 +680,19 @@ struct App : Rml::EventListener {
     }
     void complete_game() {
         if(!game.handle || game.running())return;
-        auto result=fs::exists(game.result)?read_json(game.result):json{{"ok",false},{"message","Game process ended unexpectedly. Inspect session logs."}};
-        game.close();render=nullptr;channel.reset();manual_pause=false;stop_began=0;
-        surface->document()->SetClass("playing",false);set_status(result.value("message","Game stopped."));
-        refresh_home();show_page("");SetFocus(window);
+        game.close();channel.reset();manual_pause=false;stop_began=0;waiting_for_frame=false;
+        json result={{"ok",false},{"message","Game stopped unexpectedly. Check the session log."}};
+        try {
+            if(fs::exists(game.result))result=read_json(game.result);
+            preferences=deserialize(read_json(profile/"settings.json"));
+        } catch(const std::exception& e){result={{"ok",false},{"message",e.what()}};}
+        set_status(result.value("message","Game stopped."));
+        refresh_home();show_page("");
         if(closing || (exit_after_play && result.value("ok",false)))PostMessageW(window,WM_CLOSE,0,0);
+        else {
+            if(IsIconic(window))ShowWindow(window,SW_RESTORE);
+            SetForegroundWindow(window);SetFocus(window);
+        }
         exit_after_play=false;
     }
     bool keyboard(UINT message,WPARAM key,LPARAM flags) {
@@ -646,8 +717,13 @@ struct App : Rml::EventListener {
             if(ready())start_game();else pick_rom();return true;
         }
         if(key==VK_ESCAPE || key==VK_F10){show_page(page.empty()?"menu-game":"");return true;}
-        if(key==VK_F11){toggle_fullscreen();return true;}
-        if(key=='M' && (GetKeyState(VK_CONTROL)&0x8000)){act("mute");return true;}
+        if(key==VK_F11 || (key=='M' && (GetKeyState(VK_CONTROL)&0x8000))){
+            auto& main=host?*host:*this;
+            auto it=main.panels.find(key==VK_F11?"video":"audio");
+            auto& target=(it!=main.panels.end() && it->second->modal())?*it->second:main;
+            target.act(key==VK_F11?"fullscreen":"mute");
+            return true;
+        }
         if(popup() && (key==VK_UP || key==VK_DOWN || key==VK_HOME || key==VK_END)) {
             Rml::ElementList items;element("popup")->QuerySelectorAll(items,"button");
             items.erase(std::remove_if(items.begin(),items.end(),[](auto* e){return e->HasAttribute("disabled");}),items.end());
@@ -669,8 +745,51 @@ struct App : Rml::EventListener {
         if(key==VK_RETURN && popup()) {auto* e=active_surface()->context()->GetFocusElement();if(e && e->HasAttribute("data-action") && !e->HasAttribute("disabled"))e->Click();return true;}
         return false;
     }
+    bool poll_home_pad() {
+        auto& menu=surface->pad_menu();
+        if(playing() || operation.running() || closing || GetForegroundWindow()!=window){
+            if(menu.visible())menu.hide();
+            home_pad_ready=chord_ready=false;
+            wheel=0;
+            return false;
+        }
+        XINPUT_STATE state{};
+        bool connected=false;
+        for(unsigned i=0;i<4;++i) {
+            if(preferences.game.device>0 && i!=unsigned(preferences.game.device-1))continue;
+            if(XInputGetState(i,&state)==ERROR_SUCCESS){connected=true;break;}
+        }
+        const WORD chord=XINPUT_GAMEPAD_BACK|XINPUT_GAMEPAD_START;
+        const auto held=state.Gamepad.wButtons;
+        if(!connected || (held&chord)==0)chord_ready=connected;
+        if(!menu.visible() && chord_ready && (held&chord)==chord){
+            show_page("");hide_panels();
+            menu.show();
+        }
+        if(menu.visible()){
+            home_pad_ready=chord_ready=false;
+            std::array<bool,256> keys{};
+            for(int key=8;key<256;++key)keys[key]=(GetAsyncKeyState(key)&0x8000)!=0;
+            POINT mouse{};GetCursorPos(&mouse);ScreenToClient(window,&mouse);
+            menu.input(keys,state.Gamepad,mouse.x,mouse.y,(GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0,wheel);
+            wheel=0;
+            auto next=preferences;
+            const auto result=surface->render(&next);
+            if(result==PadMenu::Result::changed) {
+                const auto saved=preferences;
+                preferences=next;
+                try {save();} catch(...) {preferences=saved;throw;}
+            } else if(result==PadMenu::Result::quit)PostMessageW(window,WM_CLOSE,0,0);
+            return true;
+        }
+        if(connected && page.empty() && ready() && preferences.game.device!=0 && !(held&chord)){
+            if(!(held&XINPUT_GAMEPAD_A))home_pad_ready=true;
+            else if(home_pad_ready){home_pad_ready=false;start_game();}
+        }else home_pad_ready=false;
+        return false;
+    }
     void tick() {
-        complete_operation();complete_game();
+        if(!host){complete_operation();complete_game();}
         while(!actions.empty()){auto [action,value]=actions.front();actions.pop_front();act(action,value);}
         if(learning>=0 || pad_learning>=0) {
             bool held=false;
@@ -690,50 +809,43 @@ struct App : Rml::EventListener {
             else if(pressed && pad_released){preferences.game.pad.at(pad_learning)=pressed;save();show_page("controllers");}
         }
         if(page=="controllers" && GetTickCount64()-last_health>=500) {last_health=GetTickCount64();update_controller_status();}
-        // A starts only from an active, idle home screen after a release.
-        if(!playing() && page.empty() && !operation.running() && ready() && GetForegroundWindow()==window && preferences.game.device!=0){
-            XINPUT_STATE state{};bool connected=false;
-            for(unsigned i=0;i<4;++i){if(preferences.game.device>0 && i!=unsigned(preferences.game.device-1))continue;if(XInputGetState(i,&state)==ERROR_SUCCESS){connected=true;break;}}
-            const bool pressed=connected && (state.Gamepad.wButtons & XINPUT_GAMEPAD_A);
-            if(!connected)home_pad_ready=false;
-            else if(!pressed)home_pad_ready=true;
-            else if(home_pad_ready){home_pad_ready=false;start_game();}
-        }else home_pad_ready=false;
-        sync_capture();
-        if(render && channel && frontend::read((*channel)->tasks)>0 && !surface->document()->IsClassSet("playing")) {
-            surface->document()->SetClass("playing",true);set_status("Game running. Use the original in-game Save option to save progress.");
+        if(host) {
+            if(modal() && !IsIconic(window) && !IsIconic(panel_window))panel_surface->render();
+            return;
         }
-        surface->render();
-        if(modal() && panel_surface)panel_surface->render();
+        if(!IsIconic(window) && poll_home_pad())return;
+        if(waiting_for_frame && channel && frontend::read((*channel)->first_frame)) {
+            waiting_for_frame=false;
+            set_status("Game running. Press Esc or Back + Start in the game for settings.");
+            refresh_home();
+            if(!IsIconic(window))ShowWindow(window,SW_SHOWMINNOACTIVE);
+        }
+        sync_focus();
+        if(!IsIconic(window)){
+            surface->render();
+            for(auto& [name,panel]:panels)if(panel->modal())panel->tick();
+        }
     }
 };
 App app;
-LRESULT CALLBACK shield_proc(HWND h,UINT m,WPARAM w,LPARAM l) {
-    if(m==WM_ERASEBKGND)return 1;
-    if((m>=WM_MOUSEFIRST && m<=WM_MOUSELAST) || m==WM_MOUSELEAVE) {
-        try {
-            if(m!=WM_MOUSEWHEEL && m!=WM_MOUSEHWHEEL && m!=WM_MOUSELEAVE){POINT p{GET_X_LPARAM(l),GET_Y_LPARAM(l)};MapWindowPoints(h,app.window,&p,1);l=MAKELPARAM(p.x,p.y);}
-            if(m==WM_LBUTTONDOWN)SetFocus(app.window);
-            if(app.surface)app.surface->message(h,m,w,l);
-        }catch(const std::exception& error){app.set_status(error.what());
-        }
-        return 0;
-    }
-    return DefWindowProcW(h,m,w,l);
-}
 LRESULT CALLBACK panel_procedure(HWND h,UINT m,WPARAM w,LPARAM l) {
+    if(m==WM_NCCREATE)
+        SetWindowLongPtrW(h,GWLP_USERDATA,reinterpret_cast<LONG_PTR>(reinterpret_cast<CREATESTRUCTW*>(l)->lpCreateParams));
+    auto* owner=reinterpret_cast<App*>(GetWindowLongPtrW(h,GWLP_USERDATA));
+    if(!owner)return DefWindowProcW(h,m,w,l);
+    auto& panel=*owner;
     try {
-        if(m==WM_CLOSE){app.actions.emplace_back("cancel","");return 0;}
+        if(m==WM_CLOSE){panel.actions.emplace_back("cancel","");return 0;}
         if(m==WM_GETMINMAXINFO){auto* info=reinterpret_cast<MINMAXINFO*>(l);info->ptMinTrackSize={360,300};return 0;}
         if(m==WM_DPICHANGED){const auto* r=reinterpret_cast<RECT*>(l);SetWindowPos(h,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE);}
-        if(m==WM_ACTIVATE && LOWORD(w)==WA_INACTIVE){app.cancel_binding();}
+        if(m==WM_ACTIVATE && LOWORD(w)==WA_INACTIVE){panel.cancel_binding();}
         if(m==WM_ERASEBKGND)return 1;
-        if(app.panel_surface){
-            if(m==WM_SIZE){app.panel_surface->resize();return 0;}
-            if(app.keyboard(m,w,l))return 0;
-            app.panel_surface->message(h,m,w,l);
+        if(panel.panel_surface){
+            if(m==WM_SIZE){if(w!=SIZE_MINIMIZED)panel.panel_surface->resize();return 0;}
+            if(panel.keyboard(m,w,l))return 0;
+            panel.panel_surface->message(h,m,w,l);
         }
-    }catch(const std::exception& error){app.set_status(error.what());
+    }catch(const std::exception& error){panel.set_status(error.what());
     }
     return DefWindowProcW(h,m,w,l);
 }
@@ -745,38 +857,23 @@ LRESULT CALLBACK procedure(HWND h,UINT m,WPARAM w,LPARAM l) {
             AdjustWindowRectExForDpi(&minimum,DWORD(GetWindowLongPtrW(h,GWL_STYLE)),FALSE,DWORD(GetWindowLongPtrW(h,GWL_EXSTYLE)),dpi);
             info->ptMinTrackSize={minimum.right-minimum.left,minimum.bottom-minimum.top};return 0;
         }
-        if(m==WM_ENTERSIZEMOVE){app.resizing=true;app.sync_capture();return 0;}
-        if(m==WM_EXITSIZEMOVE){
-            app.resizing=false;app.resize_pause_until=GetTickCount64()+150;app.sync_capture();
-            if(!app.fullscreen){RECT r{};GetClientRect(h,&r);app.preferences.width=std::clamp(int(r.right),640,7680);
-                app.preferences.height=std::clamp(int(r.bottom)-app.scaled(menu_height_dp),480,4320);app.save();}return 0;
-        }
-        if(m==WM_SIZE && app.viewport_window){app.layout();return 0;}
+        if(m==WM_SIZE && app.surface){if(w!=SIZE_MINIMIZED)app.layout();return 0;}
         if(m==WM_DPICHANGED){const auto* r=reinterpret_cast<RECT*>(l);SetWindowPos(h,nullptr,r->left,r->top,r->right-r->left,r->bottom-r->top,SWP_NOZORDER|SWP_NOACTIVATE);app.layout();return 0;}
-        if(m==frontend::attach_message) {
-            HWND child=reinterpret_cast<HWND>(w);DWORD pid=0;GetWindowThreadProcessId(child,&pid);
-            if(app.playing() && GetParent(child)==app.viewport_window && pid!=GetCurrentProcessId()) {
-                app.render=child;app.layout();app.sync_capture();
-                if(app.page.empty())SetFocus(child);
-            }return 0;
-        }
-        if(m==frontend::command_message) {
-            if(w==frontend::Menu)app.show_page(app.page.empty()?"menu-game":"");
-            else if(w==frontend::Fullscreen)app.toggle_fullscreen();else if(w==frontend::Mute)app.act("mute");return 0;
-        }
         if(m==WM_CLOSE) {
-            if(app.playing()) {
-                app.closing=true;app.stop_game();
-                if(GetTickCount64()-app.stop_began>15000 && MessageBoxW(h,L"The game has not stopped. Force closing may lose its most recent in-game save. Force close?",L"Game is not responding",MB_YESNO|MB_ICONWARNING)==IDYES){TerminateJobObject(app.job,1);}
-                return 0;
-            }
+            // Closing the launcher detaches. Stop is always an explicit
+            // request and the game flushes its own Controller Pak on exit.
             if(app.operation.running()){app.set_status("Waiting for the current file operation to finish...");app.closing=true;return 0;}
-            DestroyWindow(h);return 0;
+            app.shutdown_panels();DestroyWindow(h);return 0;
         }
         if(m==WM_DESTROY){PostQuitMessage(0);return 0;}
         if(m==WM_ERASEBKGND){RECT r{};GetClientRect(h,&r);FillRect(reinterpret_cast<HDC>(w),&r,static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));return 1;}
         if(app.surface) {
-            if(m==WM_TIMER){app.tick();if(app.closing && !app.playing() && !app.operation.running())PostMessageW(h,WM_CLOSE,0,0);return 0;}
+            if(m==WM_TIMER){app.tick();if(app.closing && !app.operation.running())PostMessageW(h,WM_CLOSE,0,0);return 0;}
+            if(app.surface->pad_menu().visible()) {
+                if(m==WM_MOUSEWHEEL)app.wheel+=float(GET_WHEEL_DELTA_WPARAM(w))/WHEEL_DELTA;
+                if(m==WM_SYSKEYDOWN && w==VK_F4)return DefWindowProcW(h,m,w,l);
+                if((m>=WM_MOUSEFIRST && m<=WM_MOUSELAST) || (m>=WM_KEYFIRST && m<=WM_KEYLAST))return 0;
+            }
             if(app.keyboard(m,w,l))return 0;
             if(m==WM_LBUTTONDOWN)SetFocus(h);
             app.surface->message(h,m,w,l);
@@ -822,34 +919,28 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show) try {
     WNDCLASSW panel_class=wc;panel_class.lpfnWndProc=panel_procedure;panel_class.lpszClassName=L"Caper64SettingsWindow";
     if(!RegisterClassW(&panel_class))throw std::runtime_error("Cannot register settings window");
     if(!RegisterClassW(&wc))throw std::runtime_error("Cannot register launcher window");
-    const auto dpi=GetDpiForSystem();RECT initial{0,0,app.preferences.width,app.preferences.height+MulDiv(menu_height_dp,int(dpi),96)};
-    AdjustWindowRectExForDpi(&initial,WS_OVERLAPPEDWINDOW,FALSE,0,dpi);
+    RECT initial{0,0,std::min(1280,GetSystemMetrics(SM_CXSCREEN)-64),
+        std::min(744,GetSystemMetrics(SM_CYSCREEN)-100)};
+    AdjustWindowRectExForDpi(&initial,WS_OVERLAPPEDWINDOW,FALSE,0,GetDpiForSystem());
     app.window=CreateWindowExW(0,wc.lpszClassName,L"Caper64",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
         CW_USEDEFAULT,CW_USEDEFAULT,initial.right-initial.left,initial.bottom-initial.top,nullptr,nullptr,instance,nullptr);
     if(!app.window)throw std::runtime_error("Cannot create launcher window");
     const BOOL dark_title=TRUE;DwmSetWindowAttribute(app.window,20,&dark_title,sizeof(dark_title));
-    // SS_BLACKRECT uses COLOR_WINDOWFRAME (normally gray), despite its name.
-    // A dedicated class with a stock black brush keeps aspect-ratio bars black.
-    WNDCLASSW viewport_class{};viewport_class.hInstance=instance;viewport_class.lpfnWndProc=DefWindowProcW;
-    viewport_class.lpszClassName=L"ScoobyGameViewport";viewport_class.hbrBackground=static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
-    if(!RegisterClassW(&viewport_class))throw std::runtime_error("Cannot register game viewport");
-    app.viewport_window=CreateWindowExW(0,viewport_class.lpszClassName,L"",WS_CHILD|WS_VISIBLE|WS_CLIPCHILDREN,0,menu_height_dp,640,480,app.window,nullptr,instance,nullptr);
-    if(!app.viewport_window)throw std::runtime_error("Cannot create game viewport");
-    WNDCLASSW shield{};shield.hInstance=instance;shield.lpfnWndProc=shield_proc;shield.lpszClassName=L"ScoobyUiInputShield";RegisterClassW(&shield);
-    app.shield=CreateWindowExW(0,shield.lpszClassName,L"",WS_CHILD,0,menu_height_dp,640,480,app.window,nullptr,instance,nullptr);
-    app.surface=std::make_unique<Surface>(app.window,app.executable.parent_path()/"ui",app.profile/"interface.log");
+    app.main_surface=std::make_unique<Surface>(app.window,app.root/"ui",app.profile/"interface.log");
+    app.surface=app.main_surface.get();
     app.surface->document()->AddEventListener("click",&app);app.surface->document()->AddEventListener("change",&app);app.surface->document()->AddEventListener("mouseover",&app);app.layout();app.refresh_home();
     ShowWindow(app.window,show);UpdateWindow(app.window);
-    if(app.preferences.fullscreen)app.toggle_fullscreen();
-    if(!app.rom.empty())app.import_selected_rom(app.rom);
-    else app.start_operation("catalog");
+    if(!app.reconnect()) {
+        if(!app.rom.empty())app.import_selected_rom(app.rom);
+        else app.start_operation("catalog");
+    }
     SetTimer(app.window,1,16,nullptr);
     MSG message{};while(GetMessageW(&message,nullptr,0,0)>0){TranslateMessage(&message);DispatchMessageW(&message);}
-    KillTimer(app.window,1);app.panel_surface.reset();app.surface.reset();app.channel.reset();if(app.job)CloseHandle(app.job);if(app.instance_lock!=INVALID_HANDLE_VALUE)CloseHandle(app.instance_lock);
+    KillTimer(app.window,1);app.shutdown_panels();app.main_surface.reset();app.surface=nullptr;app.channel.reset();if(app.job)CloseHandle(app.job);if(app.instance_lock!=INVALID_HANDLE_VALUE)CloseHandle(app.instance_lock);
     CoUninitialize();
     return 0;
 }catch(const std::exception& error){
     MessageBoxW(nullptr,wide(error.what()).c_str(),L"Caper64",MB_OK|MB_ICONERROR);
-    app.panel_surface.reset();app.surface.reset();
+    app.shutdown_panels();app.main_surface.reset();app.surface=nullptr;
     return 1;
 }

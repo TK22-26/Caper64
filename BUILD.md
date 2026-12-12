@@ -28,14 +28,14 @@ Run the commands for your host platform. The packaging step checks all archived 
 
 ```powershell
 python -m scripts.package windows
-python -m scripts.check_package dist/Caper64-0.1.1-Windows-x64 "C:\ROMs\USA-1.0.z64" "C:\ROMs\USA-1.1.z64"
+python -m scripts.check_package dist/Caper64-0.1.2-Windows-x64 "C:\ROMs\USA-1.0.z64" "C:\ROMs\USA-1.1.z64"
 ```
 
 **Linux**
 
 ```sh
 python -m scripts.package linux
-python -m scripts.check_package dist/Caper64-0.1.1-Linux-x64 /path/to/USA-1.0.z64 /path/to/USA-1.1.z64
+python -m scripts.check_package dist/Caper64-0.1.2-Linux-x64 /path/to/USA-1.0.z64 /path/to/USA-1.1.z64
 ```
 
 For the AppImage, download the [x86-64 type 2 runtime](https://github.com/AppImage/type2-runtime/releases) to `build/runtime-x86_64` and run `python -m scripts.package appimage`. The required SHA-256 is `617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46`. A newer runtime needs a separate review. The AppImage expects the same system libraries as the tarball. Use the tarball if FUSE is unavailable.

@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(caper64_renderer LANGUAGES C CXX)
+set(CAPER_VERSION "0.1.2" CACHE STRING "Version displayed by Caper64")
 
 get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 set(RT64_SOURCE "${ROOT}/external/rt64" CACHE PATH "RT64 source with pinned submodules")
@@ -58,10 +59,19 @@ string(REPLACE "        running = false;" "        {\n            const std::sco
 use_patched_source(rt64 "${uploader}")
 target_include_directories(rt64 PRIVATE "${RT64_SOURCE}/src/render")
 
+# Use the same licensed typeface as the launcher without requiring a
+# per-installation asset path or a working directory in the game service.
+set(font_file "${ROOT}/launcher/assets/fonts/Fredoka[wdth,wght].ttf")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${font_file}")
+file(READ "${font_file}" font_bytes HEX)
+string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," font_bytes "${font_bytes}")
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/fredoka.inc" CONTENT "${font_bytes}" @ONLY)
+
 add_library(caper64_renderer SHARED renderer_bridge.cpp)
 target_compile_features(caper64_renderer PRIVATE cxx_std_17)
-target_compile_definitions(caper64_renderer PRIVATE "$<TARGET_PROPERTY:rt64,COMPILE_DEFINITIONS>")
+target_compile_definitions(caper64_renderer PRIVATE CAPER_VERSION="${CAPER_VERSION}" "$<TARGET_PROPERTY:rt64,COMPILE_DEFINITIONS>")
 target_include_directories(caper64_renderer PRIVATE
+    "${CMAKE_CURRENT_BINARY_DIR}"
     "${ROOT}/include" "${RT64_SOURCE}/src/contrib/json" "$<TARGET_PROPERTY:rt64,INCLUDE_DIRECTORIES>")
 target_link_libraries(caper64_renderer PRIVATE rt64)
 set_target_properties(caper64_renderer PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)

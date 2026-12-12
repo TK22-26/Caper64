@@ -1,36 +1,19 @@
 #pragma once
-#include "frontend_settings.hpp"
-#ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-#else
 #include "preferences.hpp"
 #include <cstdlib>
-#endif
-#include <algorithm>
-#include <cstdint>
-#include <stdexcept>
-#include <string>
 
 namespace scooby::frontend {
-inline constexpr uint32_t channel_magic = 0x53434631;
-#ifdef _WIN32
-inline constexpr UINT attach_message = WM_APP + 74, command_message = WM_APP + 75;
-enum Command { Menu = 1, Fullscreen = 2, Mute = 3 };
-#else
+// The game owns the presentation window, input and settings while it runs.
+// Only telemetry and explicit pause/stop requests cross the process boundary.
+inline constexpr uint32_t channel_magic = 0x43465032;
+#ifndef _WIN32
 using LONG = int32_t;
 #endif
 struct Shared {
-    uint32_t magic=channel_magic, version=1, bytes=sizeof(Shared), owner_pid=0;
-    uint64_t parent_window=0;
-    Settings settings{}; // Protected by the named mutex, including between processes.
-    volatile LONG stop=0, pause=0, capture=0, paused=0, settings_serial=0, applied_serial=0;
-    volatile LONG tasks=0, presents=0, heartbeat=0, controller_polls=0, audio_errors=0;
+    uint32_t magic=channel_magic, bytes=sizeof(Shared), service_pid=0;
+    uint64_t service_start=0;
+    volatile LONG stop=0, pause=0, paused=0, settings_serial=0, applied_serial=0;
+    volatile LONG first_frame=0, tasks=0, presents=0, heartbeat=0, controller_polls=0, audio_errors=0;
     volatile LONG render_scale_x100=100, gamepad_connected=0, last_buttons=0, last_stick_x=0, last_stick_y=0;
     volatile LONG pak_writes=0, pause_count=0;
 };
@@ -38,82 +21,100 @@ struct Shared {
 inline LONG read(volatile LONG& value) { return InterlockedCompareExchange(&value,0,0); }
 inline void write(volatile LONG& value,LONG n) { InterlockedExchange(&value,n); }
 inline LONG increment(volatile LONG& value) { return InterlockedIncrement(&value); }
-class Channel {
-    HANDLE mapping_=nullptr, mutex_=nullptr, owner_=nullptr;
-    Shared* shared_=nullptr;
-public:
-    Channel()=default;
-    Channel(const Channel&)=delete;
-    Channel& operator=(const Channel&)=delete;
-    ~Channel(){ if(shared_) UnmapViewOfFile(shared_); if(mapping_) CloseHandle(mapping_); if(mutex_) CloseHandle(mutex_); if(owner_) CloseHandle(owner_); }
-    explicit operator bool() const { return shared_!=nullptr; }
-    Shared* operator->() const { return shared_; }
-    bool create(const std::wstring& name, HWND parent) {
-        mapping_=CreateFileMappingW(INVALID_HANDLE_VALUE,nullptr,PAGE_READWRITE,0,sizeof(Shared),name.c_str());
-        if(!mapping_ || GetLastError()==ERROR_ALREADY_EXISTS) return false;
-        shared_=static_cast<Shared*>(MapViewOfFile(mapping_,FILE_MAP_ALL_ACCESS,0,0,sizeof(Shared)));
-        mutex_=CreateMutexW(nullptr,FALSE,(name+L"-settings").c_str());
-        if(!shared_ || !mutex_) return false;
-        *shared_=Shared{}; shared_->owner_pid=GetCurrentProcessId();
-        shared_->parent_window=reinterpret_cast<uint64_t>(parent);
-        return true;
-    }
-    bool open_environment() {
-        wchar_t name[256]{}; auto n=GetEnvironmentVariableW(L"SCOOBY_LAUNCHER_CHANNEL",name,256);
-        if(!n) return false;
-        if(n>=256) throw std::runtime_error("Invalid launcher channel name");
-        mapping_=OpenFileMappingW(FILE_MAP_ALL_ACCESS,FALSE,name);
-        if(mapping_) shared_=static_cast<Shared*>(MapViewOfFile(mapping_,FILE_MAP_ALL_ACCESS,0,0,sizeof(Shared)));
-        mutex_=OpenMutexW(SYNCHRONIZE|MUTEX_MODIFY_STATE,FALSE,(std::wstring(name)+L"-settings").c_str());
-        if(!shared_ || !mutex_ || shared_->magic!=channel_magic || shared_->version!=1 || shared_->bytes!=sizeof(Shared))
-            throw std::runtime_error("Launcher channel version differs");
-        DWORD pid=0; auto parent=reinterpret_cast<HWND>(shared_->parent_window);
-        GetWindowThreadProcessId(parent,&pid);
-        if(pid!=shared_->owner_pid || !IsWindow(parent)) throw std::runtime_error("Launcher window owner differs");
-        owner_=OpenProcess(SYNCHRONIZE,FALSE,pid);
-        if(!owner_) throw std::runtime_error("Cannot monitor launcher process");
-        return true;
-    }
-    bool owner_alive() const { return !owner_ || WaitForSingleObject(owner_,0)==WAIT_TIMEOUT; }
-    Settings snapshot() const {
-        const auto result=WaitForSingleObject(mutex_,50);
-        if(result!=WAIT_OBJECT_0 && result!=WAIT_ABANDONED) throw std::runtime_error("Launcher settings lock unavailable");
-        const auto copy=shared_->settings; ReleaseMutex(mutex_);
-        if(!valid(copy)) throw std::runtime_error("Invalid launcher settings");
-        return copy;
-    }
-    void configure(const Settings& s) {
-        if(!valid(s)) throw std::runtime_error("Invalid launcher settings");
-        const auto result=WaitForSingleObject(mutex_,50);
-        if(result!=WAIT_OBJECT_0 && result!=WAIT_ABANDONED) throw std::runtime_error("Launcher settings lock unavailable");
-        shared_->settings=s; InterlockedIncrement(&shared_->settings_serial); ReleaseMutex(mutex_);
-    }
-};
 #else
 inline LONG read(volatile LONG& value) { return __atomic_load_n(&value,__ATOMIC_ACQUIRE); }
 inline void write(volatile LONG& value,LONG n) { __atomic_store_n(&value,n,__ATOMIC_RELEASE); }
 inline LONG increment(volatile LONG& value) { return __atomic_add_fetch(&value,1,__ATOMIC_ACQ_REL); }
+#endif
 
-// The Linux window runs independently and uses the settings from launch time.
 class Channel {
-    Shared state_{};
+    Shared local_{};
+    Shared* shared_=&local_;
     launcher::Preferences prefs_{};
+    std::filesystem::path file_;
     bool initialized_=false;
+#ifdef _WIN32
+    HANDLE mapping_=nullptr;
+    void map(bool fresh) {
+        shared_=static_cast<Shared*>(MapViewOfFile(mapping_,FILE_MAP_ALL_ACCESS,0,0,sizeof(Shared)));
+        if(!shared_) throw std::runtime_error("Cannot map game session");
+        if(fresh) *shared_=Shared{};
+        if(shared_->magic!=channel_magic || shared_->bytes!=sizeof(Shared))
+            throw std::runtime_error("Game session version differs");
+        initialized_=true;
+    }
+    static uint64_t started(HANDLE process) {
+        FILETIME creation{},exit{},kernel{},user{};
+        if(!GetProcessTimes(process,&creation,&exit,&kernel,&user))return 0;
+        return (uint64_t(creation.dwHighDateTime)<<32)|creation.dwLowDateTime;
+    }
+#endif
 public:
-    explicit operator bool() const { return initialized_; }
-    Shared* operator->() { return &state_; }
-    bool open_environment() {
-        if(const char* data=std::getenv("CAPER64_DATA"); data && *data) {
-            const auto path=std::filesystem::path(data)/"settings.json";
-            if(std::filesystem::exists(path)) prefs_=launcher::deserialize(launcher::read_json(path));
+    Channel()=default;
+    Channel(const Channel&)=delete;
+    Channel& operator=(const Channel&)=delete;
+#ifdef _WIN32
+    ~Channel() {
+        if(shared_ && shared_!=&local_) UnmapViewOfFile(shared_);
+        if(mapping_) CloseHandle(mapping_);
+    }
+    // The service inherits a handle before it starts. Closing the launcher
+    // during startup cannot destroy the session or terminate the game.
+    void create(const std::wstring& name) {
+        SECURITY_ATTRIBUTES sa{sizeof(sa),nullptr,TRUE};
+        mapping_=CreateFileMappingW(INVALID_HANDLE_VALUE,&sa,PAGE_READWRITE,0,sizeof(Shared),name.c_str());
+        if(!mapping_ || GetLastError()==ERROR_ALREADY_EXISTS) throw std::runtime_error("A game session already exists");
+        map(true);
+    }
+    bool bind(HANDLE service) {
+        shared_->service_start=started(service);
+        shared_->service_pid=GetProcessId(service);
+        return shared_->service_start && shared_->service_pid;
+    }
+    bool open(const std::wstring& name) {
+        mapping_=OpenFileMappingW(FILE_MAP_ALL_ACCESS,FALSE,name.c_str());
+        if(!mapping_) {
+            if(GetLastError()==ERROR_FILE_NOT_FOUND) return false;
+            throw std::runtime_error("Cannot open game session");
         }
-        state_.settings=prefs_.game;
+        map(false);
+        return true;
+    }
+    HANDLE reconnect() const {
+        // A reused PID must never turn an unrelated process into a session.
+        HANDLE service=OpenProcess(SYNCHRONIZE|PROCESS_QUERY_LIMITED_INFORMATION,FALSE,shared_->service_pid);
+        if(!service || !shared_->service_start || started(service)!=shared_->service_start) {
+            if(service) CloseHandle(service);
+            throw std::runtime_error("Cannot reconnect to the active game service");
+        }
+        return service;
+    }
+#endif
+    explicit operator bool() const { return initialized_; }
+    Shared* operator->() const { return shared_; }
+    bool open_environment() {
+#ifdef _WIN32
+        if(auto name=_wgetenv(L"CAPER64_LAUNCHER_CHANNEL");name && *name && !open(name))
+            throw std::runtime_error("Game session unavailable");
+        const auto* data=_wgetenv(L"CAPER64_DATA");
+#else
+        const auto* data=std::getenv("CAPER64_DATA");
+#endif
+        if(data && *data) {
+            file_=std::filesystem::path(data)/"settings.json";
+            if(std::filesystem::exists(file_)) prefs_=launcher::deserialize(launcher::read_json(file_));
+        }
         initialized_=true;
         return true;
     }
-    bool owner_alive() const { return true; }
-    Settings snapshot() const { return state_.settings; }
+    Settings snapshot() const { return prefs_.game; }
     const launcher::Preferences& preferences() const { return prefs_; }
+    void configure(const launcher::Preferences& value) {
+        const auto json=launcher::serialize(value);
+        auto checked=launcher::deserialize(json);
+        if(!file_.empty()) launcher::atomic_json(file_,json);
+        prefs_=std::move(checked);
+        increment(shared_->settings_serial);
+    }
 };
-#endif
 } // namespace scooby::frontend

@@ -17,6 +17,7 @@ struct ScoobyInputSample {
     uint16_t buttons;
     int8_t stick_x,stick_y;
     uint32_t close_requested,pause_requested;
+    uint32_t volume,muted,settings_valid;
 };
 SCOOBY_RENDER_API void* scooby_renderer_create(uint8_t* ram,uint32_t bytes,const uint8_t* header,uint32_t api);
 SCOOBY_RENDER_API int scooby_renderer_task(void* context,const uint8_t* rsp,const uint32_t* vi,ScoobyRenderResult* result);

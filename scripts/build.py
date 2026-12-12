@@ -8,7 +8,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = sys.platform == "win32"
 PLATFORM = "windows" if WINDOWS else "linux"
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 
 
 def run(*args):
@@ -80,7 +80,7 @@ def main():
     if not builds:
         parser.error("Use --rom to generate a private runtime first")
     compiler = [] if WINDOWS else ["-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++"]
-    build("src/renderer", "renderer" if WINDOWS else "renderer-linux", *compiler, targets=["caper64_renderer"])
+    build("src/renderer", "renderer" if WINDOWS else "renderer-linux", f"-DCAPER_VERSION={VERSION}", *compiler, targets=["caper64_renderer"])
     for directory in builds:
         build("src/game", f"game-{'win' if WINDOWS else 'linux'}-{directory.name}",
               f"-DSCOOBY_PRIVATE_BOOT_DIR={directory.as_posix()}", targets=["caper-game"])

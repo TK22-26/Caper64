@@ -99,9 +99,6 @@ body.page-controllers #dialog { width: 920dp; }
 .evidence-tag .section-title { color: #615372; }
 .stamp { color: #f2c94c; border: 2dp #f2c94c; padding: 8dp; margin: 10dp 0 26dp; text-align: center; letter-spacing: 4dp; font-size: 18dp; transform: rotate(-8deg); }
 .stamp.confidential { color: #f06a6a; border-color: #f06a6a; transform: rotate(7deg); font-size: 13dp; letter-spacing: 2dp; margin-top: 36dp; }
-body.playing #home { display: none; }
-body.playing.panel-open #footer { display: flex; }
-body.fullscreen.playing.menu-visible #bar { display: flex; }
 scrollbarvertical { width: 10dp; background: #140f22; }
 scrollbarvertical slidertrack { width: 10dp; }
 scrollbarvertical sliderbar { width: 8dp; min-height: 24dp; background: #5a4f78; border-radius: 4dp; }
@@ -385,7 +382,6 @@ body.page-controllers #dialog-body { display: flex; flex-direction: column; over
 /* Independent responsive layers: only DPI scales their fixed design sizes. */
 body { overflow: hidden; background: #0f0b1a; }
 /* The composition surface sits above the native game child window. */
-body.playing { background: transparent; }
 #bar { height: 24dp; }
 #bar button { height: 24dp; padding: 0 10dp; display: flex; align-items: center; }
 #popup { top: 24dp; }
@@ -405,9 +401,6 @@ body.playing { background: transparent; }
 .home-card { width: 100%; }
 body #footer #footer-play { display: none; }
 body.rom-ready #footer #footer-play { display: flex; }
-body.playing #footer { display: flex; }
-body.playing #footer #footer-play { display: none; }
-body.fullscreen.playing #bar { display: flex; }
 @media (max-width: 1100dp) {
   #scene { right: -16dp; }
   #content { left: 6%; }

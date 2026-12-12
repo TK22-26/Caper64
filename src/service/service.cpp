@@ -161,7 +161,7 @@ struct Installation {
         return {{"revision",c.revision},{"message","USA "+c.revision+" verified and imported locally."}};
     }
     json support() const {
-        json report{{"version","0.1.1"},{"system",engine},{"cartridges",json::array()}};
+        json report{{"version","0.1.2"},{"system",engine},{"cartridges",json::array()}};
         for (string rev : {"1.1", "1.0"}) {
             report["cartridges"].push_back({{"revision",rev},{"imported",fs::is_regular_file(rom(rev))},
                 {"runtime",fs::is_regular_file(bin/rev/engine)},{"save_present",fs::is_regular_file(pak(rev))}});
@@ -185,7 +185,6 @@ struct Installation {
         configure(L"CAPER64_DATA",profile);
         configure(L"CAPER64_RENDERER",bin/renderer);
         configure(L"CAPER64_RENDERER_API",L"257");
-        configure(L"SCOOBY_LAUNCHER_CHANNEL",channel);
         configure(L"CAPER64_LAUNCHER_CHANNEL",channel);
         SECURITY_ATTRIBUTES attributes{sizeof(SECURITY_ATTRIBUTES),nullptr,TRUE};
         HANDLE out = CreateFileW(log.c_str(),GENERIC_WRITE,FILE_SHARE_READ,&attributes,
@@ -201,6 +200,7 @@ struct Installation {
                                     CREATE_NO_WINDOW,nullptr,bin.c_str(),&si,&pi);
         CloseHandle(out);
         if (!started) throw runtime_error("Unable to start the game runtime.");
+        AllowSetForegroundWindow(pi.dwProcessId);
         CloseHandle(pi.hThread);
         WaitForSingleObject(pi.hProcess,INFINITE);
         DWORD status=1;

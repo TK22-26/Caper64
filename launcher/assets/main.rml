@@ -18,6 +18,7 @@
       <div id="play-card">
         <div class="play-row">
           <button class="primary launch" id="play" data-action="play"><span class="play-icon"/><span>Play</span></button>
+          <button class="primary launch" id="session-stop" data-action="stop" style="display: none;"><span>Stop game</span></button>
           <button id="swap-rom" data-action="rom"><span>Change ROM</span></button>
         </div>
         <p id="revision"></p>

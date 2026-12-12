@@ -34,7 +34,7 @@ std::unique_ptr<GraphicsHost> graphics;
 AudioOutput audio_output;
 scooby::frontend::Channel frontend;
 uint64_t frontend_poll = 0;
-int32_t frontend_settings_serial = -1;
+int current_volume = -1;
 scooby::BootDevices devices;
 std::unique_ptr<scooby::PakSession> pak_session;
 std::unique_ptr<scooby::PakImage> pak;
@@ -63,19 +63,20 @@ void poll_frontend() {
     }
     auto update = [] {
         if (!frontend) return;
-        if (scooby::frontend::read(frontend->stop) || !frontend.owner_alive())
+        if (scooby::frontend::read(frontend->stop))
             scooby_stop("user-exit", 0, "launcher");
         scooby::frontend::write(frontend->heartbeat, int32_t(milliseconds()));
-        const auto serial = scooby::frontend::read(frontend->settings_serial);
-        if (serial != frontend_settings_serial) {
-            const auto settings = frontend.snapshot();
-            frontend_settings_serial = serial;
-            audio_output.set_volume(unsigned(settings.volume), settings.muted != 0);
-        }
     };
     update();
     auto pause_requested = [] {
         const auto sample = graphics->sample();
+        if (sample.settings_valid) {
+            int volume = sample.muted ? 0 : int(sample.volume);
+            if (current_volume != volume) {
+                audio_output.set_volume(sample.volume, sample.muted != 0);
+                current_volume = volume;
+            }
+        }
         if (sample.close_requested) scooby_stop("user-exit", 0, "window");
         return sample.pause_requested || (frontend && scooby::frontend::read(frontend->pause));
     };
