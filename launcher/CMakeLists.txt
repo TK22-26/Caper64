@@ -27,6 +27,13 @@ FetchContent_MakeAvailable(rmlui)
 
 if(WIN32)
     add_executable(Caper64 WIN32 app.cpp surface.cpp app.rc)
+    set(sdl_root "${CAPER_ROOT}/external/rt64/src/contrib/mupen64plus-win32-deps/SDL2-2.26.3")
+    target_include_directories(Caper64 PRIVATE "${sdl_root}/include")
+    target_compile_definitions(Caper64 PRIVATE SDL_MAIN_HANDLED)
+    add_custom_command(TARGET Caper64 POST_BUILD COMMAND
+        ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Caper64>/bin"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${sdl_root}/lib/x64/SDL2.dll"
+            "$<TARGET_FILE_DIR:Caper64>/bin/SDL2.dll" VERBATIM)
     target_compile_definitions(Caper64 PRIVATE UNICODE= _UNICODE= NOMINMAX WIN32_LEAN_AND_MEAN= NUM_MSAA_SAMPLES=4)
     target_link_libraries(Caper64 PRIVATE rmlui_backend_Win32_DX11 d3d11 d2d1 dwmapi dxgi xinput9_1_0 shell32 ole32 comdlg32)
     if(MSVC)

@@ -2,6 +2,7 @@
 #include "frontend.hpp"
 #ifdef _WIN32
 #include <Xinput.h>
+#include <SDL_gamecontroller.h>
 #else
 #include <SDL.h>
 #endif
@@ -53,8 +54,14 @@ inline int key_code(SDL_Keycode key) {
     const auto match=std::find(key_table.begin(),key_table.end(),key);
     return match==key_table.end() ? 0 : int(match-key_table.begin());
 }
-inline Gamepad poll_pad(SDL_GameController* controller) {
-    Gamepad state;
+#endif
+
+// Both hosts use the same binding numbers and axis convention. Windows
+// supplies these two functions from the SDL library in the runtime folder.
+inline Gamepad poll_pad(SDL_GameController* controller,
+                        decltype(&SDL_GameControllerGetButton) button = SDL_GameControllerGetButton,
+                        decltype(&SDL_GameControllerGetAxis) get_axis = SDL_GameControllerGetAxis) {
+    Gamepad state{};
     if(!controller) return state;
     static constexpr SDL_GameControllerButton buttons[16]={
         SDL_CONTROLLER_BUTTON_DPAD_UP,SDL_CONTROLLER_BUTTON_DPAD_DOWN,
@@ -65,9 +72,9 @@ inline Gamepad poll_pad(SDL_GameController* controller) {
         SDL_CONTROLLER_BUTTON_INVALID,SDL_CONTROLLER_BUTTON_INVALID,
         SDL_CONTROLLER_BUTTON_A,SDL_CONTROLLER_BUTTON_B,SDL_CONTROLLER_BUTTON_X,SDL_CONTROLLER_BUTTON_Y};
     for(int i=0;i<16;++i)
-        if(buttons[i]!=SDL_CONTROLLER_BUTTON_INVALID && SDL_GameControllerGetButton(controller,buttons[i]))
+        if(buttons[i]!=SDL_CONTROLLER_BUTTON_INVALID && button(controller,buttons[i]))
             state.wButtons|=uint16_t(1u<<i);
-    const auto axis=[controller](SDL_GameControllerAxis a){ return SDL_GameControllerGetAxis(controller,a); };
+    const auto axis=[=](SDL_GameControllerAxis a){ return get_axis(controller,a); };
     state.sThumbLX=axis(SDL_CONTROLLER_AXIS_LEFTX);
     state.sThumbRX=axis(SDL_CONTROLLER_AXIS_RIGHTX);
     state.sThumbLY=int16_t(std::min(32767,-axis(SDL_CONTROLLER_AXIS_LEFTY)));
@@ -76,7 +83,6 @@ inline Gamepad poll_pad(SDL_GameController* controller) {
     state.bRightTrigger=uint8_t(std::max(0,int(axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT)))>>7);
     return state;
 }
-#endif
 inline bool pad_pressed(const Gamepad& p,int binding) {
     if(binding>=1 && binding<=16) return (p.wButtons & (1u<<(binding-1)))!=0;
     if(binding==17) return p.bLeftTrigger>64;

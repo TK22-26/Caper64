@@ -1,7 +1,9 @@
 #pragma once
 
 #include "scooby/frontend_input.hpp"
-#ifndef _WIN32
+#ifdef _WIN32
+#include "scooby/windows_controllers.hpp"
+#else
 #include "scooby/linux_window.hpp"
 #endif
 #include <atomic>
@@ -42,6 +44,7 @@ struct Window {
     std::thread owner;
     std::mutex event_mutex;
     Controls current,pressed;
+    scooby::frontend::WindowsControllers controllers;
     bool fullscreen=false;
     WINDOWPLACEMENT previous{sizeof(WINDOWPLACEMENT)};
 
@@ -156,6 +159,7 @@ struct Window {
     }
     explicit Window(scooby::frontend::Channel& channel) {
         channel.open_environment();
+        controllers.open();
         std::promise<HWND> ready;
         auto future=ready.get_future();
         owner=std::thread([this,prefs=channel.preferences(),ready=std::move(ready)]() mutable {
@@ -216,15 +220,8 @@ struct Window {
             result.mouse_x=float(pt.x)/area.right;
             result.mouse_y=float(pt.y)/area.bottom;
         }
-        if(device!=0) for(int i=0;i<4;++i) {
-            XINPUT_STATE state{};
-            if(device>0 && device!=i+1) continue;
-            if(XInputGetState(i,&state)==ERROR_SUCCESS) {
-                result.connected=true;
-                result.pad=state.Gamepad;
-                break;
-            }
-        }
+        controllers.update();
+        result.connected=controllers.poll(device,result.pad);
         return result;
     }
 #else

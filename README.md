@@ -62,7 +62,9 @@ The latest pack format supports dialogue, pickups, inventory names, Controller P
 
 Press **F11** to toggle fullscreen. Save through the original pause menu before choosing **Return to launcher**.
 
-**In the launcher**, use the top bar to open detailed Video, Audio and Controllers windows. Choose **Controllers → Controller menu** or press **Back + Start** to try the in-game layout before playing. The launcher supports XInput on Windows and SDL game controllers on Linux.
+**In the launcher**, use the top bar to open detailed Video, Audio and Controllers windows. Choose **Controllers → Controller menu** or press **Back + Start** to try the in-game layout before playing. Windows supports XInput and SDL game controllers. Linux uses SDL.
+
+**Nintendo Switch Pro Controller** — Open **Controllers → Controller mapping** to see the connected device. Leave **First connected** selected with one pad or choose the Pro Controller by name if you have several. Press **− and +** together for the menu, use **L / R** to switch tabs, **A** to select and **B** to go back.
 
 Closing the launcher while playing leaves the game running. Reopen Caper64 with the same profile to reconnect. While a game is running, make changes in the game window.
 

@@ -15,6 +15,7 @@ On Windows the RT64 build omits the Direct3D validator preload and corrects the 
 ## Launcher
 
 * [JFG Recomp](https://github.com/TK22-26/JetForceGemini-Recomp/tree/aa7ea72948c5b60d464a64bbb71b6b3046a47470) provided a reference for launcher and release infrastructure. Its MIT notice is included in `jfg/LICENSE` and `ui/JFG-LICENSE.txt`.
+  The Windows gamepad integration follows its SDL controller discovery and XInput filtering approach in `include/jfg/runtime/sdl_controller_backend.hpp` at that revision.
   The independent window design follows the December 8 preview for [JFG issue 58](https://github.com/TK22-26/JetForceGemini-Recomp/issues/58) in the local working tree based on that revision.
 * The compact controller menu uses [Dear ImGui](https://github.com/ocornut/imgui) from the pinned RT64 checkout. See `rt64-candidate/src/contrib/imgui/LICENSE.txt` for its MIT license.
 * [RmlUi](https://github.com/mikke89/RmlUi/tree/ba95ffe8bfb6370efb2cdcca927eaad4710c5413) is used under its MIT license. See `ui/RmlUi-LICENSE.txt`.

@@ -1,7 +1,7 @@
 #include "surface.hpp"
 #include "desktop.hpp"
 #include <shlobj.h>
-#include "scooby/frontend_input.hpp"
+#include "scooby/windows_controllers.hpp"
 #include <RmlUi/Core/Elements/ElementFormControl.h>
 #include <RmlUi/Core/Elements/ElementFormControlSelect.h>
 #include <shellapi.h>
@@ -65,7 +65,8 @@ struct App : Rml::EventListener {
     Preferences panel_saved;
     bool draft_active=false;
     bool keyboard_tab=false,controller_diagram=false;
-    unsigned controller_mask=0;
+    inline static frontend::WindowsControllers controllers;
+    std::array<std::string,4> controller_names{};
     int selected_license=0,selected_control=0;
     ULONGLONG binding_started=0,binding_listening=0;
     std::unique_ptr<frontend::Channel> channel;
@@ -152,26 +153,24 @@ struct App : Rml::EventListener {
         SetWindowPos(panel_window,nullptr,x,y,w,h,SWP_NOZORDER|SWP_NOACTIVATE);
         panel_surface->resize();
     }
-    unsigned connected_controllers() const {
-        unsigned mask=0;
-        for(unsigned i=0;i<4;++i){XINPUT_STATE state{};if(XInputGetState(i,&state)==ERROR_SUCCESS)mask|=1u<<i;}
-        return mask;
+    auto connected_controllers() const {
+        return std::array{controllers.name(1),controllers.name(2),controllers.name(3),controllers.name(4)};
     }
     std::string controller_choices() {
-        controller_mask=connected_controllers();
+        controller_names=connected_controllers();
         // Opening the editor or unplugging a pad must not rewrite the
         // device selected in the game menu.
         std::vector<std::pair<int,std::string>> choices{{-1,"First connected"},{0,"Keyboard only"}};
         for(int slot=1;slot<=4;++slot){
-            const bool connected=(controller_mask&(1u<<(slot-1)))!=0;
-            if(connected || slot==preferences.game.device)
-                choices.emplace_back(slot,"Xbox Controller "+std::to_string(slot)+(connected?"":" (offline)"));
+            const auto& name=controller_names[slot-1];
+            if(!name.empty())choices.emplace_back(slot,std::to_string(slot)+" - "+name);
+            else if(slot==preferences.game.device)
+                choices.emplace_back(slot,"Controller "+std::to_string(slot)+" (offline)");
         }
         return select("device",preferences.game.device,choices);
     }
     void update_controller_status(){
-        const auto mask=connected_controllers();
-        if(!keyboard_tab && mask!=controller_mask){
+        if(!keyboard_tab && connected_controllers()!=controller_names){
             auto* current=element("setting-device");
             if(current){
                 const auto markup=controller_choices();
@@ -184,13 +183,9 @@ struct App : Rml::EventListener {
                 building=was_building;
             }
         }
-        std::string connected;
-        if(preferences.game.device!=0)for(unsigned i=0;i<4;++i){
-            if(preferences.game.device>0 && i!=unsigned(preferences.game.device-1))continue;
-            if(mask&(1u<<i)){if(!connected.empty())connected+=", ";connected+="XInput "+std::to_string(i+1);}
-        }
-        const bool available=keyboard_tab || (preferences.game.device!=0 && !connected.empty());
-        label("controller-status",keyboard_tab?"Keys stand in for the N64 controller":preferences.game.device==0?"Controller input disabled":connected.empty()?"Connect an XInput gamepad or use the keyboard.":"Connected: "+connected);
+        const int slot=controllers.selected(preferences.game.device);
+        const bool available=keyboard_tab || slot!=0;
+        label("controller-status",keyboard_tab?"Keys stand in for the N64 controller":preferences.game.device==0?"Controller input disabled":slot?controllers.name(slot):"Connect a gamepad or use the keyboard.");
         label("device-state",keyboard_tab?"Ready":preferences.game.device==0?"Disabled":available?"Connected":"Disconnected");element("device-pill")->SetClass("offline",!available);
     }
     bool playing() const {return host ? host->playing() : game.handle!=nullptr;}
@@ -345,6 +340,8 @@ struct App : Rml::EventListener {
         session->create(session_name);
         channel=std::move(session);
         manual_pause=false;stop_began=0;
+        controllers.close();
+        home_pad_ready=chord_ready=false;
         try {launch_helper(game,"play",{L"--channel",session_name,L"--renderer",L"vulkan"});}
         catch(...){channel.reset();throw;}
         waiting_for_frame=true;
@@ -668,14 +665,10 @@ struct App : Rml::EventListener {
             wheel=0;
             return false;
         }
-        XINPUT_STATE state{};
-        bool connected=false;
-        for(unsigned i=0;i<4;++i) {
-            if(preferences.game.device>0 && i!=unsigned(preferences.game.device-1))continue;
-            if(XInputGetState(i,&state)==ERROR_SUCCESS){connected=true;break;}
-        }
+        frontend::Gamepad pad{};
+        const bool connected=controllers.poll(preferences.game.device==0 ? -1 : preferences.game.device,pad);
         const WORD chord=XINPUT_GAMEPAD_BACK|XINPUT_GAMEPAD_START;
-        const auto held=state.Gamepad.wButtons;
+        const auto held=pad.wButtons;
         if(!connected || (held&chord)==0)chord_ready=connected;
         if(!menu.visible() && chord_ready && (held&chord)==chord){
             show_page("");hide_panels();
@@ -686,7 +679,7 @@ struct App : Rml::EventListener {
             std::array<bool,256> keys{};
             for(int key=8;key<256;++key)keys[key]=(GetAsyncKeyState(key)&0x8000)!=0;
             POINT mouse{};GetCursorPos(&mouse);ScreenToClient(window,&mouse);
-            menu.input(keys,state.Gamepad,mouse.x,mouse.y,(GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0,wheel);
+            menu.input(keys,pad,mouse.x,mouse.y,(GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0,wheel);
             wheel=0;
             auto next=preferences;
             const auto result=surface->render(&next);
@@ -705,6 +698,10 @@ struct App : Rml::EventListener {
     }
     void tick() {
         if(!host){complete_operation();complete_game();}
+        if(!host && !playing() && !closing) {
+            controllers.open(root/"bin");
+            controllers.update();
+        }
         while(!actions.empty()){auto [action,value]=actions.front();actions.pop_front();act(action,value);}
         if(learning>=0 || pad_learning>=0) {
             bool held=false;
@@ -717,9 +714,9 @@ struct App : Rml::EventListener {
             }
         }
         if(pad_learning>=0) {
-            XINPUT_STATE state{};bool connected=false;
-            for(unsigned i=0;i<4;++i){if(preferences.game.device>0 && i!=unsigned(preferences.game.device-1))continue;if(XInputGetState(i,&state)==ERROR_SUCCESS){connected=true;break;}}
-            int pressed=0;if(connected)for(int code=1;code<=22;++code)if(frontend::pad_pressed(state.Gamepad,code)){pressed=code;break;}
+            frontend::Gamepad pad{};
+            const bool connected=controllers.poll(preferences.game.device,pad);
+            int pressed=0;if(connected)for(int code=1;code<=22;++code)if(frontend::pad_pressed(pad,code)){pressed=code;break;}
             if(!pressed && GetTickCount64()-binding_started>=400){pad_released=true;if(!binding_listening)binding_listening=GetTickCount64();}
             else if(pressed && pad_released){preferences.game.pad.at(pad_learning)=pressed;save();show_page("controllers");}
         }
@@ -852,6 +849,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show) try {
     SetTimer(app.window,1,16,nullptr);
     MSG message{};while(GetMessageW(&message,nullptr,0,0)>0){TranslateMessage(&message);DispatchMessageW(&message);}
     KillTimer(app.window,1);app.shutdown_panels();app.main_surface.reset();app.surface=nullptr;app.channel.reset();if(app.job)CloseHandle(app.job);if(app.instance_lock!=INVALID_HANDLE_VALUE)CloseHandle(app.instance_lock);
+    app.controllers.close();
     CoUninitialize();
     return 0;
 }catch(const std::exception& error){
