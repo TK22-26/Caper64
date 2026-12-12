@@ -4,6 +4,7 @@
 #include "scene_motion.hpp"
 #include "scooby/frontend_input.hpp"
 #include "svg_linux.hpp"
+#include "scooby/linux_window.hpp"
 
 #include <RmlUi_Platform_SDL.h>
 #include <RmlUi/Core/Elements/ElementFormControl.h>
@@ -204,6 +205,7 @@ struct Window {
     SDL_Window* window=nullptr;
     SDL_GLContext context=nullptr;
     Window() {
+        linux_window::set_identity();
         if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER)!=0)throw std::runtime_error(SDL_GetError());
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK,SDL_GL_CONTEXT_PROFILE_CORE);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,3);
@@ -216,6 +218,7 @@ struct Window {
         if(!window)throw std::runtime_error(SDL_GetError());
         context=SDL_GL_CreateContext(window);
         if(!context)throw std::runtime_error(SDL_GetError());
+        linux_window::set_icon(window);
         SDL_SetWindowMinimumSize(window,800,500);
         SDL_GL_SetSwapInterval(0);
         if(!RmlGL3::Initialize())throw std::runtime_error("Caper64 requires OpenGL 3.3 for the launcher.");
@@ -269,6 +272,7 @@ struct Panel {
         const int y=std::clamp(center.y+(center.h-h)/2,area.y,area.y+area.h-h);
         window.reset(SDL_CreateWindow("Caper64",x,y,w,h,SDL_WINDOW_HIDDEN|SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE));
         if(!window)throw std::runtime_error(SDL_GetError());
+        linux_window::set_icon(window.get());
         SDL_SetWindowMinimumSize(window.get(),std::min(width,w),std::min(height,h));
         context=Rml::CreateContext("caper64-"+name,{1,1},&renderer);
         if(!context)throw std::runtime_error("Cannot create settings context");

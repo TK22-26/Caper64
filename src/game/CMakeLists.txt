@@ -13,6 +13,10 @@ target_compile_features(caper-game PRIVATE c_std_17 cxx_std_20)
 target_include_directories(caper-game PRIVATE "${SCOOBY_PRIVATE_BOOT_DIR}"
     ../../external/rt64/src/contrib/json "${SCOOBY_PRIVATE_BOOT_DIR}/recompiled" "${CMAKE_CURRENT_SOURCE_DIR}" ../../include)
 if(WIN32)
+    enable_language(RC)
+    # The Vulkan presentation threads and the window must agree on device pixels.
+    # The game runs in its own process, independent of the launcher's DPI mode.
+    target_sources(caper-game PRIVATE caper-game.manifest ../../launcher/app.rc)
     target_link_libraries(caper-game PRIVATE winmm)
 else()
     find_package(SDL2 REQUIRED CONFIG)

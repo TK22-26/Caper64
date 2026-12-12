@@ -1,6 +1,9 @@
 #pragma once
 
 #include "scooby/frontend_input.hpp"
+#ifndef _WIN32
+#include "scooby/linux_window.hpp"
+#endif
 #include <atomic>
 #include <future>
 #include <mutex>
@@ -156,15 +159,17 @@ struct Window {
         std::promise<HWND> ready;
         auto future=ready.get_future();
         owner=std::thread([this,prefs=channel.preferences(),ready=std::move(ready)]() mutable {
-            SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
             const auto instance=GetModuleHandleW(nullptr);
-            WNDCLASSW cls{};
+            WNDCLASSEXW cls{sizeof(WNDCLASSEXW)};
             cls.hInstance=instance;
             cls.lpfnWndProc=procedure;
             cls.hCursor=LoadCursorW(nullptr,MAKEINTRESOURCEW(32512));
+            cls.hIcon=LoadIconW(instance,MAKEINTRESOURCEW(1));
+            cls.hIconSm=static_cast<HICON>(LoadImageW(instance,MAKEINTRESOURCEW(1),IMAGE_ICON,
+                GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),LR_SHARED));
             cls.lpszClassName=L"Caper64RenderWindow";
             thread_id=GetCurrentThreadId();
-            if(!RegisterClassW(&cls)) { ready.set_value(nullptr); return; }
+            if(!RegisterClassExW(&cls)) { ready.set_value(nullptr); return; }
             RECT area{};
             SystemParametersInfoW(SPI_GETWORKAREA,0,&area,0);
             const auto r=frame(prefs.width,prefs.height,GetDpiForSystem());
@@ -231,6 +236,7 @@ struct Window {
     explicit Window(scooby::frontend::Channel& channel) {
         channel.open_environment();
         const auto& prefs=channel.preferences();
+        scooby::linux_window::set_identity();
         if(SDL_InitSubSystem(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER)<0)
             throw std::runtime_error(SDL_GetError());
         const auto flags=SDL_WINDOW_HIDDEN|SDL_WINDOW_RESIZABLE|SDL_WINDOW_VULKAN|SDL_WINDOW_ALLOW_HIGHDPI;
@@ -240,6 +246,7 @@ struct Window {
             SDL_QuitSubSystem(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER);
             throw std::runtime_error(error);
         }
+        scooby::linux_window::set_icon(handle);
         SDL_SetWindowMinimumSize(handle,640,480);
         thread_id=SDL_ThreadID();
     }
