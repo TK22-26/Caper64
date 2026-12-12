@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="52" viewBox="0 0 232 52">
+  <rect x="1" y="1" width="230" height="50" rx="25" stroke="#695983" stroke-width="2" fill="#19142b"/>
+  <circle cx="28" cy="26" r="17" fill="#b5eb75"/>
+  <path d="M18 18l9 8-9 8v-4l5-4-5-4zm10 13h10v3H28z" fill="#19142b"/>
+  <g font-family="Verdana,Arial,sans-serif">
+    <text x="57" y="23" fill="#faf6ff" font-size="16" font-weight="bold">Linux x64</text>
+    <text x="57" y="39" fill="#b5eb75" font-size="12" letter-spacing="1">APPIMAGE · TAR.GZ</text>
+  </g>
+  <path d="M205 21l5 5-5 5" fill="none" stroke="#b5eb75" stroke-width="2" stroke-linecap="round"/>
+</svg>

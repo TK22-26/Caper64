@@ -1,0 +1,198 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Caper64",
+  "repo": "TK22-26/Caper64",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Scooby-Doo! Classic Creep Capers for Nintendo 64 (USA 1.0 or 1.1)",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "z64",
+            "n64",
+            "v64"
+          ]
+        }
+      ],
+      "check": {
+        "ids": [
+          "NSYE"
+        ]
+      },
+      "dumps": [
+        {
+          "name": "USA 1.0 (big-endian)",
+          "size": 16777216,
+          "crc32": "39068228"
+        },
+        {
+          "name": "USA 1.0 (byte-swapped)",
+          "size": 16777216,
+          "crc32": "e3a2f1e7"
+        },
+        {
+          "name": "USA 1.0 (word-swapped)",
+          "size": 16777216,
+          "crc32": "f2713f94"
+        },
+        {
+          "name": "USA 1.1 (big-endian)",
+          "size": 16777216,
+          "crc32": "cdf86f5e"
+        },
+        {
+          "name": "USA 1.1 (byte-swapped)",
+          "size": 16777216,
+          "crc32": "91cc1ed6"
+        },
+        {
+          "name": "USA 1.1 (word-swapped)",
+          "size": 16777216,
+          "crc32": "641be829"
+        }
+      ]
+    }
+  ],
+  "start": {
+    "program": [
+      "Caper64.exe",
+      "Caper64-0.1.0-Linux-x64.AppImage",
+      "AppRun"
+    ],
+    "args": [
+      "--play",
+      "--rom={input:game}"
+    ]
+  },
+  "saves": [
+    "{data}/saves/scooby-usa-1.0/controller-1.mpk",
+    "{data}/saves/scooby-usa-1.1/controller-1.mpk",
+    "{data}/settings.json",
+    "{data}/language.txt"
+  ],
+  "config": [
+    {
+      "id": "main",
+      "format": "json",
+      "file": [
+        {
+          "path": "{data}/settings.json"
+        }
+      ],
+      "ensure": {
+        "schema": "1"
+      }
+    }
+  ],
+  "settings": [
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "fullscreen": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "fullscreen": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "fullscreen": "false"
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Render resolution",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "resolution": "0"
+          }
+        },
+        {
+          "label": "Window",
+          "set": {
+            "resolution": "1"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "resolution": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "resolution": "4"
+          }
+        }
+      ],
+      "defaults": {
+        "resolution": "1"
+      }
+    },
+    {
+      "id": "volume",
+      "label": "Volume",
+      "choices": [
+        {
+          "label": "0%",
+          "set": {
+            "volume": "0"
+          }
+        },
+        {
+          "label": "25%",
+          "set": {
+            "volume": "25"
+          }
+        },
+        {
+          "label": "50%",
+          "set": {
+            "volume": "50"
+          }
+        },
+        {
+          "label": "75%",
+          "set": {
+            "volume": "75"
+          }
+        },
+        {
+          "label": "100%",
+          "set": {
+            "volume": "100"
+          }
+        }
+      ],
+      "defaults": {
+        "volume": "100"
+      }
+    }
+  ],
+  "folders": {
+    "saves": [
+      {
+        "path": "{data}/saves"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/operations"
+      }
+    ]
+  }
+}

@@ -1,0 +1,87 @@
+cmake_minimum_required(VERSION 3.20)
+project(caper64_renderer LANGUAGES C CXX)
+
+get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+set(RT64_SOURCE "${ROOT}/external/rt64" CACHE PATH "RT64 source with pinned submodules")
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(RT64_STATIC ON CACHE BOOL "" FORCE)
+set(ZSTD_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(ZSTD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(SDL2 REQUIRED)
+    set(RT64_SDL_WINDOW_VULKAN ON CACHE BOOL "" FORCE)
+    set(NFD_PORTAL ON CACHE BOOL "" FORCE)
+endif()
+add_subdirectory("${RT64_SOURCE}" rt64 EXCLUDE_FROM_ALL)
+
+function(read_pinned_source source_file expected_hash)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source_file}")
+    file(READ "${source_file}" contents)
+    string(SHA256 hash "${contents}")
+    if(NOT hash STREQUAL expected_hash)
+        message(FATAL_ERROR "Source differs from the pinned version: ${source_file}")
+    endif()
+    set(source "${contents}" PARENT_SCOPE)
+endfunction()
+
+function(use_patched_source target source_file)
+    get_filename_component(name "${source_file}" NAME)
+    set(patched "${CMAKE_CURRENT_BINARY_DIR}/${name}")
+    file(CONFIGURE OUTPUT "${patched}" CONTENT "${source}" @ONLY)
+    set_source_files_properties("${source_file}" TARGET_DIRECTORY ${target} PROPERTIES HEADER_FILE_ONLY ON)
+    target_sources(${target} PRIVATE "${patched}")
+endfunction()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND SDL2_VERSION VERSION_LESS 2.26)
+    # Plume only needs the Vulkan drawable's pixel size. The general-purpose
+    # SDL_GetWindowSizeInPixels API arrived after Ubuntu 22.04's SDL 2.0.20.
+    target_compile_definitions(plume PRIVATE SDL_GetWindowSizeInPixels=SDL_Vulkan_GetDrawableSize)
+endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    # An unavailable desktop portal must not abort shutdown. RT64 always
+    # calls NFD_Quit, even if no D-Bus session was available at startup.
+    set(portal "${RT64_SOURCE}/src/contrib/nativefiledialog-extended/src/nfd_portal.cpp")
+    read_pinned_source("${portal}" "6b9a1e0bb45d97c8e085a5287117ab8c0903cc8d783f10097718a904de5ee02a")
+    string(REPLACE "    dbus_connection_unref(dbus_conn);"
+        "    if (dbus_conn) dbus_connection_unref(dbus_conn);\n    dbus_conn = nullptr;\n    NFD_ClearError();"
+        source "${source}")
+    use_patched_source(nfd "${portal}")
+endif()
+
+# Start the upload worker with the run flag set, and signal shutdown under
+# its condition-variable lock. Build the patched copy outside the source tree.
+set(uploader "${RT64_SOURCE}/src/render/rt64_buffer_uploader.cpp")
+read_pinned_source("${uploader}" "d1add014be5f6bf1df77b6f3342c6772bb5235e834b1cb1b7a4e83de167acb40")
+string(REPLACE "        running = true;\n\n        while (running)" "        while (running)" source "${source}")
+string(REPLACE "        thread = new std::thread" "        running = true;\n        thread = new std::thread" source "${source}")
+string(REPLACE "        running = false;" "        {\n            const std::scoped_lock lock(workMutex);\n            running = false;\n        }" source "${source}")
+use_patched_source(rt64 "${uploader}")
+target_include_directories(rt64 PRIVATE "${RT64_SOURCE}/src/render")
+
+add_library(caper64_renderer SHARED renderer_bridge.cpp)
+target_compile_features(caper64_renderer PRIVATE cxx_std_17)
+target_compile_definitions(caper64_renderer PRIVATE "$<TARGET_PROPERTY:rt64,COMPILE_DEFINITIONS>")
+target_include_directories(caper64_renderer PRIVATE
+    "${ROOT}/include" "${RT64_SOURCE}/src/contrib/json" "$<TARGET_PROPERTY:rt64,INCLUDE_DIRECTORIES>")
+target_link_libraries(caper64_renderer PRIVATE rt64)
+set_target_properties(caper64_renderer PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)
+if(WIN32)
+    # Caper64 always selects Vulkan. RT64 otherwise tries to preload the
+    # Direct3D shader validator even when no DXIL shader will be used.
+    set(loader "${RT64_SOURCE}/src/common/rt64_dynamic_libraries.cpp")
+    read_pinned_source("${loader}" "d7c56460ef2c9188fa9c1816d71b792b5e25f88e32f2e708fa31bcf5370eaabc")
+    string(REPLACE "        NameRequiredPair(\"dxil.dll\", true),\n" "" source "${source}")
+    string(REPLACE "\"rt64_dynamic_libraries.h\"" "\"common/rt64_dynamic_libraries.h\"" source "${source}")
+    string(REPLACE "sizeof(modulePath)" "_countof(modulePath)" source "${source}")
+    use_patched_source(rt64 "${loader}")
+    set(sdl_lib "${RT64_SOURCE}/src/contrib/mupen64plus-win32-deps/SDL2-2.26.3/lib/x64")
+    target_link_directories(caper64_renderer PRIVATE "${sdl_lib}")
+    target_link_libraries(caper64_renderer PRIVATE user32 xinput9_1_0)
+    foreach(dll "${sdl_lib}/SDL2.dll" "${RT64_SOURCE}/src/contrib/dxc/bin/x64/dxcompiler.dll")
+        add_custom_command(TARGET caper64_renderer POST_BUILD COMMAND
+            "${CMAKE_COMMAND}" -E copy_if_different "${dll}" "$<TARGET_FILE_DIR:caper64_renderer>" VERBATIM)
+    endforeach()
+else()
+    target_link_libraries(caper64_renderer PRIVATE SDL2::SDL2)
+    target_link_options(caper64_renderer PRIVATE -Wl,-z,defs)
+endif()

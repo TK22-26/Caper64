@@ -1,0 +1,26 @@
+{
+  "url": "https://github.com/rt64/rt64",
+  "revision": "5473732a822a4423b5696e7cb18fecc425a59875",
+  "submodules": {
+    "src/contrib/ddspp": "21ca0c4319dfd5a161c5f2a0c406e8f60194ea6c",
+    "src/contrib/dxc": "cc15e715ee378a4f675b335bd1071ff105873fc8",
+    "src/contrib/hlslpp": "6f5274c66132e8f951c400103d897582b8f21491",
+    "src/contrib/im3d": "d03941725fd0bd08c78c46e3e5b0265526e9d060",
+    "src/contrib/imgui": "277ae93c41314ba5f4c7444f37c4319cdf07e8cf",
+    "src/contrib/implot": "f156599faefe316f7dd20fe6c783bf87c8bb6fd9",
+    "src/contrib/mupen64plus-core": "860fac3fbae94194a392c1d9857e185eda6d083e",
+    "src/contrib/mupen64plus-win32-deps": "de8111fdcb89144abc16c85650ce4e21e028bfb5",
+    "src/contrib/nativefiledialog-extended": "17b6e8ce219c0677f94b63636abb9296b28841ca",
+    "src/contrib/plume": "d890ac899e505fb30040e037a4037cdeca68f033",
+    "src/contrib/plume/contrib/D3D12MemoryAllocator": "9ef66bc14edd10dee0de3a545b98578363552f66",
+    "src/contrib/plume/contrib/Vulkan-Headers": "2fa203425eb4af9dfc6b03f97ef72b0b5bcb8350",
+    "src/contrib/plume/contrib/VulkanMemoryAllocator": "29b35ea4232688c0f42cdff0c10848290760a417",
+    "src/contrib/plume/contrib/volk": "be3dbd49bf77052665e96b6c7484af855e7e5f67",
+    "src/contrib/re-spirv": "5d6b756ee62760f71b65d37e41a0b5a3dab90507",
+    "src/contrib/re-spirv/external/SPIRV-Headers": "f013f08e4455bcc1f0eed8e3dd5e2009682656d9",
+    "src/contrib/spirv-cross": "6173e24b31f09a0c3217103a130e74c4ddec14a6",
+    "src/contrib/stb": "ae721c50eaf761660b4f90cc590453cdb0c2acd0",
+    "src/contrib/xxHash": "1864a50c9b5cf8500d8e9e61ed92aa0dd3772750",
+    "src/contrib/zstd": "0ff651dd876823b99fa5c5f53292be28381aee9b"
+  }
+}

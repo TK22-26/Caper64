@@ -1,0 +1,167 @@
+{
+  "purpose": "Caper64 renderer and dependencies",
+  "source": {
+    "url": "https://github.com/rt64/rt64",
+    "revision": "5473732a822a4423b5696e7cb18fecc425a59875",
+    "submodules": {
+      "src/contrib/ddspp": "21ca0c4319dfd5a161c5f2a0c406e8f60194ea6c",
+      "src/contrib/dxc": "cc15e715ee378a4f675b335bd1071ff105873fc8",
+      "src/contrib/hlslpp": "6f5274c66132e8f951c400103d897582b8f21491",
+      "src/contrib/im3d": "d03941725fd0bd08c78c46e3e5b0265526e9d060",
+      "src/contrib/imgui": "277ae93c41314ba5f4c7444f37c4319cdf07e8cf",
+      "src/contrib/implot": "f156599faefe316f7dd20fe6c783bf87c8bb6fd9",
+      "src/contrib/mupen64plus-core": "860fac3fbae94194a392c1d9857e185eda6d083e",
+      "src/contrib/mupen64plus-win32-deps": "de8111fdcb89144abc16c85650ce4e21e028bfb5",
+      "src/contrib/nativefiledialog-extended": "17b6e8ce219c0677f94b63636abb9296b28841ca",
+      "src/contrib/plume": "d890ac899e505fb30040e037a4037cdeca68f033",
+      "src/contrib/plume/contrib/D3D12MemoryAllocator": "9ef66bc14edd10dee0de3a545b98578363552f66",
+      "src/contrib/plume/contrib/Vulkan-Headers": "2fa203425eb4af9dfc6b03f97ef72b0b5bcb8350",
+      "src/contrib/plume/contrib/VulkanMemoryAllocator": "29b35ea4232688c0f42cdff0c10848290760a417",
+      "src/contrib/plume/contrib/volk": "be3dbd49bf77052665e96b6c7484af855e7e5f67",
+      "src/contrib/re-spirv": "5d6b756ee62760f71b65d37e41a0b5a3dab90507",
+      "src/contrib/re-spirv/external/SPIRV-Headers": "f013f08e4455bcc1f0eed8e3dd5e2009682656d9",
+      "src/contrib/spirv-cross": "6173e24b31f09a0c3217103a130e74c4ddec14a6",
+      "src/contrib/stb": "ae721c50eaf761660b4f90cc590453cdb0c2acd0",
+      "src/contrib/xxHash": "1864a50c9b5cf8500d8e9e61ed92aa0dd3772750",
+      "src/contrib/zstd": "0ff651dd876823b99fa5c5f53292be28381aee9b"
+    }
+  },
+  "notices": [
+    {
+      "component": ".",
+      "path": "LICENSE",
+      "sha256": "03d52856ed09784f7f57694f690ab0093d3cd40db69f9a318d45062f130f7116"
+    },
+    {
+      "component": "src/contrib/ddspp",
+      "path": "src/contrib/ddspp/LICENSE",
+      "sha256": "06736e4b8168463eb81270d13f6d6903d56770046245c0ab70c2c0990e54968b"
+    },
+    {
+      "component": "src/contrib/hlslpp",
+      "path": "src/contrib/hlslpp/LICENSE",
+      "sha256": "dc8cb0dd4c9e0ffbdf900a33f4ce5dd6ed696c937f961c0074e743b67351d6cc"
+    },
+    {
+      "component": "src/contrib/im3d",
+      "path": "src/contrib/im3d/LICENSE",
+      "sha256": "f34331203ea84cafc5693bc85210dc7174bd1592192a5c04fa62c98fb8de4b42"
+    },
+    {
+      "component": "src/contrib/imgui",
+      "path": "src/contrib/imgui/LICENSE.txt",
+      "sha256": "44abf9b2498d127928abb6e23b4cda06f6ec3577b34b0c9d4d0672f38b3d6293"
+    },
+    {
+      "component": "src/contrib/implot",
+      "path": "src/contrib/implot/LICENSE",
+      "sha256": "7238edd7d0cc63a200fd737f5c211be614b05e55aaf8c37b282b866488301af0"
+    },
+    {
+      "component": "src/contrib/mupen64plus-core",
+      "path": "src/contrib/mupen64plus-core/LICENSES",
+      "sha256": "2eff95fc290ae26695b1ce6c1948648463348c68086153edd9b9624708e4c4ea"
+    },
+    {
+      "component": "src/contrib/nativefiledialog-extended",
+      "path": "src/contrib/nativefiledialog-extended/LICENSE",
+      "sha256": "cc8f6d4f2e9a7e966d049555edb8180e67549fb13d9119d96cdcce62c314e43c"
+    },
+    {
+      "component": "src/contrib/plume",
+      "path": "src/contrib/plume/LICENSE",
+      "sha256": "1ab676d4bb9370ae9b8c00887289dc9bdf532af6d588a192836ab0ffa3a10aa8"
+    },
+    {
+      "component": "src/contrib/plume/contrib/D3D12MemoryAllocator",
+      "path": "src/contrib/plume/contrib/D3D12MemoryAllocator/LICENSE.txt",
+      "sha256": "84efd78e4fdf7fe3bf1b9d9cb5dbeac77fc7f1cb50acfb9f223b99ef34543754"
+    },
+    {
+      "component": "src/contrib/plume/contrib/D3D12MemoryAllocator",
+      "path": "src/contrib/plume/contrib/D3D12MemoryAllocator/NOTICES.txt",
+      "sha256": "7b7fc5046e474378f4fe0bde65508e0d2b3146b58568ebc7cc192aea85ff91b8"
+    },
+    {
+      "component": "src/contrib/plume/contrib/Vulkan-Headers",
+      "path": "src/contrib/plume/contrib/Vulkan-Headers/LICENSE.md",
+      "sha256": "f43ba543d73f08f7401d99b697b2b741704eb22b5447a5021fd92b279b297646"
+    },
+    {
+      "component": "src/contrib/plume/contrib/VulkanMemoryAllocator",
+      "path": "src/contrib/plume/contrib/VulkanMemoryAllocator/LICENSE.txt",
+      "sha256": "e5fc8b0b0357a75d63649c8f2552576aaa6941c361a013710bb53afc64d3a8aa"
+    },
+    {
+      "component": "src/contrib/plume/contrib/volk",
+      "path": "src/contrib/plume/contrib/volk/LICENSE.md",
+      "sha256": "caa98f7f688da6705bfa5ee5927f1154dc0648fa84f5e0629c86d2c20a514ecb"
+    },
+    {
+      "component": "src/contrib/re-spirv",
+      "path": "src/contrib/re-spirv/LICENSE",
+      "sha256": "1ab676d4bb9370ae9b8c00887289dc9bdf532af6d588a192836ab0ffa3a10aa8"
+    },
+    {
+      "component": "src/contrib/re-spirv/external/SPIRV-Headers",
+      "path": "src/contrib/re-spirv/external/SPIRV-Headers/LICENSE",
+      "sha256": "016e30d9b990f6c8cbfc26366b9ac0e1c7c3ed39caeedf873d6f9b34004bcf7e"
+    },
+    {
+      "component": "src/contrib/spirv-cross",
+      "path": "src/contrib/spirv-cross/LICENSE",
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5"
+    },
+    {
+      "component": "src/contrib/stb",
+      "path": "src/contrib/stb/LICENSE",
+      "sha256": "11dd149dbc50748419a22fcec275b5bcfb4c2d86d9fba8802e5c4ffd40c94609"
+    },
+    {
+      "component": "src/contrib/xxHash",
+      "path": "src/contrib/xxHash/LICENSE",
+      "sha256": "6ffedbc0f7878612d2b23589f1ff2ab15633e1df7963a5d9fc750ec5500c7e7a"
+    },
+    {
+      "component": "src/contrib/zstd",
+      "path": "src/contrib/zstd/COPYING",
+      "sha256": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505"
+    },
+    {
+      "component": "src/contrib/zstd",
+      "path": "src/contrib/zstd/LICENSE",
+      "sha256": "7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8"
+    },
+    {
+      "component": "src/contrib/mupen64plus-win32-deps/SDL2-2.26.3",
+      "path": "src/contrib/mupen64plus-win32-deps/SDL2-2.26.3/COPYING.txt",
+      "sha256": "ae4df3759a726538607b84c00ab8f8a5567d9f38ad5397486eb9b5c5f626caef"
+    },
+    {
+      "component": "src/contrib/mupen64plus-core",
+      "path": "src/contrib/mupen64plus-core/doc/gpl-license",
+      "sha256": "471d6f6eedc8bc3851fd7e84f7726c9ca20c2122c97bfc4fee6288d4074902c5"
+    },
+    {
+      "component": "src/contrib/mupen64plus-core",
+      "path": "src/contrib/mupen64plus-core/doc/lgpl-license",
+      "sha256": "891cf96c8e050ff2058fcc3a29fc8ea84ca0e2e847e41ade85cf9572ae0a3746"
+    },
+    {
+      "component": "src/contrib/mupen64plus-core",
+      "path": "src/contrib/mupen64plus-core/doc/font-license",
+      "sha256": "94a81fd938ffe347b3805ae95b00700b46842a8dbca393165345cd600978e0dc"
+    }
+  ],
+  "local_patches": [
+    {
+      "id": "buffer-uploader-lifetime",
+      "path": "src/render/rt64_buffer_uploader.cpp",
+      "before_sha256": "d1add014be5f6bf1df77b6f3342c6772bb5235e834b1cb1b7a4e83de167acb40",
+      "after_sha256": "e9ec0cea6a9e157647079d25043cd4117f2ea7f69c7575f6fcd79e5073732e3e",
+      "reason": "initialize the run flag before thread launch and serialize shutdown with the condition wait",
+      "upstream_license": "MIT, retained in LICENSE"
+    }
+  ],
+  "packaging": "See scripts/package.py and THIRD_PARTY_NOTICES.md for platform-specific files. Additional build adaptations are in src/renderer/CMakeLists.txt."
+}

@@ -1,0 +1,42 @@
+{
+  "repository": "https://github.com/google/fonts",
+  "revision": "66928797f271fed5ee428544e7229685e2d90127",
+  "files": [
+    {
+      "source": "ofl/creepster/Creepster-Regular.ttf",
+      "file": "Creepster-Regular.ttf",
+      "sha256": "402aeb734586c74aecd3dbdc454589b1fb12e2e1c71f782fd019ae68066d9f44",
+      "license": "OFL-1.1"
+    },
+    {
+      "source": "ofl/creepster/OFL.txt",
+      "file": "creepster-OFL.txt",
+      "sha256": "c09e3b81d9cfeec46bc29a3374000e8ad013d694bdf24a288088491dd4cd5c69",
+      "license": "OFL-1.1"
+    },
+    {
+      "source": "ofl/fredoka/Fredoka[wdth,wght].ttf",
+      "file": "Fredoka[wdth,wght].ttf",
+      "sha256": "2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8",
+      "license": "OFL-1.1"
+    },
+    {
+      "source": "ofl/fredoka/OFL.txt",
+      "file": "fredoka-OFL.txt",
+      "sha256": "5c9e7eee5c6b25f4b05b8d53b2e470ea4962f9ced742d044a98f7d95d1375bab",
+      "license": "OFL-1.1"
+    },
+    {
+      "source": "ofl/jetbrainsmono/JetBrainsMono[wght].ttf",
+      "file": "JetBrainsMono[wght].ttf",
+      "sha256": "48715a42ec242c21e9f02692891e147d022299a52e48d5e413e1a942193ffeda",
+      "license": "OFL-1.1"
+    },
+    {
+      "source": "ofl/jetbrainsmono/OFL.txt",
+      "file": "jetbrainsmono-OFL.txt",
+      "sha256": "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d",
+      "license": "OFL-1.1"
+    }
+  ]
+}

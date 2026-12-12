@@ -1,0 +1,15 @@
+{
+  "project": "ares",
+  "repository": "https://github.com/ares-emulator/ares",
+  "revision": "9408cb43d4948fc3ea6e152a307a34348df3fe04",
+  "license": "ISC",
+  "notice": "LICENSE",
+  "notice_sha256": "ea0277dd50a86c16096e3cc477c6c91efce0187daa3e943112b354e93d3b53a9",
+  "upstream_license_sha256": "a1053dec5f15ee7c851abf7716634344b9d5740b414bf5893802f9910fdc7a97",
+  "source_path": "ares/n64/rsp/interpreter-vpu.cpp",
+  "source_sha256": "563e7d8a65fe2e4fc2312ee9e439ba0507ac92608f65af08bb4fa0bcc2ba82cf",
+  "role": "Scalar vector instructions and accumulator helpers for the native audio runtime",
+  "adaptation": "scripts/audio_bridge.py selects functions, adapts scalar register arguments, chooses signed VMULF/VMACF templates, and emits an attributed private header over original project type/memory adapters",
+  "excluded": "The emulator core, JIT, frontends, and N64ModernRuntime headers are not imported or linked",
+  "distribution": "The game executable uses the compiled subset. The package includes the complete ares ISC notice."
+}

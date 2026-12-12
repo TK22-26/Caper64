@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "roms": [
+    {
+      "id": "scooby-usa-1.1",
+      "region": "USA",
+      "revision": "1.1",
+      "size_bytes": 16777216,
+      "canonical_byte_order": "big-endian",
+      "sha256": "57c78af045f94f222b443359eb47f359b8478c5f4b497510b98c4c75ecc03041",
+      "sha1": "44dc4f2a148e56fe8088805cb5a860dbc3a638e2",
+      "md5": "01cd9938dae5dcdd4b264ae7f26c6d4d",
+      "header_crc1": "569433AD",
+      "header_crc2": "F7E13561",
+      "header_entry": "80038800",
+      "header_revision_byte": 1,
+      "bootstrap": {
+        "rom_start": 4096,
+        "size_bytes": 60,
+        "entry": "0x80038800",
+        "bss_start": "0x800946F0",
+        "bss_end_exclusive": "0x800C2BE0",
+        "stack": "0x800B3850",
+        "handoff": "0x800388E0"
+      },
+      "resident_candidates": {
+        "cpu_rom_end_exclusive": "0x48840",
+        "loaded_rom_end_assumption": "0x5CEF0"
+      },
+      "rom_copy_probe": {
+        "entry": "0x80054A40",
+        "size_bytes": 176,
+        "cache_invalidate": "0x80075B10",
+        "pi_start_dma": "0x80071E60",
+        "receive_message": "0x80076720",
+        "completion_queue": "0x800956B0"
+      },
+      "audio_candidate": {
+        "rom_start": "0x4C1F0",
+        "text_size_bytes": 3168,
+        "imem_address": "0x1080",
+        "data_rom_start": "0x5B230",
+        "data_size_bytes": 2048,
+        "extent_basis": "sampled type-2 task pointer; final jump/delay slot and padding before CPU data"
+      }
+    },
+    {
+      "id": "scooby-usa-1.0",
+      "region": "USA",
+      "revision": "1.0",
+      "size_bytes": 16777216,
+      "canonical_byte_order": "big-endian",
+      "sha256": "cd332c229fd4340653c296290d44a2de5c9a9ec951d1fef432ee863e6121a338",
+      "sha1": "fa22bd1216094124c84987414dde1b50af90d928",
+      "md5": "16cc6db10a56331b56f374b4fb254d5e",
+      "header_crc1": "0C814EC4",
+      "header_crc2": "58FE5CA8",
+      "header_entry": "80038800",
+      "header_revision_byte": 0,
+      "bootstrap": {
+        "rom_start": 4096,
+        "size_bytes": 60,
+        "entry": "0x80038800",
+        "bss_start": "0x80094690",
+        "bss_end_exclusive": "0x800C2B80",
+        "stack": "0x800B37F0",
+        "handoff": "0x800388E0"
+      },
+      "resident_candidates": {
+        "cpu_rom_end_exclusive": "0x487E0",
+        "loaded_rom_end_assumption": "0x5CE90"
+      },
+      "rom_copy_probe": {
+        "entry": "0x80054A40",
+        "size_bytes": 176,
+        "cache_invalidate": "0x80075AC0",
+        "pi_start_dma": "0x80071E10",
+        "receive_message": "0x800766D0",
+        "completion_queue": "0x80095650"
+      },
+      "audio_candidate": {
+        "rom_start": "0x4C190",
+        "text_size_bytes": 3168,
+        "imem_address": "0x1080",
+        "data_rom_start": "0x5B1D0",
+        "data_size_bytes": 2048,
+        "extent_basis": "sampled type-2 task pointer; final jump/delay slot and padding before CPU data"
+      }
+    }
+  ]
+}

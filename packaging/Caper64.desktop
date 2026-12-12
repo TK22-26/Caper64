@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Caper64
+Comment=An independent native PC recompilation for Classic Creep Capers
+Type=Application
+Categories=Game;AdventureGame;
+Icon=Caper64
+Exec=Caper64
+Terminal=false
+StartupWMClass=Caper64

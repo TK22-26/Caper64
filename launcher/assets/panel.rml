@@ -1,0 +1,7 @@
+<rml>
+<head><title>Caper64 settings</title><link type="text/rcss" href="theme.rcss"/></head>
+<body class="native-panel">
+<div id="dialog">
+<div id="dialog-body"></div>
+<div id="dialog-footer" class="dialog-footer"><span class="status-dot"/><p id="dialog-note" class="muted"></p><div id="dialog-footer-actions"></div></div></div>
+<div id="binding-capture"><div class="capture-card"><div class="capture-top"><span id="capture-phase"/><span id="capture-count"/></div><h2 id="capture-title"/><div class="capture-track"><div id="capture-progress"/></div><p id="capture-current"/><p class="small muted">Release every input, then press the new binding.</p><div class="capture-bottom"><span>Esc, Cancel or leaving the window keeps the current binding.</span><button data-action="cancel-binding"><span>Cancel</span></button></div></div></div></body></rml>

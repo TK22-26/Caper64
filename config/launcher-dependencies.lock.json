@@ -1,0 +1,12 @@
+{
+  "rmlui": {
+    "url": "https://github.com/mikke89/RmlUi.git",
+    "revision": "ba95ffe8bfb6370efb2cdcca927eaad4710c5413",
+    "license": "MIT"
+  },
+  "freetype": {
+    "url": "https://github.com/freetype/freetype.git",
+    "revision": "526ec5c47b9ebccc4754c85ac0c0cdf7c85a5e9b",
+    "license": "FreeType License (selected)"
+  }
+}

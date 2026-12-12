@@ -1,0 +1,21 @@
+* text=auto eol=lf
+# Preserve upstream notice bytes so provenance hashes survive a checkout.
+third_party/**/LICENSE -text whitespace=cr-at-eol
+third_party/**/LICENSE.txt -text whitespace=cr-at-eol
+third_party/**/*-LICENSE -text whitespace=cr-at-eol
+# Verbatim upstream notices retain original spacing; provenance verifies bytes.
+third_party/rt64-candidate/src/** -text -whitespace
+third_party/nlohmann-json/LICENSE -text -whitespace
+third_party/dxc/** -text -whitespace
+packaging/AppRun text eol=lf
+launcher/assets/fonts/*-OFL.txt -text -whitespace
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff2 binary
+*.ttf binary

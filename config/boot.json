@@ -1,0 +1,258 @@
+{
+  "scooby-usa-1.1": {
+    "entries": {
+      "os_init": "0x8007B728",
+      "busy": "0x8007F560",
+      "si_read": "0x8007DA20",
+      "si_write": "0x8007DA70",
+      "clock": "0x80091BC0",
+      "vi_clock": "0x80091BC8",
+      "domain1": "0x800BB77C",
+      "domain2": "0x800B33A4",
+      "global_mask": "0x80091BD0",
+      "event_table": "0x800C08C8",
+      "address_crc": "0x8007DAC0",
+      "data_crc": "0x8007DB2C"
+    },
+    "hooks": [
+      {
+        "role": "cache",
+        "kind": 1,
+        "address": "0x80075B10",
+        "size": 176,
+        "sha256": "8ae1ab78f7b451eff125bd297f76cbcc5f2e3c7a54c6c1497d3f3c0b281f886f"
+      },
+      {
+        "role": "cache",
+        "kind": 1,
+        "address": "0x80075BC0",
+        "size": 48,
+        "sha256": "9e2e910cf2dcf19b0d2826eea41187a62acc4584b8fb7316cc74acbd40f4b04f"
+      },
+      {
+        "role": "cache",
+        "kind": 1,
+        "address": "0x8007C890",
+        "size": 128,
+        "sha256": "661c779288b4a4385cb435e15038191ab4b2bd427fc96ab7c44e9d09497ba4b4"
+      },
+      {
+        "role": "cache",
+        "kind": 1,
+        "address": "0x8007C910",
+        "size": 128,
+        "sha256": "34f4c1b390e561d62c4b6dc9ed63701b9b87430391fc74bfe7d21d90b8fd1074"
+      },
+      {
+        "role": "watch",
+        "kind": 2,
+        "address": "0x8007D910",
+        "size": 16,
+        "sha256": "57a60924b5ab6bcac4231c2f07f0716ee5d63495724303dbfa626ca0f4112708"
+      },
+      {
+        "role": "tlb_unmap",
+        "kind": 3,
+        "address": "0x8007DCF0",
+        "size": 80,
+        "sha256": "2dc15ea0fc52152d4e08c08e13490381d10831bd0bdafad57208cad7b8acf072"
+      },
+      {
+        "role": "tlb_rdb",
+        "kind": 4,
+        "address": "0x8007DC90",
+        "size": 96,
+        "sha256": "60e870785652f4c5376888fa708add8104458aed09503a8f38eb0925c8dbe54a"
+      },
+      {
+        "role": "cause",
+        "kind": 5,
+        "address": "0x8007D8B0",
+        "size": 16,
+        "sha256": "faf8eb55f0eb39c05afc7af728f372269b0cb947735525a7d916d45672f7a212"
+      },
+      {
+        "role": "dispatch",
+        "kind": 6,
+        "address": "0x8007C1F4",
+        "size": 396,
+        "sha256": "1701fc0f98206bf83fe43d3a890e8e3ecc9835e0fbb9f721d2a60aa439aedbb9"
+      },
+      {
+        "role": "yield",
+        "kind": 7,
+        "address": "0x8007C08C",
+        "size": 264,
+        "sha256": "60be046677fa90dad0a3e5882b3b393894b1440e664be964b551fa9acacfe37f"
+      },
+      {
+        "role": "count",
+        "kind": 8,
+        "address": "0x8007D8C0",
+        "size": 16,
+        "sha256": "49439260d2ea325fd9d1049a302274c512c90775bbc3751b54513b65152f01ae"
+      },
+      {
+        "role": "compare",
+        "kind": 9,
+        "address": "0x8007D8E0",
+        "size": 16,
+        "sha256": "424b05c5a5a48f29b4669731a97ea63a5ee362e2b47fa58afc9317487695229c"
+      }
+    ],
+    "boot_words": {
+      "0x80000300": "0x00000001",
+      "0x80000304": "0x00000000",
+      "0x80000308": "0xB0000000",
+      "0x8000030C": "0x00000000",
+      "0x80000310": "0x00000000",
+      "0x80000314": "0x00000001",
+      "0x80000318": "0x00800000"
+    },
+    "pi_domains": [
+      64,
+      18,
+      7,
+      3,
+      0,
+      0,
+      0,
+      0
+    ],
+    "threads": {
+      "thread_tail": "0x800909D0",
+      "run_queue": "0x800909D8",
+      "running_thread": "0x800909E0",
+      "os_pop": "0x8007C1DC",
+      "os_enqueue": "0x8007C194"
+    }
+  },
+  "scooby-usa-1.0": {
+    "entries": {
+      "os_init": "0x8007B6C8",
+      "busy": "0x8007F500",
+      "si_read": "0x8007D9C0",
+      "si_write": "0x8007DA10",
+      "clock": "0x80091B60",
+      "vi_clock": "0x80091B68",
+      "domain1": "0x800BB71C",
+      "domain2": "0x800B3344",
+      "global_mask": "0x80091B70",
+      "event_table": "0x800C0868",
+      "address_crc": "0x8007DA60",
+      "data_crc": "0x8007DACC"
+    },
+    "hooks": [
+      {
+        "role": "cache",
+        "kind": 1,
+        "address": "0x80075AC0",
+        "size": 176,
+        "sha256": "8ae1ab78f7b451eff125bd297f76cbcc5f2e3c7a54c6c1497d3f3c0b281f886f"
+      },
+      {
+        "role": "cache",
+        "kind": 1,
+        "address": "0x80075B70",
+        "size": 48,
+        "sha256": "9e2e910cf2dcf19b0d2826eea41187a62acc4584b8fb7316cc74acbd40f4b04f"
+      },
+      {
+        "role": "cache",
+        "kind": 1,
+        "address": "0x8007C830",
+        "size": 128,
+        "sha256": "661c779288b4a4385cb435e15038191ab4b2bd427fc96ab7c44e9d09497ba4b4"
+      },
+      {
+        "role": "cache",
+        "kind": 1,
+        "address": "0x8007C8B0",
+        "size": 128,
+        "sha256": "34f4c1b390e561d62c4b6dc9ed63701b9b87430391fc74bfe7d21d90b8fd1074"
+      },
+      {
+        "role": "watch",
+        "kind": 2,
+        "address": "0x8007D8B0",
+        "size": 16,
+        "sha256": "57a60924b5ab6bcac4231c2f07f0716ee5d63495724303dbfa626ca0f4112708"
+      },
+      {
+        "role": "tlb_unmap",
+        "kind": 3,
+        "address": "0x8007DC90",
+        "size": 80,
+        "sha256": "2dc15ea0fc52152d4e08c08e13490381d10831bd0bdafad57208cad7b8acf072"
+      },
+      {
+        "role": "tlb_rdb",
+        "kind": 4,
+        "address": "0x8007DC30",
+        "size": 96,
+        "sha256": "60e870785652f4c5376888fa708add8104458aed09503a8f38eb0925c8dbe54a"
+      },
+      {
+        "role": "cause",
+        "kind": 5,
+        "address": "0x8007D850",
+        "size": 16,
+        "sha256": "faf8eb55f0eb39c05afc7af728f372269b0cb947735525a7d916d45672f7a212"
+      },
+      {
+        "role": "dispatch",
+        "kind": 6,
+        "address": "0x8007C194",
+        "size": 396,
+        "sha256": "9d33d7fb5ee695a5b2a921fce8269f71205a9444dbfd1c463aa12747322bf603"
+      },
+      {
+        "role": "yield",
+        "kind": 7,
+        "address": "0x8007C02C",
+        "size": 264,
+        "sha256": "49a988edf6d7c1eed8f8dc8377f7f111715ed512feb189749619144453214327"
+      },
+      {
+        "role": "count",
+        "kind": 8,
+        "address": "0x8007D860",
+        "size": 16,
+        "sha256": "49439260d2ea325fd9d1049a302274c512c90775bbc3751b54513b65152f01ae"
+      },
+      {
+        "role": "compare",
+        "kind": 9,
+        "address": "0x8007D880",
+        "size": 16,
+        "sha256": "424b05c5a5a48f29b4669731a97ea63a5ee362e2b47fa58afc9317487695229c"
+      }
+    ],
+    "boot_words": {
+      "0x80000300": "0x00000001",
+      "0x80000304": "0x00000000",
+      "0x80000308": "0xB0000000",
+      "0x8000030C": "0x00000000",
+      "0x80000310": "0x00000000",
+      "0x80000314": "0x00000001",
+      "0x80000318": "0x00800000"
+    },
+    "pi_domains": [
+      64,
+      18,
+      7,
+      3,
+      0,
+      0,
+      0,
+      0
+    ],
+    "threads": {
+      "thread_tail": "0x80090970",
+      "run_queue": "0x80090978",
+      "running_thread": "0x80090980",
+      "os_pop": "0x8007C17C",
+      "os_enqueue": "0x8007C134"
+    }
+  }
+}
