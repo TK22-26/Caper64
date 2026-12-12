@@ -43,7 +43,6 @@ button.launch:active { background: #88c757; }
 #play-card { display: none; }
 body.rom-ready #rom-card { display: none; }
 body.rom-ready #play-card { display: block; }
-.home-version { position: absolute; left: 24dp; bottom: 18dp; width: 420dp; color: #b6a9d2; font-size: 13dp; }
 #bar { position: absolute; top: 0; left: 0; right: 0; height: 24dp; display: flex; align-items: center; background: #140f22; border-bottom: 1dp #2c2342; }
 #bar button { border: 0; border-radius: 0; height: 24dp; padding: 3dp 10dp; background: transparent; font-size: 13dp; line-height: 18dp; }
 #bar button:hover, #bar button:focus, #bar button.selected { background: #221a38; color: #c2f08f; }

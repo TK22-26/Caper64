@@ -91,7 +91,6 @@ inline bool ready_to_play(const json& catalog,const std::string& revision) {
 inline void update_home(Rml::ElementDocument& doc,const json& catalog,const std::string& revision,bool busy) {
     const bool ready=ready_to_play(catalog,revision);
     doc.SetClass("rom-ready",ready);
-    doc.GetElementById("version")->SetInnerRML("Unofficial fan project · v" CAPER_VERSION);
     doc.GetElementById("revision")->SetInnerRML("USA " + escaped(revision) + "  ·  ROM verified");
     doc.GetElementById("rom-status")->SetInnerRML(busy ? "Checking game files..." :
         "Choose your USA 1.0 or 1.1 cartridge dump.<br/>.z64, .n64 and .v64 files are supported.");

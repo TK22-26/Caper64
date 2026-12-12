@@ -24,7 +24,6 @@
         <p id="revision"></p>
       </div>
     </div></div>
-    <div class="home-version" id="version"></div>
   </div>
   <div id="bar">
     <button id="menu-game" data-action="menu-game"><span>Game</span></button><button id="menu-controllers" data-action="menu-controllers"><span>Controllers</span></button><button id="menu-video" data-action="menu-video"><span>Video</span></button><button id="menu-audio" data-action="menu-audio"><span>Audio</span></button><button id="menu-help" data-action="menu-help"><span>Help</span></button>
