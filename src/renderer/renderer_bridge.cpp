@@ -63,6 +63,7 @@ struct Context {
     caper::Overlay overlay;
     ReleaseGate gate;
     bool ready=false, menu=false, open_pending=false, toggle_down=false, mute_down=false, fullscreen_down=false;
+    bool opened_by_pad=false;
     uint64_t last_input_poll=0, last_redraw=0, save_at=0;
     ScoobyInputSample cached_input{};
     uint8_t* ram=nullptr;
@@ -153,7 +154,8 @@ struct Context {
         scooby::frontend::write(launcher->gamepad_connected,input.connected);
         if(!focus) input={};
         const auto& keys=input.keys;
-        const bool toggle=keys[27] || keys[121] || (input.pad.wButtons&0x30)==0x30;
+        const bool chord=(input.pad.wButtons&0x30)==0x30;
+        const bool toggle=keys[27] || keys[121] || chord;
         const bool mode=keys[122] || (keys[18] && keys[13]);
         const bool mute=keys[17] && keys['M'];
         bool change_mode=mode && !fullscreen_down;
@@ -174,6 +176,8 @@ struct Context {
             if(action==Action::quit) window.close_requested=true;
         } else if(change_menu) {
             open_pending=!open_pending;
+            // Keep the prompt device even after the release gate consumes the chord.
+            opened_by_pad=chord;
         }
         const auto size=window.resized.exchange(0);
         if(size && !prefs.fullscreen) {
@@ -195,7 +199,7 @@ struct Context {
             gate.hold(input);
             open_pending=false;
             menu=true;
-            overlay.open(prefs);
+            overlay.open(prefs,opened_by_pad);
             last_redraw=0;
         }
         if(save_at && (now>=save_at || window.close_requested)) save();

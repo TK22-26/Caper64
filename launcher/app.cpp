@@ -1,7 +1,6 @@
 #include "surface.hpp"
-#include "home.hpp"
+#include "desktop.hpp"
 #include <shlobj.h>
-#include "glyphs.hpp"
 #include "scooby/frontend_input.hpp"
 #include <RmlUi/Core/Elements/ElementFormControl.h>
 #include <RmlUi/Core/Elements/ElementFormControlSelect.h>
@@ -42,20 +41,6 @@ std::string key_name(int key) {
     if(key==VK_UP || key==VK_DOWN || key==VK_LEFT || key==VK_RIGHT || key==VK_INSERT || key==VK_DELETE || key==VK_HOME || key==VK_END || key==VK_PRIOR || key==VK_NEXT)scan|=0x100;
     wchar_t name[128]{};if(GetKeyNameTextW(LONG(scan<<16),name,128))return utf8(name);
     return "Key "+std::to_string(key);
-}
-std::string icon_button(const std::string& action,const std::string& name,const std::string& icon,bool on=false) {
-    return "<button id=\"action-"+action+"\" data-action=\""+action+"\"><img class=\"control-icon\" src=\"art/control-"+icon+(on?"-on.svg":"-off.svg")+"\"/><span>"+escaped(name)+"</span></button>";
-}
-std::string keyboard_label(int key) {
-    if(key>=VK_LEFT && key<=VK_DOWN){static const char* names[]{"Left arrow","Up arrow","Right arrow","Down arrow"};return names[key-VK_LEFT];}
-    if(key==VK_SPACE)return "Space bar";
-    if((key>='A' && key<='Z') || (key>='0' && key<='9'))return std::string(1,char(key))+" key";
-    return key_name(key);
-}
-std::string keyboard_glyph(int key,bool on) {
-    if(!key)return glyph("","",on);
-    if(key>=VK_LEFT && key<=VK_DOWN)return glyph(std::string("arrow-")+"LURD"[key-VK_LEFT],"",on);
-    return glyph("key",escaped(key==VK_SPACE?"Space":key_name(key)),on);
 }
 struct Process {
     HANDLE handle=nullptr;fs::path result;
@@ -154,15 +139,10 @@ struct App : Rml::EventListener {
         for(const auto* event:{"click","change","mouseover"})panel_surface->document()->AddEventListener(event,this);
     }
     void size_panel(){
-        int width=720,height=560;
-        if(page=="audio"){width=480;height=324;}
-        else if(page=="language"){width=560;height=195+52*int((installed_languages(root).size()+1)/2);}
-        else if(page=="controllers"){width=920;height=710;}
-        else if(page=="about" || page=="about-licenses"){width=720;height=546;}
-        else {if(page!="video")height=420;}
+        const auto [width,height]=desktop::size(page,root);
         RECT parent{};GetWindowRect(window,&parent);
         const auto dpi=GetDpiForWindow(window);
-        RECT size{0,0,MulDiv(width,dpi,96),MulDiv(height-44,dpi,96)};
+        RECT size{0,0,MulDiv(width,dpi,96),MulDiv(height,dpi,96)};
         AdjustWindowRectExForDpi(&size,WS_OVERLAPPEDWINDOW,FALSE,0,dpi);
         MONITORINFO monitor{sizeof(monitor)};GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&monitor);
         const int w=std::min(int(size.right-size.left),int(monitor.rcWork.right-monitor.rcWork.left));
@@ -480,87 +460,22 @@ struct App : Rml::EventListener {
                 note="Saved automatically. Changes apply next time you play.";
             } else if(page=="video") {
                 label("dialog-title","Video settings");
-                html=R"(<div class="panel"><div class="section-title">DISPLAY <span class="section-hint">Next game launch</span></div>)";
-                html+=row("Window mode","<div class=\"segments\">"+button("windowed","Windowed")+button("borderless","Borderless")+"</div>");
-                html+=row("Window size",select("window-size",preferences.width,{{1280,"1280 x 720"},{1600,"1600 x 900"},{1920,"1920 x 1080"},{2560,"2560 x 1440"}}));
-                html+=R"(<div class="row toggle-row"><label>Pause when inactive<span class="sub-label">Pause the game when you click away from the window.</span></label><button id="action-pause-inactive" class="switch" data-action="pause-inactive"><span/></button></div><p class="panel-note info-note">Aspect ratio follows the original game setting.</p></div>)";
-                html+=R"(<div class="panel resolution-panel"><div class="section-title">RENDERING</div>)";
-                html+=row("Resolution",select("resolution",s.resolution,{{1,"Window"},{0,"1x"},{2,"2x"},{4,"4x"}}));
-                html+=R"(<p class="panel-note info-note">Window follows the game window's resolution.</p>)";
-                html+=row("Output filtering",select("filtering",s.filtering,{{0,"Smooth pixel scaling"},{1,"Bilinear"},{2,"Nearest"}}))+"</div>";
+                html=desktop::video(preferences);
             } else if(page=="audio") {
                 label("dialog-title","Audio settings");
-                html=R"(<div class="audio-level"><label>Master volume<span id="volume-note" class="sub-label">Music, voices and effects</span></label><span id="volume-value">)"+(s.muted?"Muted":std::to_string(s.volume)+"%")+"</span></div>";
-                html+="<div class=\"volume-controls\">"+button("volume-down","-")+"<input id=\"setting-volume\" class=\"volume\" type=\"range\" min=\"0\" max=\"100\" step=\"1\" value=\""+std::to_string(s.volume)+"\" data-setting=\"volume\"/>"+button("volume-up","+")+"</div>";
-                html+=R"(<div class="mute-row"><label>Mute<span class="sub-label">Also in the Audio menu · Ctrl+M</span></label><button id="action-mute" class="switch" data-action="mute"><span/></button></div>)";
+                html=desktop::audio(s);
             } else if(page=="controllers") {
                 label("dialog-title","Controls");
                 const auto device_heading=keyboard_tab?std::string("<strong>Keyboard</strong>"):controller_choices();
-                html="<div class=\"controller-toolbar\"><div class=\"segments\">"+icon_button("controls-controller","Controller","controller",!keyboard_tab)+icon_button("controls-keyboard","Keyboard","keyboard",keyboard_tab)+"</div><div class=\"device-info\">"+device_heading+"<p id=\"controller-status\" class=\"small muted\"></p></div><span id=\"device-pill\" class=\"device-pill\"><span class=\"status-dot\"/><span id=\"device-state\"/></span></div>";
-                html+="<div class=\"controller-content\"><div class=\"controller-hint\"><span>"+std::string(controller_diagram && !keyboard_tab?"Pick an N64 control or click a part of the controller, then Rebind.":"Click a binding, let go of everything, then press the new input. Esc cancels.")+"</span>";
-                if(!keyboard_tab)html+="<div class=\"segments\">"+button("controls-list","List")+button("controls-diagram","Controller view")+"</div>";
-                html+="</div>";
-                const auto binding=[&](unsigned i){
-                    const bool fixed=!keyboard_tab && i>=14;
-                    const bool diagram=controller_diagram && !keyboard_tab;
-                    const bool selected=diagram && int(i)==selected_control;
-                    static const char* directions[]{"up","down","left","right"};
-                    const auto name=keyboard_tab?keyboard_label(s.keys[i]):fixed?std::string("Left stick ")+directions[i-14]:pad_name(s.pad[i]);
-                    const int code=keyboard_tab?s.keys[i]:fixed?23:s.pad[i];
-                    const auto key=keyboard_tab?std::string():pad_glyph_key(code,i);
-                    const auto icon=keyboard_tab?keyboard_glyph(code,selected):glyph(key,key,selected,diagram?22:24);
-                    std::string duplicate;
-                    if(code && !fixed)for(unsigned j=0;j<(keyboard_tab?18u:14u);++j)if(j!=i && (keyboard_tab?s.keys[j]:s.pad[j])==code){duplicate="Also "+std::string(frontend::action_names[j]);break;}
-                    std::string label=frontend::action_names[i];if(i>=10){label=label.substr(label.find(' ')+1);label[0]=char(std::toupper(label[0]));}
-                    const auto action=(diagram?"select-pad-":keyboard_tab?"key-":"pad-")+std::to_string(i);
-                    if(diagram)return "<button id=\"action-"+action+"\" data-action=\""+action+"\" class=\"diagram-row"+std::string(selected?" binding-selected":"")+"\"><span class=\"diagram-label\">"+escaped(label)+"</span>"+icon+"<span class=\"binding-name\">"+escaped(name)+"</span></button>";
-                    std::string result="<div class=\"binding-row"+std::string(selected?" binding-selected":"")+"\"><label>"+escaped(label)+"</label>";
-                    result+="<button id=\"action-"+action+"\" data-action=\""+action+"\""+(fixed?" disabled=\"disabled\" title=\"Fixed left-stick mapping\"":"")+">"+icon+"<span class=\"binding-name\">"+escaped(name)+"</span><span class=\"duplicate\">"+escaped(duplicate)+"</span></button>";
-                    result+="<button id=\"action-clear-"+std::to_string(i)+"\" class=\"clear-binding"+std::string(fixed || !code?" disabled":"")+"\" title=\"Clear "+escaped(label)+" binding\" data-action=\"clear-"+std::to_string(i)+"\""+(fixed || !code?" disabled=\"disabled\"":"")+"><img class=\"clear-rest\" src=\"art/control-clear-off.svg\"/><img class=\"clear-hover\" src=\"art/control-clear-hover.svg\"/><img class=\"clear-active\" src=\"art/control-clear-active.svg\"/></button></div>";
-                    return result;
-                };
-                const auto group=[&](const char* title,unsigned first,unsigned last,bool wide){
-                    std::string result="<div class=\"binding-group"+std::string(wide?" wide":"")+"\"><div class=\"section-title\">"+title+"</div><div class=\"bindings\">";
-                    for(unsigned i=first;i<last;++i)result+=binding(i);
-                    return result+"</div></div>";
-                };
-                if(controller_diagram && !keyboard_tab)html+="<div class=\"diagram-view\"><div class=\"diagram-bindings\">";
-                html+=group("BUTTONS",0,6,true)+"<div class=\"binding-columns\">"+group("C BUTTONS",6,10,false)+group("D-PAD",10,14,false)+group("ANALOG STICK",14,18,false)+"</div>";
-                if(controller_diagram && !keyboard_tab){
-                    const int code=selected_control>=14?23:s.pad.at(selected_control);
-                    const auto art=code && code!=11 && code!=12?"art/controller-highlight-"+std::to_string(code)+".svg":"art/controller-xbox.svg";
-                    html+="</div><div class=\"diagram-art\"><div class=\"controller-picture\"><img src=\""+art+"\"/>";
-                    struct Hit{int code;float x,y,w,h;};
-                    for(const auto hit:{Hit{17,220,165,130,40},Hit{18,632,165,130,40},Hit{9,190,206,190,55},Hit{10,601,206,190,55},Hit{23,218,299,104,104},Hit{19,553,427,104,104},Hit{5,531,324,46,46},Hit{6,406,324,46,46},Hit{1,353,414,50,46},Hit{2,353,498,50,46},Hit{3,313,454,46,50},Hit{4,397,454,46,50},Hit{13,682,377,62,62},Hit{14,740,320,62,62},Hit{15,625,320,62,62},Hit{16,682,262,62,62}})
-                        html+="<button id=\"diagram-input-"+std::to_string(hit.code)+"\" data-action=\"diagram-input-"+std::to_string(hit.code)+"\" class=\"diagram-hit\" style=\"left:"+std::to_string((hit.x-40)/904*100)+"%;top:"+std::to_string((hit.y-140)/680*100)+"%;width:"+std::to_string(hit.w/904*100)+"%;height:"+std::to_string(hit.h/680*100)+"%;\"/>";
-                    html+="</div><div class=\"diagram-selection\">"+glyph(pad_glyph_key(code,selected_control),pad_glyph_key(code,selected_control),true,36)+"<div><strong>N64 "+std::string(frontend::action_names.at(selected_control))+"</strong><span class=\"sub-label\">"+(selected_control>=14?"Left stick":pad_name(code))+"</span></div>"+button("clear-"+std::to_string(selected_control),"Clear",selected_control>=14)+button("pad-"+std::to_string(selected_control),"Rebind",selected_control>=14)+"</div></div></div>";
-                }
-                html+="<div id=\"controller-tuning\" class=\"controller-tuning\""+std::string(controller_diagram && !keyboard_tab?" style=\"display:none\"":"")+"><div class=\"section-title\">"+std::string(keyboard_tab?"KEYBOARD STICK":"ANALOG STICK")+"</div>";
-                if(keyboard_tab)html+="<p class=\"panel-note\">Keys push the N64 stick all the way in one direction. There is no half-tilt on a keyboard, so walking slowly needs a controller.</p>";
-                else html+="<div class=\"tuning-columns\"><div>Dead zone<span id=\"deadzone-value\" class=\"tuning-value\">"+std::to_string(s.deadzone)+"%</span><input id=\"setting-deadzone\" data-setting=\"deadzone\" class=\"resolution\" type=\"range\" min=\"5\" max=\"40\" step=\"1\" value=\""+std::to_string(s.deadzone)+"\"/></div><div class=\"muted\">Increase the dead zone if the stick moves while resting. Lower it for finer control near the center.</div></div>";
-                html+="</div></div>";
+                html=desktop::controllers(s,keyboard_tab,controller_diagram,selected_control,device_heading,key_name);
                 note="Changes save automatically.";
             } else if(page=="support") {
                 label("dialog-title","Support report");
-                html="<p>Save a report on this device for troubleshooting. You can review it before choosing whether to share it.</p>";
-                html+=button("export","Create report",operation.running())+button("exports","Open report folder");
+                html=desktop::support(operation.running());
                 note="Nothing is uploaded.";
             } else {
                 label("dialog-title","About Caper64");
-                html="<div class=\"about-tabs\">"+button("about","About")+button("about-licenses","Licenses and notices")+"</div><div class=\"case-paper\">";
-                if(page=="about-licenses") {
-                    static const char* names[]{"Original project code","RmlUi","FreeType","nlohmann JSON","JFG adaptations","Creepster","Fredoka","JetBrains Mono"};
-                    static const char* licenses[]{"MIT","MIT","FreeType License","MIT","MIT","OFL 1.1","OFL 1.1","OFL 1.1"};
-                    static const char* files[]{"Caper64-LICENSE.txt","RmlUi-LICENSE.txt","FreeType-LICENSE.txt","nlohmann-json-LICENSE.txt","JFG-LICENSE.txt","fonts/creepster-OFL.txt","fonts/fredoka-OFL.txt","fonts/jetbrainsmono-OFL.txt"};
-                    html+="<div class=\"license-layout\"><div class=\"license-list\"><p>Third-party software in this build</p>";
-                    for(int i=0;i<8;++i)html+=button("license-"+std::to_string(i),names[i]);
-                    std::ifstream stream(executable.parent_path()/"ui"/files[selected_license]);
-                    std::string text((std::istreambuf_iterator<char>(stream)),{});
-                    html+="</div><div class=\"license-detail\"><h3>"+std::string(names[selected_license])+"</h3><span class=\"small muted\">"+licenses[selected_license]+"</span><div class=\"license-text\">"+escaped(text)+"</div>"+button("notices","Complete game/runtime notices")+"</div></div>";
-                }else {
-                    html+=R"(<div class="case-file"><div class="case-copy"><div class="case-eyebrow">CASE FILE · NATIVE PC RECOMPILATION</div><div class="case-title">Caper64</div><div class="case-subtitle">Scooby-Doo! Classic Creep Capers</div><p>Play the Nintendo 64 game on PC with your own ROM, using a controller or keyboard.</p><p class="case-notice">Scooby-Doo and all related characters and elements are trademarks of their respective owners. This is an unofficial fan project, not affiliated with or endorsed by them. No game data is included.</p><div class="case-links">)"+button("guide","Project guide")+button("support","Support report")+R"(</div></div><div class="case-tag"><div class="stamp">CASE OPEN</div><div class="evidence-tag"><img class="tag-shape" src="art/evidence-tag.svg"/><div class="section-title">EVIDENCE · BUILD</div><label>Version</label><span>v)" CAPER_VERSION R"(</span><label>Built</label><span>)"+std::string(__DATE__)+R"(</span><label>Game ROM version</label><span>)"+(ready()?"USA "+escaped(preferences.revision):"No ROM selected")+"</span>"+button("copy-build","Copy build info")+R"(</div><div class="stamp confidential">CONFIDENTIAL</div></div></div>)";
-                }
-                html+="</div>";
+                html=desktop::about(page=="about-licenses",selected_license,root,ready()?preferences.revision:"");
             }
             element("dialog-body")->SetInnerRML(html);label("dialog-note",note);element("dialog-body")->SetScrollTop(0);
             element("dialog-footer-actions")->SetInnerRML(settings_page()?button("cancel","Cancel")+button("apply","Apply",true):button("close","Close"));
@@ -578,7 +493,7 @@ struct App : Rml::EventListener {
             if(page=="controllers"){
                 element(keyboard_tab?"action-controls-keyboard":"action-controls-controller")->SetClass("selected",true);
                 if(!keyboard_tab)element(controller_diagram?"action-controls-diagram":"action-controls-list")->SetClass("selected",true);
-                element("dialog-footer-actions")->SetInnerRML(icon_button("reset-controls",keyboard_tab?"Restore keyboard defaults":"Restore controller defaults","reset")+button("close","Done"));
+                element("dialog-footer-actions")->SetInnerRML(desktop::controller_footer(keyboard_tab));
                 element("action-close")->SetClass("primary",true);update_controller_status();
             }
             if(page=="about" || page=="about-licenses")element(("action-"+page).c_str())->SetClass("selected",true);

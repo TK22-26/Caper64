@@ -19,7 +19,7 @@
 
 ## Start playing
 
-**Local preview 0.1.2** · Windows x64 and Linux x86-64. The complete campaign is awaiting playtesting.
+**Local preview 0.1.3** · Windows x64 and Linux x86-64. The complete campaign is awaiting playtesting.
 
 1. Pick the build for your system and keep the entire package together.
 2. Open **Caper64** and choose **Select ROM**. Use an unmodified 16 MiB USA 1.0 or 1.1 dump in `.z64`, `.v64` or `.n64` format. Extract zipped ROMs first.
@@ -51,9 +51,18 @@ The latest pack format supports dialogue, pickups, inventory names, Controller P
 
 ### Two ways to change settings
 
-**While playing**, press **Back + Start** together or **Esc** to pause and open the controller menu. Use **LB / RB** or **Page Up / Page Down** to move between Video, Audio, Controls and About. Press **F11** to toggle fullscreen. Save progress through the original pause menu before leaving the game.
+**While playing**, press **Back + Start** together or **Esc** to pause and open the controller menu over the game. **LB / RB** or **Page Up / Page Down** switch between Video, Audio, Controls and About. The panel on the right explains the highlighted setting.
 
-**In the launcher**, use the top bar to open separate Video, Audio and Controllers windows. Use **Controllers → Controller menu** or **Back + Start** to try the compact layout before playing. The launcher supports XInput on Windows and SDL game controllers on Linux.
+| Action | Controller | Keyboard |
+| --- | --- | --- |
+| Move through the list | D-pad or left stick up / down | Up / Down |
+| Adjust a setting or choose a binding column | D-pad or left stick left / right | Left / Right |
+| Select or edit a binding | A | Enter |
+| Back or resume | B | Esc |
+
+Press **F11** to toggle fullscreen. Save through the original pause menu before choosing **Return to launcher**.
+
+**In the launcher**, use the top bar to open detailed Video, Audio and Controllers windows. Choose **Controllers → Controller menu** or press **Back + Start** to try the in-game layout before playing. The launcher supports XInput on Windows and SDL game controllers on Linux.
 
 Closing the launcher while playing leaves the game running. Reopen Caper64 with the same profile to reconnect. While a game is running, make changes in the game window.
 

@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace caper::menu {
 enum class Action { none, apply, resume, quit };
@@ -105,9 +106,19 @@ struct Canvas {
     ImDrawList* list = ImGui::GetForegroundDrawList();
     ImGuiIO& io = ImGui::GetIO();
     ImVec2 origin = ImGui::GetMainViewport()->Pos;
-    float scale = (std::min)(io.DisplaySize.x / 792.f, io.DisplaySize.y / 620.f);
-    float ox = origin.x + (io.DisplaySize.x - 744 * scale) * .5f;
-    float oy = origin.y + (io.DisplaySize.y - 576 * scale) * .5f;
+    // Keep text and hit targets the same height across widescreen and 4:3.
+    // The bars reach the screen edges, even beyond the content on ultrawide.
+    float scale = (std::min)(io.DisplaySize.x / 960.f, io.DisplaySize.y / 720.f);
+    float width = scale > 0 ? (std::min)(1380.f, io.DisplaySize.x / scale) : 960.f;
+    float ox = origin.x + (io.DisplaySize.x - width * scale) * .5f;
+    float oy = origin.y + (io.DisplaySize.y - 720 * scale) * .5f;
+    float margin = width * .023f, split = width * .586f;
+    float left = margin+22, span = split-left-22;
+    Rect entry(float top, float height = 60) const { return {left,top,span,height}; }
+    Rect well(Rect r) const { return {r.x+r.w*.49f,r.y+5,r.w*.51f-5,r.h-10}; }
+    static float measure(const std::string& value, float size) {
+        return ImGui::GetFont()->CalcTextSizeA(size,1e5f,0,value.c_str()).x;
+    }
     ImVec2 pt(float x, float y) const { return {ox + x * scale, oy + y * scale}; }
     bool over(Rect r) const {
         return ImGui::IsMouseHoveringRect(pt(r.x, r.y), pt(r.x + r.w, r.y + r.h), false);
@@ -152,52 +163,39 @@ struct Canvas {
             else line(x-d,y+end,x+d,y,color,2.4f);
         }
     }
-    void icon(int which, float x, float y, ImU32 color) const {
-        if (which == 0) {
-            ring({x-11, y-9, 22, 15}, color, 3);
-            line(x,y+6,x,y+10,color);
-            line(x-6,y+10,x+6,y+10,color);
-        } else if (which == 1) {
-            fill({x-11,y-4,7,8},color,1);
-            list->AddTriangleFilled(pt(x-9,y),pt(x+1,y-10),pt(x+1,y+10),color);
-            for (float r : {5.f, 10.f}) {
-                list->PathArcTo(pt(x,y),r*scale,-.76f,.76f);
-                list->PathStroke(color,0,2*scale);
-            }
-        } else if (which == 2) {
-            ring({x-13,y-8,26,16},color,7);
-            line(x-9,y,x-3,y,color);
-            line(x-6,y-3,x-6,y+3,color);
-            dot(x+4,y+2,1.6f,color);
-            dot(x+8,y-2,1.6f,color);
-        } else {
-            list->AddCircle(pt(x,y),10*scale,color,0,2*scale);
-            dot(x,y-4,1.5f,color);
-            line(x,y-1,x,y+6,color,2.5f);
-        }
+    void moon(float x, float y) const {
+        dot(x,y,19,IM_COL32(241,250,175,255));
+        dot(x-6,y-8,4,IM_COL32(220,231,151,255));
+        dot(x+7,y-3,2.5f,IM_COL32(220,231,151,255));
+        auto cloud = [&](float cx, float cy, float k, ImU32 tint) {
+            dot(cx-9*k,cy-4*k,5*k,tint);
+            dot(cx-1*k,cy-7*k,8*k,tint);
+            dot(cx+8*k,cy-4*k,5*k,tint);
+            fill({cx-18*k,cy-5*k,36*k,6*k},tint,3*k);
+        };
+        cloud(x+11,y+5,.9f,IM_COL32(156,141,209,255));
+        cloud(x-8,y+15,1.08f,IM_COL32(218,212,252,255));
     }
     void heading(bool in_game) const {
-        dim(IM_COL32(10, 5, 20, 180));
-        fill({-4,4,752,580},IM_COL32(6,2,14,120),28);
-        fill({0,0,744,576},ink,24);
-        ring({0,0,744,576},edge,24,1.5f);
-        // A crescent and two four-point stars echo the launcher's night sky.
-        dot(50,39,18,lime);
-        dot(57,33,16,ink);
-        for (auto p : {ImVec2(57,37),ImVec2(69,24)}) {
-            line(p.x,p.y-4,p.x,p.y+4,paper);
-            line(p.x-4,p.y,p.x+4,p.y,paper);
+        dim(IM_COL32(8,5,18,121));
+        auto bar = [&](float y, float y2) {
+            list->AddRectFilled({origin.x,y},{origin.x+io.DisplaySize.x,y2},ink);
+        };
+        bar(origin.y,pt(0,70).y);
+        bar(pt(0,656).y,origin.y+io.DisplaySize.y);
+        fill({margin,70,split-margin,586},IM_COL32(17,12,31,210),0);
+        line(margin,70,margin,656,edge,1);
+        line(split,70,split,656,edge,1);
+        line(1,70,width-1,70,edge,1);
+        line(1,656,width-1,656,edge,1);
+        moon(margin+26,34);
+        float brand = width < 1140 ? 28.f : 34.f;
+        text(margin+60,34,brand,paper,"Caper");
+        text(margin+61+measure("Caper",brand),34,brand,lime,"64");
+        if (in_game) {
+            for (float x : {width-margin-86,width-margin-79}) fill({x,27,4,16},lime,1);
         }
-        text(84,39,38,paper,"Caper64",130);
-        line(228,25,228,53,edge,1);
-        text(246,40,22,lilac,in_game ? "Game menu" : "Launcher settings");
-        if (!in_game) {
-            icon(2,692,39,lime);
-            return;
-        }
-        fill({587,21,129,36},plum,18);
-        for (float x : {607.f,613.f}) fill({x,33,3,12},lime,1);
-        text(627,39,19,lime,"Paused",80);
+        text(width-margin,35,22,in_game ? lime : lilac,in_game ? "Paused" : "Launcher",102,1);
     }
 };
 
@@ -208,10 +206,14 @@ struct Panel : Canvas {
     bool first, click, moved, select = false, back = false;
     int horizontal = 0, vertical = 0;
     Action action = Action::none;
-    Panel(Preferences& p, bool opening, bool playing) : prefs(p), s(selection), in_game(playing), first(opening) {
-        if (first) s = Selection{};
+    Panel(Preferences& p, bool opening, bool playing, bool opened_by_pad)
+        : prefs(p), s(selection), in_game(playing), first(opening) {
+        if (first) {
+            s = Selection{};
+            s.using_pad = opened_by_pad || (input.buttons & 0x30) == 0x30;
+        }
         click = !first && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
-        moved = click || io.MouseDelta.x != 0 || io.MouseDelta.y != 0;
+        moved = !first && (click || io.MouseDelta.x != 0 || io.MouseDelta.y != 0);
     }
 
     int count() const {
@@ -242,16 +244,28 @@ struct Panel : Canvas {
     }
     void tabs() {
         constexpr const char* names[] = {"Video", "Audio", "Controls", "About"};
-        for (int i = 0; i < 4; ++i) {
-            Rect r{28 + 174.f*i, 77, 166, 48};
-            bool hover = s.dialog == Dialog::closed && over(r);
+        const float tab_width = (std::min)(146.f, (width-502)*.25f);
+        const float start = width*.5f - 2*tab_width;
+        const bool open = s.dialog == Dialog::closed;
+        for (int dir : {-1,1}) {
+            Rect button{width*.5f+dir*(2*tab_width+39)-26,17,52,36};
+            bool hover = open && over(button);
+            bool held = open && ImGui::IsKeyDown(dir < 0 ? ImGuiKey_GamepadL1 : ImGuiKey_GamepadR1);
+            if (hover && click) switch_tab(s.tab+dir);
+            fill(button,hover || held ? paper : lime,8);
+            center(button,22,ink,dir < 0 ? "LB" : "RB");
+        }
+        for (int i=0; i<4; ++i) {
+            Rect r{start+tab_width*i+2,7,tab_width-4,63};
+            bool hover = open && over(r);
             if (hover && click) switch_tab(i);
             bool on = s.tab == i;
-            fill(r,on ? lime : hover ? active : plum,13);
-            icon(i,r.x+30,r.cy(),on ? ink : lilac);
-            text(r.x+52,r.cy(),23,on ? ink : paper,names[i],107);
+            if (on || hover) fill(r,on ? active : plum,8);
+            if (on) fill({r.x+6,66,r.w-12,4},lime,2);
+            text(r.cx(),35,25,on || hover ? paper : lilac,names[i],r.w-10,.5f);
         }
     }
+    static constexpr int visible_bindings = 5;
     void navigate() {
         if (back) { action = Action::resume; return; }
         if (pressed(ImGuiKey_PageDown) || pressed(ImGuiKey_GamepadR1)) switch_tab(s.tab + 1);
@@ -259,42 +273,50 @@ struct Panel : Canvas {
         int total = count() + (in_game ? 2 : 1);
         if (vertical) s.row = (s.row + total + vertical) % total;
         if (in_game && s.row >= count() && horizontal) s.row = count() + (horizontal > 0);
-        if (s.tab == 2) {
-            if (io.MouseWheel != 0 && !first) {
-                s.first = std::clamp(s.first + (io.MouseWheel < 0 ? 1 : -1),0,count()-6);
-                s.row = std::clamp(s.row,s.first+2,s.first+5);
-            }
-            if (s.row >= 2 && s.row < count()) {
-                s.first = std::clamp(s.first, s.row-5, s.row-2);
-                if (horizontal) s.column = horizontal > 0;
-                if (s.row-2 >= int(prefs.game.pad.size())) s.column = 0;
-            }
+        if (s.tab != 2) return;
+        if (io.MouseWheel != 0 && !first) {
+            s.first = std::clamp(s.first + (io.MouseWheel < 0 ? 1 : -1),0,count()-2-visible_bindings);
+            s.row = std::clamp(s.row,s.first+2,s.first+1+visible_bindings);
+        }
+        if (s.row >= 2 && s.row < count()) {
+            s.first = std::clamp(s.first,s.row-1-visible_bindings,s.row-2);
+            if (horizontal) s.column = horizontal > 0;
+            if (s.row-2 >= int(prefs.game.pad.size())) s.column = 0;
         }
     }
     bool focus(int i, Rect r) {
-        if (s.dialog != Dialog::closed) return false;
-        if (moved && over(r)) s.row = i;
+        if (s.dialog == Dialog::closed && moved && over(r)) s.row = i;
         return s.row == i;
     }
     bool activate(int i, Rect r) const {
         return s.dialog == Dialog::closed && ((s.row == i && select) || (click && over(r)));
     }
+
+    struct Help { std::string title, body, note; };
+    Help help;
+    void group(float y, const char* title) {
+        text(left+2,y,24,lime,title);
+        line(left+measure(title,24)+18,y,left+span,y,edge,1);
+    }
+    void highlight(Rect r, bool on) {
+        fill(r,on ? active : IM_COL32(44,35,67,219),8);
+        ring(r,on ? IM_COL32(140,117,183,255) : IM_COL32(74,61,99,190),8,1);
+        if (on) fill({r.x,r.y+3,5,r.h-6},lime,3);
+    }
     bool row(int i, Rect r, const char* title) {
         bool on = focus(i,r);
-        fill(r,on ? active : plum);
-        if (on) ring(r,lime);
-        text(r.x+19,r.cy(),22,paper,title,284);
+        highlight(r,on);
+        text(r.x+18,r.cy(),22,on ? paper : lilac,title,well(r).x-r.x-26);
         return on;
     }
-    int adjust(int i, Rect r, const char* title) {
-        bool on = row(i,r,title);
-        if (!on) return 0;
-        if (activate(i,r)) return click && io.MousePos.x < pt(508,0).x ? -1 : 1;
+    int adjust(int i, Rect r) const {
+        if (activate(i,r)) return click && over(well(r)) && io.MousePos.x < pt(well(r).cx(),0).x ? -1 : 1;
         return horizontal;
     }
     void option(int i, Rect r, const char* title, int& value, int n, const char* const* labels,
                 int base = 0, const int* values = nullptr) {
-        int delta = adjust(i,r,title);
+        bool on = row(i,r,title);
+        int delta = on ? adjust(i,r) : 0;
         int index = 0;
         for (int j=0; j<n; ++j) if ((values ? values[j] : j+base)==value) index = j;
         if (delta) {
@@ -302,162 +324,262 @@ struct Panel : Canvas {
             value = values ? values[index] : index+base;
             action = Action::apply;
         }
-        ImU32 color = s.row == i ? lime : paper;
-        arrow(366,r.cy(),-1,color);
-        arrow(686,r.cy(),1,color);
-        text(526,r.cy(),21,color,labels[index],288,.5f);
+        auto box = well(r);
+        fill(box,on ? lime : ink,6);
+        arrow(box.x+17,r.cy(),-1,on ? ink : lilac);
+        arrow(box.x+box.w-17,r.cy(),1,on ? ink : lilac);
+        text(box.cx(),r.cy(),22,on ? ink : paper,labels[index],box.w-52,.5f);
     }
     template<class T>
     void toggle(int i, Rect r, const char* title, T& value) {
-        if (adjust(i,r,title)) { value = !value; action = Action::apply; }
-        text(615,r.cy(),19,value ? lime : lilac,value ? "On" : "Off",65,1);
-        fill({635,r.cy()-12,56,24},value ? lime : edge,12);
-        dot(value ? 678.f : 648.f,r.cy(),9,value ? ink : paper);
+        bool on = row(i,r,title);
+        if (on && adjust(i,r)) {
+            value = click && over(well(r)) ? io.MousePos.x >= pt(well(r).cx(),0).x : !value;
+            action = Action::apply;
+        }
+        auto box = well(r);
+        fill(box,ink,6);
+        for (int j=0; j<2; ++j) {
+            Rect part{box.x+j*box.w*.5f,box.y,box.w*.5f,box.h};
+            bool chosen = int(value)==j;
+            if (chosen) fill(part,on ? lime : active,6);
+            center(part,22,chosen ? (on ? ink : paper) : lilac,j ? "On" : "Off");
+        }
     }
     void slider(int i, Rect r, const char* title, int& value, int low, int high) {
         bool on = row(i,r,title);
+        auto box = well(r);
+        Rect track{box.x+18,box.cy()-17,box.w-100,34};
         int v = value;
-        Rect track{352,r.cy()-15,258,30};
-        bool drag = !first && s.dialog == Dialog::closed &&
-                    ImGui::IsMouseDown(ImGuiMouseButton_Left) &&
-                    io.MouseClickedPos[0].x >= pt(track.x,0).x &&
-                    io.MouseClickedPos[0].x <= pt(track.x+track.w,0).x &&
-                    std::abs(io.MouseClickedPos[0].y - pt(0,track.cy()).y) <= 15*scale;
+        bool drag = !first && s.dialog == Dialog::closed && ImGui::IsMouseDown(ImGuiMouseButton_Left) &&
+                    io.MouseClickedPos[0].x >= pt(track.x-8,0).x &&
+                    io.MouseClickedPos[0].x <= pt(track.x+track.w+8,0).x &&
+                    std::abs(io.MouseClickedPos[0].y - pt(0,track.cy()).y) <= 17*scale;
         if (drag) {
             s.row = i;
             float t = std::clamp((io.MousePos.x-pt(track.x,0).x)/(track.w*scale),0.f,1.f);
             v = low + int(std::round(t*(high-low)));
         } else if (on) v = std::clamp(v + horizontal,low,high);
         if (v != value) { value = v; action = Action::apply; }
-        float width = track.w * float(value-low)/(high-low);
+        float length = track.w * float(value-low)/(high-low);
+        fill(box,ink,6);
+        if (on) ring(box,lime,6,1.5f);
         fill({track.x,r.cy()-3,track.w,6},edge,3);
-        if (width > 0) fill({track.x,r.cy()-3,width,6},lime,3);
-        dot(track.x+width,r.cy(),on ? 9.f : 7.f,paper);
-        text(690,r.cy(),21,on ? lime : paper,std::to_string(value)+"%",68,1);
+        if (length > 0) fill({track.x,r.cy()-3,length,6},on ? lime : lilac,3);
+        dot(track.x+length,r.cy(),on ? 9.f : 7.f,paper);
+        text(box.x+box.w-13,r.cy(),21,on ? lime : paper,std::to_string(value)+"%",62,1);
     }
 
     void video() {
         constexpr int values[] = {1,0,2,4};
-        constexpr const char* scale_labels[] = {"Window", "1x", "2x", "4x"};
+        constexpr const char* scales[] = {"Window", "1x", "2x", "4x"};
         constexpr const char* filters[] = {"Smooth pixel scaling", "Bilinear", "Nearest"};
-        option(0,{28,145,688,56},"Resolution",prefs.game.resolution,4,scale_labels,0,values);
-        option(1,{28,211,688,56},"Output filtering",prefs.game.filtering,3,filters);
-        toggle(2,{28,277,688,56},"Fullscreen",prefs.fullscreen);
-        toggle(3,{28,343,688,56},"Pause when inactive",prefs.pause_inactive);
+        group(106,"Resolution and scaling");
+        option(0,entry(137),"Resolution",prefs.game.resolution,4,scales,0,values);
+        option(1,entry(209),"Output filtering",prefs.game.filtering,3,filters);
+        group(316,"Window");
+        toggle(2,entry(347),"Fullscreen",prefs.fullscreen);
+        toggle(3,entry(419),"Pause when inactive",prefs.pause_inactive);
+        if (s.row == 0) {
+            int scale_factor = prefs.game.resolution;
+            help = {"Resolution","Choose how much detail to draw before fitting the picture to your screen. Higher settings put more load on the GPU.",
+                    scale_factor == 1 ? "Window adjusts the scale automatically as you resize." :
+                    scale_factor == 0 ? "1x renders at the original game resolution." :
+                    std::to_string(scale_factor)+"x scales both dimensions of the original picture."};
+        } else if (s.row == 1) {
+            constexpr const char* notes[] = {"Smooth pixel scaling softens the edges of pixels while keeping the picture crisp.",
+                "Bilinear blends neighboring pixels for a softer picture.",
+                "Nearest keeps the edges of each pixel sharp."};
+            help = {"Output filtering","Choose how the final picture looks when it stretches to fit the window.",
+                    notes[prefs.game.filtering]};
+        } else if (s.row == 2) {
+            help = {"Fullscreen","Fill the display or play in a window you can move and resize.",
+                    "Press F11 while playing to switch between the two."};
+        } else if (s.row == 3) {
+            help = {"Pause when inactive","Automatically pause when you switch to another window.",
+                    prefs.pause_inactive ? "The game will wait while you use other apps." :
+                                           "The game keeps running in the background."};
+        }
     }
     void audio() {
-        slider(0,{28,145,688,56},"Volume",prefs.game.volume,0,100);
-        toggle(1,{28,211,688,56},"Mute",prefs.game.muted);
-        Rect card{28,287,688,112};
-        fill(card,IM_COL32(37,29,58,255),16);
-        icon(1,63,card.cy(),lime);
-        std::string level = std::to_string(prefs.game.volume)+"%";
-        text(98,326,21,paper,prefs.game.muted ? "Sound is off" : "Game audio");
-        text(98,359,18,lilac,prefs.game.muted ? "Unmute to return to "+level+" volume."
-                                             : "Adjusts music, sound effects and voices together.",570);
+        group(106,"Game audio");
+        slider(0,entry(137),"Volume",prefs.game.volume,0,100);
+        toggle(1,entry(209),"Mute",prefs.game.muted);
+        const auto level = std::to_string(prefs.game.volume)+"%";
+        if (s.row == 0)
+            help = {"Volume","Adjust music, voices and sound effects together. Hold left or right to keep adjusting.",
+                    prefs.game.muted ? "Sound is muted. Turn off Mute to hear your changes." :
+                                       "Game volume is set to "+level+"."};
+        if (s.row == 1)
+            help = {"Mute","Silence the game without changing the volume slider.",
+                    prefs.game.muted ? "Turn this off to restore sound at "+level+"." :
+                                       "Your current volume of "+level+" will be kept."};
     }
     void about() {
-        fill({28,145,688,254},plum,16);
-        text(52,182,29,lime,"Scooby-Doo! Classic Creep Capers",620);
-        text(52,219,19,paper,"An unofficial native PC port for Windows and Linux.");
-        line(52,247,692,247,edge,1);
-        text(52,280,19,lilac,"Caper64");
-        text(283,280,19,paper,CAPER_VERSION);
-        text(52,317,19,lilac,in_game ? "Cartridge" : "Preferred cartridge");
-        text(283,317,19,paper,"USA "+prefs.revision);
-        text(52,354,19,lilac,"Renderer");
-        text(283,354,19,paper,"RT64  /  Vulkan");
+        group(106,"Game information");
+        text(left+2,161,30,paper,"Scooby-Doo! Classic Creep Capers",span-4);
+        text(left+2,201,21,lilac,"An unofficial native PC port for Windows and Linux.",span-4);
+        auto info = [&](float y, const char* label, const std::string& value) {
+            Rect r = entry(y);
+            highlight(r,false);
+            text(left+18,r.cy(),22,lilac,label,span*.5f);
+            text(left+span-18,r.cy(),22,paper,value,span*.4f,1);
+        };
+        info(259,"Caper64",CAPER_VERSION);
+        info(331,in_game ? "Cartridge" : "Preferred cartridge","USA "+prefs.revision);
+        info(403,"Renderer","RT64  /  Vulkan");
     }
 
     void bindings() {
         constexpr const char* devices[] = {"First available", "Keyboard only", "Controller 1",
                                            "Controller 2", "Controller 3", "Controller 4"};
-        option(0,{28,141,688,41},"Controller",prefs.game.device,6,devices,-1);
-        slider(1,{28,189,688,41},"Stick dead zone",prefs.game.deadzone,5,40);
-        text(42,249,18,lilac,"Action");
-        text(359,249,18,lilac,"Keyboard",170,.5f);
-        text(572,249,18,lilac,"Gamepad",170,.5f);
-        for (int j=0; j<4; ++j) {
-            int i = s.first + j;
-            float y = 265 + 35.f*j;
-            bool fixed = i >= int(prefs.game.pad.size());
-            text(42,y+15,19,s.row==i+2 ? lime : paper,action_names[i],189);
-            for (int col=0; col<2; ++col) {
-                Rect r{256+213.f*col,y,206,31};
-                if (col && fixed) {
-                    text(r.cx(),r.cy(),17,lilac,"Left stick",178,.5f);
-                    continue;
-                }
-                if (s.dialog == Dialog::closed && moved && over(r)) {
-                    s.column = col;
-                    s.row = i+2;
-                }
-                bool on = s.row==i+2 && s.column==col;
-                fill(r,on ? active : plum,7);
-                if (on) ring(r,lime,7);
-                center(r,19,on ? lime : paper,col ? pad_name(prefs.game.pad[i]) : key_name(prefs.game.keys[i]));
-                if (on && activate(i+2,r)) s.show(Dialog::binding);
-            }
+        group(100,"Input");
+        option(0,entry(125,50),"Controller",prefs.game.device,6,devices,-1);
+        slider(1,entry(183,50),"Stick dead zone",prefs.game.deadzone,5,40);
+        if (s.row == 0) {
+            help = {"Controller","Choose which controller sends input to the game. You can always use the keyboard.",
+                    prefs.game.device == -1 ? "Use the first connected controller." :
+                    prefs.game.device == 0 ? "Only keyboard input reaches the game." :
+                    std::string(devices[prefs.game.device+1])+" is selected for play."};
+        } else if (s.row == 1) {
+            help = {"Stick dead zone","Ignore small movements near the center of the stick. Increase this if you move without touching the stick.",
+                    "A smaller dead zone picks up lighter movements."};
         }
+        constexpr int last = int(scooby::frontend::action_count)-visible_bindings;
+        const float area = span-38, cell = area*.31f;
+        text(left+14,268,21,lime,"N64 action",area-2*cell-20);
+        text(left+area-1.5f*cell,268,20,lilac,"Keyboard",cell-6,.5f);
+        text(left+area-.5f*cell,268,20,lilac,"Gamepad",cell-6,.5f);
         for (int dir : {-1,1}) {
-            Rect r{684,dir < 0 ? 265.f : 370.f,32,31};
-            bool enabled = dir<0 ? s.first>0 : s.first<count()-6;
-            if (enabled && s.dialog == Dialog::closed && click && over(r)) {
+            Rect r{left+area+6,dir < 0 ? 292.f : 525.f,32,34};
+            bool enabled = dir<0 ? s.first>0 : s.first<last;
+            if (enabled && s.dialog==Dialog::closed && click && over(r)) {
                 s.first += dir;
-                s.row = dir<0 ? s.first+2 : s.first+5;
-                if (s.row >= 16) s.column = 0;
+                s.row = dir<0 ? s.first+2 : s.first+1+visible_bindings;
             }
-            fill(r,enabled && over(r) ? active : plum,7);
+            fill(r,enabled && over(r) ? active : plum,6);
             arrow(r.cx(),r.cy(),dir,enabled ? paper : edge,true);
         }
-        fill({698,302,4,62},edge,2);
-        fill({698,302.f+46*s.first/(count()-6),4,16},lime,2);
-    }
-
-    std::string hint() const {
-        if (s.row == count()) return in_game ? "Close the menu and keep playing." : "Return to the launcher.";
-        if (s.row == count()+1) return "End this game session and return to the launcher.";
-        if (s.tab == 0) {
-            constexpr const char* help[] = {
-                "Window scales to fit. Choose 1x for the original resolution.",
-                "Smooth blends pixel edges. Nearest keeps them sharp.",
-                "Switch between fullscreen and windowed play.",
-                "Pause the game when you switch to another window."};
-            return help[s.row];
+        fill({left+area+20,334,4,183},edge,2);
+        fill({left+area+20,334.f+135*s.first/last,4,48},lime,2);
+        for (int j=0; j<visible_bindings; ++j) {
+            int i = s.first+j;
+            Rect line_rect{left,292.f+55*j,area,47};
+            bool fixed = i >= int(prefs.game.pad.size());
+            bool selected = focus(i+2,line_rect);
+            if (selected && fixed) s.column = 0;
+            highlight(line_rect,selected);
+            text(left+14,line_rect.cy(),21,selected ? paper : lilac,action_names[i],area-2*cell-20);
+            for (int col=0; col<2; ++col) {
+                Rect r{left+area-(2-col)*cell+3,line_rect.y+4,cell-7,line_rect.h-8};
+                if (col && fixed) {
+                    center(r,19,lilac,"Left stick");
+                    continue;
+                }
+                if (s.dialog==Dialog::closed && moved && over(r)) s.column = col;
+                bool on = selected && s.column==col;
+                fill(r,on ? lime : ink,6);
+                auto name = col ? pad_name(prefs.game.pad[i]) : key_name(prefs.game.keys[i]);
+                center(r,20,on ? ink : paper,name);
+                if (!on) continue;
+                std::string action_name = action_names[i];
+                std::string device = col ? "Gamepad" : "Keyboard";
+                std::string body = name == "Unbound" ? "No binding is set for this input." :
+                    name+" sends the N64 "+action_name+" input to the game.";
+                help = {device+"  /  "+action_name,body+" Select to change, reset or clear this binding.",
+                        fixed ? "The gamepad always uses the left stick for movement." :
+                                "Move left or right to switch between keyboard and gamepad."};
+                if (activate(i+2,r)) s.show(Dialog::binding);
+            }
         }
-        if (s.tab == 1) return s.row ? "Muting keeps your current volume setting."
-                                     : "Use left and right or drag the slider to change the volume.";
-        if (s.row == 0) return "Keyboard controls remain available with any controller.";
-        if (s.row == 1) return "Raise this if the stick moves on its own.";
-        return "Select a binding to change, reset or clear it. Scroll for more actions.";
+    }
+    void description() {
+        // Wrap in design units so the same help copy fits a 4:3 window and a TV.
+        const float x = split+margin, w = width-margin-x, size = 22;
+        auto wrap = [&](const std::string& body, float limit) {
+            std::vector<std::string> lines;
+            for (size_t i=0; i<body.size();) {
+                size_t end = body.find(' ',i);
+                auto word = body.substr(i,end-i);
+                if (lines.empty() || measure(lines.back()+" "+word,size)>limit)
+                    lines.push_back(word);
+                else lines.back() += " "+word;
+                if (end == std::string::npos) break;
+                i = end+1;
+            }
+            return lines;
+        };
+        auto lines = wrap(help.body,w-52), notes = wrap(help.note,w-70);
+        const float h = 142.f+28*(lines.size()+notes.size());
+        const float y = 363.f-h*.5f;
+        Rect card{x,y,w,h};
+        fill({x+2,y+6,w,h},IM_COL32(6,3,14,88),12);
+        fill(card,IM_COL32(28,22,44,243),12);
+        ring(card,IM_COL32(100,83,132,255),12,1.5f);
+        text(x+26,y+42,29,paper,help.title,w-52);
+        float cy = y+90;
+        for (const auto& line_text : lines) {
+            text(x+26,cy,size,paper,line_text,w-52);
+            cy += 28;
+        }
+        cy += 26;
+        fill({x+26,cy-10,4,28.f*notes.size()-8},lime,2);
+        for (const auto& note : notes) {
+            text(x+43,cy,size,lilac,note,w-70);
+            cy += 28;
+        }
     }
 
     void footer() {
+        line(left,581,left+span,581,edge,1);
         for (int i=0; i<(in_game ? 2 : 1); ++i) {
-            Rect r{28+350.f*i,471,in_game ? 338.f : 688.f,51};
+            Rect r{left+i*(span+12)*.5f,595,in_game ? (span-12)*.5f : span,47};
             bool on = focus(count()+i,r);
-            fill(r,on ? lime : plum,13);
-            ring(r,on ? lime : edge,13,1);
+            fill(r,on ? lime : plum,8);
+            ring(r,on ? lime : edge,8,1);
             center(r,22,on ? ink : paper,i ? "Return to launcher" : in_game ? "Resume" : "Close");
+            if (on) {
+                if (i) help = {"Return to launcher","End this session and go back to the launcher.",
+                    "Save in the game first. Progress since your last save will be lost."};
+                else if (in_game) help = {"Resume","Close this menu and pick up where you left off.",
+                    "Use Back + Start or Esc to open this menu again."};
+                else help = {"Close","Return to the launcher with your current settings.",
+                    "Use Back + Start to open this menu while playing."};
+            }
             if (activate(count()+i,r)) {
                 if (i) s.show(Dialog::leave);
                 else action = Action::resume;
             }
         }
-        icon(3,43,434,lilac);
-        text(65,434,19,lilac,hint(),650);
-        line(28,457,716,457,edge,1);
-        constexpr const char* keyboard[] = {"Arrows","Enter","PgUp / PgDn","Esc"};
-        constexpr const char* gamepad[] = {"D-pad","A","LB / RB","B"};
-        constexpr const char* labels[] = {"Move / adjust", "Select", "Tabs", "Resume"};
-        constexpr float x[] = {28,240,374,584};
-        constexpr float w[] = {71,60,107,45};
-        for (int i=0; i<4; ++i) {
-            Rect r{x[i],537,w[i],24};
-            fill(r,plum,6);
-            center(r,17,paper,s.using_pad ? gamepad[i] : keyboard[i]);
-            text(x[i]+w[i]+8,549,17,lilac,i==3 && !in_game ? "Close" : labels[i]);
-        }
+        description();
+
+        // Keep the button map in fixed positions while moving between rows.
+        const bool pad = s.using_pad;
+        const bool mapping = s.tab==2 && s.row>=2 && s.row<count();
+        const bool slider_row = (s.tab==2 && s.row==1) || (s.tab==1 && !s.row);
+        const float step = (width-2*margin)*.2f;
+        auto hint = [&](int i, const char* label, const char* key, float key_width) {
+            float label_width = measure(label,21);
+            float start = margin+step*(i+.5f)-(label_width+10+key_width)*.5f;
+            text(start,688,21,lilac,label);
+            Rect cap{start+label_width+10,671,key_width,34};
+            if (i<2) {
+                for (int dir : {-1,1}) {
+                    Rect half{cap.x+(dir>0 ? 36.f : 0.f),cap.y,32,34};
+                    fill(half,paper,7);
+                    arrow(half.cx(),half.cy(),dir,ink,i==0);
+                }
+            } else {
+                fill(cap,i==3 && pad ? lime : paper,7);
+                center(cap,20,ink,key);
+            }
+        };
+        hint(0,"Move","",68);
+        if (s.row<count() || in_game) hint(1,mapping ? "Column" : s.row>=count() ? "Choose" : "Adjust","",68);
+        if (!slider_row) hint(2,"Select",pad ? "A" : "Enter",pad ? 36.f : 68.f);
+        else hint(2,"Hold",pad ? "D-pad" : "Arrows",80);
+        hint(3,"Tabs",pad ? "LB / RB" : "PgUp / PgDn",pad ? 95.f : 115.f);
+        hint(4,in_game ? "Resume" : "Close",pad ? "B" : "Esc",pad ? 36.f : 54.f);
     }
 
     int& binding(int i) { return s.column ? prefs.game.pad[i] : prefs.game.keys[i]; }
@@ -523,6 +645,9 @@ struct Panel : Canvas {
     }
 
     void dialog() {
+        // The modal controls share a centered 744 by 576 layout.
+        ox += (width-744)*.5f*scale;
+        oy += 72*scale;
         dim(IM_COL32(9,5,20,181));
         Rect box{102,148,540,286};
         fill(box,ink,21);
@@ -616,7 +741,8 @@ inline void raw_input(const std::array<bool,256>& keys, uint32_t buttons) {
     detail::input = {keys,buttons};
 }
 inline bool capturing() { return detail::selection.dialog != detail::Dialog::closed; }
-inline Action draw(scooby::launcher::Preferences& editing, bool first_frame, bool in_game = true) {
-    return detail::Panel(editing,first_frame,in_game).run();
+inline Action draw(scooby::launcher::Preferences& editing, bool first_frame, bool in_game = true,
+                   bool opened_by_pad = false) {
+    return detail::Panel(editing,first_frame,in_game,opened_by_pad).run();
 }
 } // namespace caper::menu

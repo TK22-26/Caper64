@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 project(caper64_renderer LANGUAGES C CXX)
-set(CAPER_VERSION "0.1.2" CACHE STRING "Version displayed by Caper64")
+set(CAPER_VERSION "0.1.3" CACHE STRING "Version displayed by Caper64")
 
 get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 set(RT64_SOURCE "${ROOT}/external/rt64" CACHE PATH "RT64 source with pinned submodules")

@@ -27,6 +27,7 @@ struct Overlay {
     bool fresh=false;
     uint32_t pad_bits=0;
     bool visible=false, opening=false, capturing=false, changed=false;
+    bool opened_by_pad=false;
     Action request=Action::none;
     std::chrono::steady_clock::time_point last_frame{};
 
@@ -116,9 +117,10 @@ struct Overlay {
 
     // All operations below that cross thread boundaries take the same lock.
     // No host configuration changes or presentation waits occur under it.
-    void open(const Preferences& p) {
+    void open(const Preferences& p,bool from_pad) {
         const std::scoped_lock lock(mutex);
         editing=p;
+        opened_by_pad=from_pad;
         visible=opening=true;
         capturing=changed=false;
         request=Action::none;
@@ -217,7 +219,7 @@ struct Overlay {
         put_input(io);
         ImGui_ImplVulkan_NewFrame();
         ImGui::NewFrame();
-        const auto action=menu::draw(editing,opening);
+        const auto action=menu::draw(editing,opening,true,opened_by_pad);
         opening=false;
         capturing=menu::capturing();
         if(action==Action::apply) changed=true;

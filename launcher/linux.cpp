@@ -1,5 +1,5 @@
 // Linux launcher. The native game owns its own SDL window until it exits.
-#include "home.hpp"
+#include "desktop.hpp"
 #include "pad_menu.hpp"
 #include "scene_motion.hpp"
 #include "scooby/frontend_input.hpp"
@@ -19,6 +19,7 @@
 #include <deque>
 #include <iostream>
 #include <memory>
+#include <tuple>
 #include <system_error>
 
 using namespace scooby;
@@ -228,8 +229,14 @@ struct Window {
     }
 };
 
-// Every settings window has its own document, viewport and draft. The windows
-// share one GL context on the UI thread. Render targets stay with each view.
+std::string key_name(int key) {
+    if(!key)return "Unbound";
+    if(auto symbol=frontend::key_symbol(key))return SDL_GetKeyName(symbol);
+    return "Key "+std::to_string(key);
+}
+
+// One RmlUi document and draft per modeless settings window. Use the same
+// logical sizes as Windows, rasterizing text and artwork at the actual size.
 struct Panel {
     const std::string name;
     std::unique_ptr<SDL_Window,decltype(&SDL_DestroyWindow)> window{nullptr,SDL_DestroyWindow};
@@ -238,29 +245,42 @@ struct Panel {
     Rml::ElementDocument* document=nullptr;
     Rml::Element* body=nullptr;
     Preferences draft;
-    bool open=false;
-    bool dirty=true;
+    int width=0,height=0;
+    bool open=false,dirty=true,building=false;
+    bool keyboard_tab=false,controller_diagram=false,licenses=false;
+    int selected_control=0,selected_license=0;
 
-    Panel(const std::string& name,const fs::path& ui):name(name){
+    Panel(const std::string& name,const fs::path& root,SDL_Window* parent):name(name){
         if(!renderer)throw std::runtime_error("Cannot create settings renderer");
-        const int height=name=="audio"?300:name=="video"?470:name=="controls" || name=="rom"?670:
-            name=="language"?465:320;
+        const int screen=std::max(0,SDL_GetWindowDisplayIndex(parent));
         SDL_Rect area{0,0,1280,744};
-        SDL_GetDisplayUsableBounds(0,&area);
-        window.reset(SDL_CreateWindow("Caper64",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,
-            std::min(650,area.w),std::min(height,area.h-42),SDL_WINDOW_HIDDEN|SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE));
+        SDL_GetDisplayUsableBounds(screen,&area);
+        std::tie(width,height)=desktop::size(name=="controls"?"controllers":name,root);
+        if(name=="rom")height=540;
+        float dpi=96.f;
+        SDL_GetDisplayDPI(screen,&dpi,nullptr,nullptr);
+        const float scale=std::clamp(std::round(dpi/24.f)*.25f,1.25f,2.5f);
+        const int w=std::min(int(std::round(width*scale)),area.w);
+        const int h=std::min(int(std::round(height*scale)),area.h-42);
+        SDL_Rect center;
+        SDL_GetWindowPosition(parent,&center.x,&center.y);
+        SDL_GetWindowSize(parent,&center.w,&center.h);
+        const int x=std::clamp(center.x+(center.w-w)/2,area.x,area.x+area.w-w);
+        const int y=std::clamp(center.y+(center.h-h)/2,area.y,area.y+area.h-h);
+        window.reset(SDL_CreateWindow("Caper64",x,y,w,h,SDL_WINDOW_HIDDEN|SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE));
         if(!window)throw std::runtime_error(SDL_GetError());
-        SDL_SetWindowMinimumSize(window.get(),520,260);
+        SDL_SetWindowMinimumSize(window.get(),std::min(width,w),std::min(height,h));
         context=Rml::CreateContext("caper64-"+name,{1,1},&renderer);
         if(!context)throw std::runtime_error("Cannot create settings context");
         resize();
-        document=context->LoadDocumentFromMemory(
-            R"(<rml><head><link type="text/rcss" href="theme.rcss"/></head>
-              <body style="background: #171226;"><div id="view" class="linux-dialog" )"
-            R"(style="width: 100%; height: 100%; max-width: none; max-height: none; border: 0; border-radius: 0;"/></body></rml>)",
-            (ui/"panel.rml").string());
-        if(!document || !(body=document->GetElementById("view")))throw std::runtime_error("Missing settings view");
+        document=context->LoadDocument((root/"ui/panel.rml").string());
+        if(!document || !(body=document->GetElementById("dialog-body")))throw std::runtime_error("Missing settings view");
         document->Show();
+    }
+    Rml::Element* element(const std::string& id)const {return document->GetElementById(id);}
+    void label(const std::string& id,const std::string& text){
+        element(id)->SetInnerRML(escaped(text));
+        dirty=true;
     }
     void resize(){
         int w,h;
@@ -268,7 +288,7 @@ struct Panel {
         if(w<=0 || h<=0)return;
         renderer.SetViewport(w,h);
         context->SetDimensions({w,h});
-        context->SetDensityIndependentPixelRatio(std::min(1.f,w/620.f));
+        context->SetDensityIndependentPixelRatio(std::min({2.5f,float(w)/width,float(h)/height}));
         dirty=true;
     }
     void present(SDL_GLContext gl){
@@ -307,7 +327,7 @@ struct App final : Rml::EventListener {
     std::unique_ptr<SDL_GameController,decltype(&SDL_GameControllerClose)> pad{nullptr,SDL_GameControllerClose};
     std::unique_ptr<PadMenu> pad_menu;
     float menu_wheel=0;
-    bool running=true,binding_pad=false,arm_pad=false,arm_menu=false,awaiting_frame=false;
+    bool running=true,binding_pad=false,binding_armed=false,arm_pad=false,arm_menu=false,awaiting_frame=false;
     int binding=-1;
     Uint32 binding_time=0,started=0,last_poll=0;
 
@@ -461,6 +481,7 @@ struct App final : Rml::EventListener {
         auto* target=event.GetTargetElement();
         Panel* panel=nullptr;
         for(auto& p:panels)if(p->context==target->GetContext()){panel=p.get();break;}
+        if(panel && panel->building)return;
         const bool change=event.GetType()=="change";
         const auto* attr=change?"data-setting":"data-action";
         while(target && !target->HasAttribute(attr))target=target->GetParentNode();
@@ -496,7 +517,7 @@ struct App final : Rml::EventListener {
             (active?"":menu_shortcut("mute",session.prefs.game.muted?"Unmute":"Mute","Ctrl+M"));
         if(menu=="menu-controllers")items=button("controls","Controller mapping...")+
             (active?"":menu_shortcut("pad-menu","Controller menu","Back+Start"));
-        if(menu=="menu-help")items=button("logs","Open session logs")+button("support","Create support report",active)+button("about","About Caper64...");
+        if(menu=="menu-help")items=button("logs","Open session logs")+button("support","Support report...",active)+button("about","About Caper64...");
         list->SetInnerRML(items);
         list->SetProperty("left",std::to_string(document->GetElementById(menu)->GetAbsoluteOffset(Rml::BoxArea::Border).x)+"px");
         list->SetProperty("display","block");
@@ -505,13 +526,14 @@ struct App final : Rml::EventListener {
         popup();
         auto* p=find(name);
         if(!p){
-            auto panel=std::make_unique<Panel>(name,session.root/"ui");
+            auto panel=std::make_unique<Panel>(name,session.root,window);
             p=panel.get();
             for(const auto* event:{"click","change"})p->document->AddEventListener(event,this);
             panels.push_back(std::move(panel));
         }
         if(!p->open){
             p->draft=session.prefs;
+            p->licenses=false;
             populate(*p);
             p->open=true;
         }
@@ -521,54 +543,130 @@ struct App final : Rml::EventListener {
         p->dirty=true;
     }
     void close_panel(Panel& p){
-        if(p.name=="controls")binding=-1;
+        if(p.name=="controls")cancel_binding(p);
         p.hide();
+    }
+    std::string controller_choices(int wanted)const {
+        std::vector<std::pair<int,std::string>> devices{{-1,"First connected"},{0,"Keyboard only"}};
+        int connected=0;
+        for(int i=0;i<SDL_NumJoysticks() && connected<4;++i){
+            if(!SDL_IsGameController(i))continue;
+            const auto* name=SDL_GameControllerNameForIndex(i);
+            ++connected;
+            devices.emplace_back(connected,std::to_string(connected)+" - "+(name?name:"Gamepad"));
+        }
+        if(wanted>connected)devices.emplace_back(wanted,"Controller "+std::to_string(wanted)+" (offline)");
+        return select("device",wanted,devices);
+    }
+    void controller_status(Panel& p)const {
+        const bool disabled=p.draft.game.device==0;
+        const bool connected=!disabled && pad && SDL_GameControllerGetAttached(pad.get());
+        p.label("controller-status",p.keyboard_tab?"Keys stand in for the N64 controller":
+            disabled?"Controller input disabled":connected?"Controller ready. Back+Start opens the menu.":
+            "Connect a gamepad or use the keyboard.");
+        p.label("device-state",p.keyboard_tab?"Ready":disabled?"Disabled":connected?"Connected":"Disconnected");
+        p.element("device-pill")->SetClass("offline",!p.keyboard_tab && !connected);
+    }
+    // Merge only fields belonging to this window. A second open window, a
+    // shortcut or a ROM import may have changed other preferences meanwhile.
+    Preferences merged(const Panel& p)const {
+        auto next=session.prefs;
+        const auto& draft=p.draft;
+        if(p.name=="video"){
+            next.fullscreen=draft.fullscreen;
+            next.width=draft.width;next.height=draft.height;
+            next.pause_inactive=draft.pause_inactive;
+            next.game.resolution=draft.game.resolution;
+            next.game.filtering=draft.game.filtering;
+        }else if(p.name=="audio"){
+            next.game.volume=draft.game.volume;
+            next.game.muted=draft.game.muted;
+        }else if(p.name=="controls"){
+            next.game.keys=draft.game.keys;
+            next.game.pad=draft.game.pad;
+            next.game.device=draft.game.device;
+            next.game.deadzone=draft.game.deadzone;
+        }
+        return next;
+    }
+    void update_draft(Panel& p,bool saved=false){
+        const bool changed=serialize(merged(p))!=serialize(session.prefs);
+        auto* apply=p.element("action-apply");
+        if(changed)apply->RemoveAttribute("disabled");else apply->SetAttribute("disabled","");
+        apply->SetClass("disabled",!changed);
+        p.label("dialog-note",changed?"Changes not applied yet":saved?"Saved":"No changes");
+        p.element("dialog-note")->SetClass("dirty",changed);
     }
     void populate(Panel& p){
         const auto& page=p.name;
         const auto& draft=p.draft;
-        std::string title,content;
+        const auto& game=draft.game;
+        const bool locked=session.playing() && page!="about";
+        const bool apply=!locked && (page=="video" || page=="audio");
+        const auto style=locked?"":page=="controls"?"controllers":page=="about" && p.licenses?"about-licenses":page;
+        for(auto name:{"audio","video","controllers","language","about","about-licenses","rom","support"})
+            p.document->SetClass(std::string("page-")+name,style==name);
+        p.document->SetClass("capturing",false);
+        std::string content,note;
         auto footer=button("close","Close");
-        if(page=="rom"){
-            title="Select your USA ROM";
-            if(!session.playing())content=browser();
+        const char* title=page=="video"?"Video settings":page=="audio"?"Audio settings":page=="controls"?"Controls":
+            page=="about"?"About":page=="language"?"Text language":page=="support"?"Support report":"Select your USA ROM";
+        SDL_SetWindowTitle(p.window.get(),(std::string(title)+" - Caper64").c_str());
+        if(locked){
+            content="<div class=\"panel\"><div class=\"section-title\">GAME IN PROGRESS</div><p>"+std::string(game_hint)+"</p></div>";
+            note="Settings refresh when the game closes.";
+        }else if(page=="rom"){
+            content=browser();
+            note="Use your own USA 1.0 or 1.1 cartridge dump.";
         }else if(page=="language"){
-            title="Text language";
             content=language_panel(session.root,session.profile);
-            footer="<span class=\"language-note\">Saved automatically. Changes apply next time you play.</span>"+footer;
-        }else if(page=="video"){
-            title="Video settings";
-            content=row("Window mode",select("fullscreen",draft.fullscreen,{{0,"Windowed"},{1,"Fullscreen"}}))+
-                row("Window size",select("width",draft.width,{{1280,"1280 x 720"},{1600,"1600 x 900"},{1920,"1920 x 1080"},{2560,"2560 x 1440"}}))+
-                row("Pause when inactive",select("pause",draft.pause_inactive,{{0,"Off"},{1,"On"}}))+
-                row("Resolution",select("resolution",draft.game.resolution,{{1,"Window"},{0,"1x"},{2,"2x"},{4,"4x"}}))+
-                row("Output filtering",select("filtering",draft.game.filtering,{{0,"Smooth pixel scaling"},{1,"Bilinear"},{2,"Nearest"}}));
-        }else if(page=="audio"){
-            title="Audio settings";
-            content=row("Master volume","<input type=\"range\" class=\"volume\" min=\"0\" max=\"100\" step=\"1\" value=\""+
-                std::to_string(draft.game.volume)+"\" data-setting=\"volume\"/><span id=\"volume-value\">"+
-                std::to_string(draft.game.volume)+"%</span>")+
-                row("Mute",select("muted",draft.game.muted,{{0,"Off"},{1,"On"}}));
-        }else if(page=="controls"){
-            title="Controls";
-            if(!session.playing())content=controls(draft.game);
+            note="Saved automatically. Changes apply next time you play.";
+        }else if(page=="video")content=desktop::video(draft);
+        else if(page=="audio")content=desktop::audio(game);
+        else if(page=="controls"){
+            const auto device=p.keyboard_tab?std::string("<strong>Keyboard</strong>"):controller_choices(game.device);
+            content=desktop::controllers(game,p.keyboard_tab,p.controller_diagram,p.selected_control,device,key_name);
+            footer=desktop::controller_footer(p.keyboard_tab);
+        }else if(page=="support"){
+            content=desktop::support(false);
+            note="Nothing is uploaded.";
         }else if(page=="about"){
-            title="Caper64 v" CAPER_VERSION;
-            content="<p>An independent native PC recompilation of Scooby-Doo! Classic Creep Capers for Nintendo 64.</p>"
-                "<p>Use your own USA cartridge dump. This unofficial project is unaffiliated with the game's rights holders.</p>"+
-                button("guide","Project guide")+button("notices","Third-party notices");
+            const auto& revision=session.prefs.revision;
+            content=desktop::about(p.licenses,p.selected_license,session.root,
+                ready_to_play(session.catalog,revision)?revision:"");
         }
-        if(page=="video" || page=="audio" || page=="controls")footer=button("close","Cancel")+button("apply","Apply");
-        SDL_SetWindowTitle(p.window.get(),(title+" - Caper64").c_str());
-        if(session.playing()){
-            content="<p>The game is running in its own window.</p><p>"+std::string(game_hint)+"</p>"
-                    "<p class=\"muted\">Settings will refresh here when the game closes.</p>";
-            footer=button("close","Close");
+        if(apply)footer=button("cancel","Cancel")+button("apply","Apply",true);
+        // Initial select/range values can emit change events while parsing.
+        p.building=true;
+        p.body->SetInnerRML(content);
+        p.body->SetScrollTop(0);
+        p.element("dialog-footer-actions")->SetInnerRML(footer);
+        p.building=false;
+        p.label("dialog-note",note);
+        p.element("dialog-note")->SetClass("dirty",false);
+        if(locked)return;
+        if(apply){
+            p.element("action-apply")->SetClass("primary",true);
+            update_draft(p);
         }
-        p.body->SetInnerRML("<h2>"+title+"</h2><div class=\"linux-content\" style=\"flex-grow: 1;\">"+
-            content+"</div><div class=\"linux-actions\">"+footer+"</div>");
-        if(auto* apply=p.body->GetElementById("action-apply"))apply->SetClass("primary",true);
-        p.dirty=true;
+        if(page=="video"){
+            p.element("action-windowed")->SetClass("selected",!draft.fullscreen);
+            p.element("action-borderless")->SetClass("selected",draft.fullscreen);
+            p.element("action-pause-inactive")->SetClass("selected",draft.pause_inactive);
+            if(draft.fullscreen)p.element("setting-window-size")->SetAttribute("disabled","");
+        }else if(page=="audio"){
+            p.element("action-mute")->SetClass("selected",game.muted!=0);
+            p.element("volume-value")->SetClass("muted",game.muted!=0);
+            if(game.muted)p.label("volume-note","Volume stays at "+std::to_string(game.volume)+"% for when you unmute.");
+        }else if(page=="controls"){
+            p.element(p.keyboard_tab?"action-controls-keyboard":"action-controls-controller")->SetClass("selected",true);
+            if(!p.keyboard_tab)p.element(p.controller_diagram?"action-controls-diagram":"action-controls-list")->SetClass("selected",true);
+            p.element("action-close")->SetClass("primary",true);
+            controller_status(p);
+        }else if(page=="about"){
+            p.element(p.licenses?"action-about-licenses":"action-about")->SetClass("selected",true);
+            if(p.licenses)p.element("action-license-"+std::to_string(p.selected_license))->SetClass("selected",true);
+        }
     }
     std::string browser(){
         choices.clear();
@@ -586,79 +684,116 @@ struct App final : Rml::EventListener {
         }
         std::sort(dirs.begin(),dirs.end());
         std::sort(files.begin(),files.end());
-        auto html="<div class=\"linux-path\">"+button("up","Up",folder==folder.root_path())+
-            button("home","Home")+"<span>"+escaped(folder.string())+"</span></div>"+
-            "<p class=\"muted\">Choose a .z64, .n64 or .v64 file. You can also drop it onto the window.</p>";
+        auto location=folder.string();
+        if(const auto* home=std::getenv("HOME");home && *home){
+            const auto relative=folder.lexically_relative(home);
+            if(relative==".")location="~";
+            else if(!relative.empty() && *relative.begin()!="..")location="~/"+relative.string();
+        }
+        std::string html=R"(<div class="panel"><div class="section-title">SELECT ROM</div><div class="linux-path">)";
+        html+=button("up","Up",folder==folder.root_path())+button("home","Home")+"<span>"+escaped(location)+"</span></div>";
+        html+=R"(<p class="panel-note">Choose a .z64, .n64 or .v64 file, or drop it onto this window.</p></div>)";
         if(error)html+="<p>Cannot read this folder.</p>";
-        if(dirs.empty() && files.empty())html+="<p>No ROM files here.</p>";
+        else if(dirs.empty() && files.empty())html+="<p>No ROM files here.</p>";
         for(auto* list : {&files,&dirs}) for(const auto& path:*list){
-            html+=button("file-"+std::to_string(choices.size()),path.filename().string()+(list==&dirs?"/":""));
+            html+="<button data-action=\"file-"+std::to_string(choices.size())+"\">";
+            html+=list==&dirs?"<span class=\"type\">FOLDER</span>":"<span class=\"type cartridge\">ROM</span>";
+            html+="<span class=\"entry\">"+escaped(path.filename().string())+"</span></button>";
             choices.push_back(path);
         }
         return "<div class=\"linux-files\">"+html+"</div>";
     }
-    std::string controls(const frontend::Settings& game){
-        if(binding>=0){
-            const auto message=binding_pad?"Press a controller button":"Press a key";
-            return "<h3>"+std::string(message)+" for N64 "+frontend::action_names[binding]+
-                   "</h3><p>Esc cancels. Delete clears the binding. Capture times out after 12 seconds.</p>"+button("cancel-binding","Cancel binding");
-        }
-        std::vector<std::pair<int,std::string>> devices{{-1,"First controller"},{0,"Keyboard only"}};
-        for(int i=0;i<SDL_NumJoysticks() && devices.size()<6;++i){
-            if(!SDL_IsGameController(i))continue;
-            const auto* name=SDL_GameControllerNameForIndex(i);
-            devices.emplace_back(int(devices.size()-1),name?name:"Gamepad");
-        }
-        auto html=row("Device",select("device",game.device,devices))+
-            row("Stick dead zone",select("deadzone",game.deadzone,{{5,"5%"},{10,"10%"},{15,"15%"},{20,"20%"},{25,"25%"},{30,"30%"},{35,"35%"},{40,"40%"}}));
-        html+="<p class=\"muted\">Choose a binding to change it. In the game, Esc or Back+Start opens the menu.</p>";
-        for(size_t i=0;i<game.keys.size();++i){
-            const auto key=frontend::key_symbol(game.keys[i]);
-            const auto id=std::to_string(i);
-            html+=row(frontend::action_names[i],button("key-"+id,key?SDL_GetKeyName(key):"Unbound")+
-                (i<game.pad.size()?button("pad-"+id,pad_name(game.pad[i])):button("stick-"+id,"Left stick",true)));
-        }
-        return "<div class=\"linux-controls\">"+html+button("reset","Restore defaults")+"</div>";
+    void apply(Panel& p){
+        const auto next=merged(p);
+        if(serialize(next)==serialize(session.prefs))return;
+        const bool device_changed=next.game.device!=session.prefs.game.device;
+        session.save(next);
+        p.draft=next;
+        if(device_changed)connect_pad();
+        if(p.name!="controls")update_draft(p,true);
+        session.status="Settings saved. Changes apply the next time you play.";
     }
     void set(Panel& p,const std::string& key,int value){
         auto& draft=p.draft;
-        if(key=="fullscreen")draft.fullscreen=value!=0;
-        if(key=="width"){draft.width=value;draft.height=value*9/16;}
-        if(key=="pause")draft.pause_inactive=value!=0;
-        if(key=="resolution")draft.game.resolution=value;
-        if(key=="filtering")draft.game.filtering=value;
-        if(key=="volume"){
-            draft.game.volume=value;
-            if(auto* label=p.body->GetElementById("volume-value"))label->SetInnerRML(std::to_string(value)+"%");
+        auto& game=draft.game;
+        if(p.name=="controls"){
+            if(key=="device")game.device=value;
+            else if(key=="deadzone")game.deadzone=value;
+            else return;
+            apply(p);
+            if(key=="device")controller_status(p);
+            else p.label("deadzone-value",std::to_string(value)+"%");
+            return;
         }
-        if(key=="muted")draft.game.muted=value;
-        if(key=="device")draft.game.device=value;
-        if(key=="deadzone")draft.game.deadzone=value;
-    }
-    // Apply only this panel's fields. A separate open panel, a shortcut, or a
-    // ROM import may have changed other preferences since this draft opened.
-    void apply(Panel& p){
-        auto next=session.prefs;
-        const auto& draft=p.draft;
-        if(p.name=="video"){
-            next.fullscreen=draft.fullscreen;
-            next.width=draft.width;next.height=draft.height;
-            next.pause_inactive=draft.pause_inactive;
-            next.game.resolution=draft.game.resolution;
-            next.game.filtering=draft.game.filtering;
-        }else if(p.name=="audio"){
-            next.game.volume=draft.game.volume;
-            next.game.muted=draft.game.muted;
-        }else if(p.name=="controls"){
-            next.game.keys=draft.game.keys;
-            next.game.pad=draft.game.pad;
-            next.game.device=draft.game.device;
-            next.game.deadzone=draft.game.deadzone;
+        if(key=="window-size"){draft.width=value;draft.height=value*9/16;}
+        else if(key=="resolution")game.resolution=value;
+        else if(key=="filtering")game.filtering=value;
+        else if(key=="volume"){
+            game.volume=value;
+            if(game.muted)p.label("volume-note","Volume stays at "+std::to_string(value)+"% for when you unmute.");
+            else p.label("volume-value",std::to_string(value)+"%");
         }else return;
-        session.save(next);
-        if(p.name=="controls")connect_pad();
-        close_panel(p);
-        session.status="Settings saved. Changes apply the next time you play.";
+        update_draft(p);
+    }
+    void cancel_binding(Panel& p){
+        binding=-1;
+        binding_armed=false;
+        p.document->SetClass("capturing",false);
+        p.dirty=true;
+    }
+    void begin_binding(Panel& p,int index,bool controller){
+        const auto& game=p.draft.game;
+        const auto name=controller?pad_name(game.pad.at(index)):key_name(game.keys.at(index));
+        p.selected_control=binding=index;
+        binding_pad=controller;
+        binding_armed=false;
+        binding_time=SDL_GetTicks();
+        p.document->SetClass("capturing",true);
+        p.label("capture-title","Bind N64 "+std::string(frontend::action_names.at(index)));
+        p.label("capture-current","Current binding: "+name);
+        p.label("capture-phase","RELEASE ALL INPUTS");
+        p.label("capture-count","");
+        p.element("capture-progress")->SetProperty("width","100%");
+    }
+    void set_binding(Panel& p,int code){
+        auto& game=p.draft.game;
+        if(binding_pad)game.pad.at(binding)=code;
+        else game.keys.at(binding)=code;
+        cancel_binding(p);
+        apply(p);
+        populate(p);
+    }
+    void controls(Panel& p,const std::string& action){
+        auto& game=p.draft.game;
+        if(action=="cancel-binding"){cancel_binding(p);return;}
+        if(binding>=0)return;
+        if(action=="controls-keyboard" || action=="controls-controller")p.keyboard_tab=action=="controls-keyboard";
+        else if(action=="controls-list" || action=="controls-diagram")p.controller_diagram=action=="controls-diagram";
+        else if(action=="reset-controls"){
+            const frontend::Settings defaults;
+            if(p.keyboard_tab)game.keys=defaults.keys;
+            else {game.pad=defaults.pad;game.deadzone=defaults.deadzone;}
+            apply(p);
+        }else if(action.starts_with("clear-")){
+            const auto i=std::stoul(action.substr(6));
+            if(p.keyboard_tab)game.keys.at(i)=0;
+            else if(i<game.pad.size())game.pad[i]=0;
+            apply(p);
+        }else if(action.starts_with("select-pad-")){
+            p.selected_control=std::stoi(action.substr(11));
+        }else if(action.starts_with("diagram-input-")){
+            const int code=std::stoi(action.substr(14));
+            auto& current=p.selected_control;
+            if(code==23)current=14+(current>=14?(current-13)%4:0);
+            else for(int step=1;step<=14;++step){
+                const int i=(current+step)%14;
+                if(game.pad[i]==code || (code==19 && game.pad[i]>=19)){current=i;break;}
+            }
+        }else if(action.starts_with("key-") || action.starts_with("pad-")){
+            begin_binding(p,std::stoi(action.substr(4)),action.starts_with("pad-"));
+            return;
+        }else return;
+        populate(p);
     }
     void play(){
         if(!session.ready())return;
@@ -717,10 +852,25 @@ struct App final : Rml::EventListener {
     void handle(Panel* panel,const std::string& action,const std::string& value){
         if(panel && !panel->open)return;
         if(action.starts_with("menu-")){popup(menu==action && value!="open"?"":action);return;}
-        if(action=="close"){if(panel)close_panel(*panel);else popup();return;}
+        if(action=="close" || action=="cancel"){if(panel)close_panel(*panel);else popup();return;}
         if(action=="quit"){running=false;return;}
         if(action=="logs"){popup();open_path(session.profile/"operations",true);return;}
-        if(action=="video" || action=="audio" || action=="controls" || action=="about" || action=="language"){
+        if(panel && panel->name=="about" && action!="support"){
+            if(action=="copy-build"){
+                const auto& revision=session.prefs.revision;
+                const auto info="Caper64 v" CAPER_VERSION "\nBuilt: "+std::string(__DATE__)+
+                    "\nGame ROM: "+(ready_to_play(session.catalog,revision)?"USA "+revision:"No ROM selected");
+                panel->label("action-copy-build",SDL_SetClipboardText(info.c_str())?"Copy failed":"Copied");
+            }else if(action=="guide")open_path(session.root/"README.md");
+            else if(action=="notices")open_path(session.root/"THIRD_PARTY_NOTICES.md");
+            else{
+                panel->licenses=action!="about";
+                if(action.starts_with("license-"))panel->selected_license=std::clamp(std::stoi(action.substr(8)),0,7);
+                populate(*panel);
+            }
+            return;
+        }
+        if(action=="video" || action=="audio" || action=="controls" || action=="about" || action=="language" || action=="support"){
             show(action);return;
         }
         if(session.playing())return;
@@ -730,7 +880,8 @@ struct App final : Rml::EventListener {
             set(*panel,action.substr(4),std::stoi(value));
             return;
         }
-        if(panel && action.starts_with("language-")){
+        if(panel && panel->name=="controls")controls(*panel,action);
+        else if(panel && action.starts_with("language-")){
             save_language(session.root,session.profile,action.substr(9));
             populate(*panel);
         }else if(action=="rom" || action=="home"){
@@ -744,7 +895,16 @@ struct App final : Rml::EventListener {
             if(fs::is_directory(entry)){folder=entry;populate(*panel);}else import_rom(entry);
         }else if(action=="play")play();
         else if(panel && action=="apply")apply(*panel);
-        else if(action=="fullscreen" || action=="mute"){
+        else if(panel && panel->name=="video"){
+            if(action=="windowed" || action=="borderless")panel->draft.fullscreen=action=="borderless";
+            if(action=="pause-inactive")panel->draft.pause_inactive=!panel->draft.pause_inactive;
+            populate(*panel);
+        }else if(panel && panel->name=="audio"){
+            auto& game=panel->draft.game;
+            if(action=="mute")game.muted=!game.muted;
+            if(action=="volume-up" || action=="volume-down")game.volume=std::clamp(game.volume+(action=="volume-up"?5:-5),0,100);
+            populate(*panel);
+        }else if(action=="fullscreen" || action=="mute"){
             const bool video=action=="fullscreen";
             auto next=session.prefs;
             if(video)next.fullscreen=!next.fullscreen;
@@ -758,35 +918,20 @@ struct App final : Rml::EventListener {
             session.status=video?(next.fullscreen?"The game will start in fullscreen.":"The game will start in a window."):
                 (next.game.muted?"Audio muted.":"Audio enabled.");
             popup();
-        }else if(action=="support"){
-            popup();
-            if(session.run("support"))open_path(session.profile/"support",true);
-        }else if(action=="verify"){popup();session.run("catalog");}
+        }else if(panel && action=="export"){
+            const bool ok=session.run("support");
+            panel->label("dialog-note",ok?"Saved locally. Nothing was uploaded.":session.status);
+        }else if(action=="exports")open_path(session.profile/"support",true);
+        else if(action=="verify"){popup();session.run("catalog");}
         else if(action=="saves"){popup();open_path(session.profile/"saves"/("scooby-usa-"+session.prefs.revision),true);}
-        else if(action=="guide")open_path(session.root/"README.md");
-        else if(action=="notices")open_path(session.root/"THIRD_PARTY_NOTICES.md");
-        else if(panel && action=="reset"){
-            const frontend::Settings defaults;
-            auto& game=panel->draft.game;
-            game.keys=defaults.keys;game.pad=defaults.pad;
-            game.deadzone=defaults.deadzone;game.device=defaults.device;
-            populate(*panel);
-        }else if(panel && (action.starts_with("key-") || action.starts_with("pad-"))){
-            binding=std::stoi(action.substr(4));binding_pad=action.starts_with("pad-");
-            binding_time=SDL_GetTicks();arm_pad=false;
-            populate(*panel);
-        }else if(panel && action=="cancel-binding"){binding=-1;populate(*panel);}
         refresh();
     }
     bool keydown(Panel* panel,SDL_Keycode key){
         if(panel && panel->name=="controls" && binding>=0 && !session.playing()){
-            if(key==SDLK_ESCAPE){binding=-1;populate(*panel);return true;}
+            if(key==SDLK_ESCAPE){cancel_binding(*panel);return true;}
             const int code=frontend::key_code(key);
-            if(key==SDLK_DELETE || (!binding_pad && code && key!=SDLK_F10 && key!=SDLK_F11)){
-                if(binding_pad)panel->draft.game.pad.at(binding)=0;
-                else panel->draft.game.keys.at(binding)=key==SDLK_DELETE?0:code;
-                binding=-1;populate(*panel);
-            }
+            if(key==SDLK_DELETE)set_binding(*panel,0);
+            else if(binding_armed && !binding_pad && code && key!=SDLK_F10 && key!=SDLK_F11)set_binding(*panel,code);
             return true;
         }
         if(key==SDLK_ESCAPE || key==SDLK_F10){
@@ -811,23 +956,41 @@ struct App final : Rml::EventListener {
         }
         return false;
     }
+    void poll_binding(Panel& p){
+        if(SDL_GetKeyboardFocus()!=p.window.get() || session.playing()){cancel_binding(p);return;}
+        int code=0;
+        if(binding_pad){
+            const auto state=frontend::poll_pad(pad.get());
+            for(int i=1;i<=22;++i)if(frontend::pad_pressed(state,i)){code=i;break;}
+        }else{
+            int count=0;
+            const auto keys=SDL_GetKeyboardState(&count);
+            if(std::any_of(keys,keys+count,[](Uint8 down){return down!=0;}))code=1;
+        }
+        const auto now=SDL_GetTicks();
+        const auto elapsed=now-binding_time;
+        if(!binding_armed){
+            if(!code && elapsed>=400){
+                binding_armed=true;
+                binding_time=now;
+                p.label("capture-phase","LISTENING");
+            }else if(elapsed>=12000)cancel_binding(p);
+        }else if(elapsed>=10000)cancel_binding(p);
+        else if(binding_pad && code)set_binding(p,code);
+        else{
+            p.label("capture-count","Cancels in "+std::to_string((10000-elapsed+999)/1000)+" s");
+            p.element("capture-progress")->SetProperty("width",std::to_string(100.-elapsed/100.)+"%");
+        }
+    }
     void poll_pad(){
-        auto* controls=find("controls");
-        if(controls && binding>=0 && SDL_GetTicks()-binding_time>=12000){
-            binding=-1;populate(*controls);
+        if(auto* controls=find("controls");controls && binding>=0){
+            poll_binding(*controls);
+            return;
         }
         if(!pad || session.playing() || pad_visible())return;
         auto focus=SDL_GetKeyboardFocus();
         auto state=frontend::poll_pad(pad.get());
-        if(controls && focus==controls->window.get() && binding>=0 && binding_pad){
-            int code=0;
-            for(int i=1;i<=22;++i)if(frontend::pad_pressed(state,i)){code=i;break;}
-            if(!code)arm_pad=true;
-            else if(arm_pad){
-                controls->draft.game.pad.at(binding)=code;
-                binding=-1;arm_pad=false;populate(*controls);
-            }
-        }else if(focus==window && menu.empty() && session.prefs.game.device!=0){
+        if(focus==window && menu.empty() && session.prefs.game.device!=0){
             const bool chord=frontend::pad_pressed(state,5) && frontend::pad_pressed(state,6);
             if(!chord)arm_menu=true;
             else if(arm_menu){show_pad();return;}
