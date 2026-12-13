@@ -204,7 +204,7 @@ struct App : Rml::EventListener {
         pad_released=false;binding_started=GetTickCount64();binding_listening=0;
         panel_surface->document()->SetClass("capturing",true);
         label("capture-phase","RELEASE ALL INPUTS");label("capture-title","Bind N64 "+std::string(frontend::action_names.at(index)));
-        label("capture-current","Current binding: "+(pad?pad_name(preferences.game.pad.at(index)):key_name(preferences.game.keys.at(index))));
+        label("capture-current","Current binding: "+(pad?pad_name(preferences.game.face_button(preferences.game.pad.at(index))):key_name(preferences.game.keys.at(index))));
         label("capture-count","");element("capture-progress")->SetProperty("width","100%");
     }
     void set_status(const std::string& text){
@@ -229,6 +229,7 @@ struct App : Rml::EventListener {
                 dst.volume=src.volume;dst.muted=src.muted;
             } else if(page=="controllers") {
                 dst.keys=src.keys;dst.pad=src.pad;dst.device=src.device;dst.deadzone=src.deadzone;
+                dst.reverse_ab=src.reverse_ab;
             } else return;
             atomic_json(profile/"settings.json",serialize(next));
             host->preferences=preferences=next;
@@ -490,7 +491,7 @@ struct App : Rml::EventListener {
             if(page=="controllers"){
                 element(keyboard_tab?"action-controls-keyboard":"action-controls-controller")->SetClass("selected",true);
                 if(!keyboard_tab)element(controller_diagram?"action-controls-diagram":"action-controls-list")->SetClass("selected",true);
-                element("dialog-footer-actions")->SetInnerRML(desktop::controller_footer(keyboard_tab));
+                element("dialog-footer-actions")->SetInnerRML(desktop::controller_footer(keyboard_tab,s));
                 element("action-close")->SetClass("primary",true);update_controller_status();
             }
             if(page=="about" || page=="about-licenses")element(("action-"+page).c_str())->SetClass("selected",true);
@@ -559,7 +560,8 @@ struct App : Rml::EventListener {
         if(action=="export"){if(host){host->act(action);return;}set_status("Creating support report...");start_operation("support");return;}
         if(action=="controls-keyboard" || action=="controls-controller"){keyboard_tab=action=="controls-keyboard";show_page("controllers");return;}
         if(action=="controls-list" || action=="controls-diagram"){controller_diagram=action=="controls-diagram";show_page("controllers");return;}
-        if(action=="reset-controls") {auto defaults=frontend::Settings{};if(keyboard_tab)preferences.game.keys=defaults.keys;else{preferences.game.pad=defaults.pad;preferences.game.deadzone=defaults.deadzone;}save();show_page("controllers");return;}
+        if(action=="reverse-ab"){preferences.game.reverse_ab=!preferences.game.reverse_ab;save();show_page("controllers");return;}
+        if(action=="reset-controls") {if(keyboard_tab)preferences.game.keys=frontend::Settings{}.keys;else preferences.game.reset_pad();save();show_page("controllers");return;}
         if(action=="cancel-binding"){cancel_binding();return;}
         if(action.rfind("clear-",0)==0){const auto i=std::stoi(action.substr(6));if(keyboard_tab)preferences.game.keys.at(i)=0;else if(i<14)preferences.game.pad.at(i)=0;save();show_page("controllers");return;}
         if(action.rfind("select-pad-",0)==0){selected_control=std::stoi(action.substr(11));show_page("controllers");return;}
@@ -679,7 +681,7 @@ struct App : Rml::EventListener {
             std::array<bool,256> keys{};
             for(int key=8;key<256;++key)keys[key]=(GetAsyncKeyState(key)&0x8000)!=0;
             POINT mouse{};GetCursorPos(&mouse);ScreenToClient(window,&mouse);
-            menu.input(keys,pad,mouse.x,mouse.y,(GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0,wheel);
+            menu.input(keys,pad,connected,mouse.x,mouse.y,(GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0,wheel);
             wheel=0;
             auto next=preferences;
             const auto result=surface->render(&next);
@@ -691,7 +693,7 @@ struct App : Rml::EventListener {
             return true;
         }
         if(connected && page.empty() && ready() && preferences.game.device!=0 && !(held&chord)){
-            if(!(held&XINPUT_GAMEPAD_A))home_pad_ready=true;
+            if(!frontend::pad_pressed(pad,preferences.game.face_button(13)))home_pad_ready=true;
             else if(home_pad_ready){home_pad_ready=false;start_game();}
         }else home_pad_ready=false;
         return false;
@@ -717,7 +719,8 @@ struct App : Rml::EventListener {
             frontend::Gamepad pad{};
             const bool connected=controllers.poll(preferences.game.device,pad);
             int pressed=0;if(connected)for(int code=1;code<=22;++code)if(frontend::pad_pressed(pad,code)){pressed=code;break;}
-            if(!pressed && GetTickCount64()-binding_started>=400){pad_released=true;if(!binding_listening)binding_listening=GetTickCount64();}
+            if(!connected){cancel_binding();}
+            else if(!pressed && GetTickCount64()-binding_started>=400){pad_released=true;if(!binding_listening)binding_listening=GetTickCount64();}
             else if(pressed && pad_released){preferences.game.pad.at(pad_learning)=pressed;save();show_page("controllers");}
         }
         if(page=="controllers" && GetTickCount64()-last_health>=500) {last_health=GetTickCount64();update_controller_status();}
@@ -812,7 +815,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show) try {
     LocalFree(argv);
     app.root=app.executable.parent_path();
     app.service=app.root/"bin/CaperService.exe";
-    if(const auto* data=_wgetenv(L"RECOMPLAUNCHER_DATA");data && *data)app.profile=data;
+    if(auto data=frontend::environment_value(L"RECOMPLAUNCHER_DATA"); !data.empty())app.profile=data;
     if(app.profile.empty()){
         PWSTR path=nullptr;
         if(FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&path)))throw std::runtime_error("Local AppData folder is unavailable");

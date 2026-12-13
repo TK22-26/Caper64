@@ -1,0 +1,23 @@
+[
+  {"name":"initialize_thread","1.0":"80077840","1.1":"80077890"},
+  {"name":"get_thread_priority","1.0":"80077910","1.1":"80077960"},
+  {"name":"set_thread_priority","1.0":"80077930","1.1":"80077980"},
+  {"name":"start_thread","1.0":"80077A00","1.1":"80077A50"},
+  {"name":"detach_thread","1.0":"80077B20","1.1":"80077B70"},
+  {"name":"yield_running_thread","1.0":"80077B60","1.1":"80077BB0"},
+  {"name":"read_system_time","1.0":"80077BB0","1.1":"80077C00"},
+  {"name":"schedule_timer","1.0":"80077C40","1.1":"80077C90"},
+  {"name":"initialize_timers","1.0":"80077D70","1.1":"80077DC0"},
+  {"name":"service_timer_interrupt","1.0":"80077DC4","1.1":"80077E14"},
+  {"name":"arm_timer_compare","1.0":"80077F00","1.1":"80077F50"},
+  {"name":"insert_timer","1.0":"80077F80","1.1":"80077FD0"},
+  {"name":"current_framebuffer","1.0":"80078150","1.1":"800781A0"},
+  {"name":"pending_framebuffer","1.0":"80078190","1.1":"800781E0"},
+  {"name":"save_thread_context","1.0":"8007C02C","1.1":"8007C08C"},
+  {"name":"scheduler_empty_return","1.0":"8007C18C","1.1":"8007C1EC"},
+  {"name":"set_video_blackout","1.0":"80078AE0","1.1":"80078B30"},
+  {"name":"pack_fixed_matrix","1.0":"80078B40","1.1":"80078BA0"},
+  {"name":"create_video_manager","1.0":"800781D0","1.1":"80078220"},
+  {"name":"swap_video_context","1.0":"800787D0","1.1":"80078820"},
+  {"name":"video_manager_loop","1.0":"80078370","1.1":"800783C0"}
+]

@@ -1,0 +1,5 @@
+[
+  {"name":"resume_signal_processor","1.0":"80076BEC","1.1":"80076C3C"},
+  {"name":"request_task_yield","1.0":"80076C20","1.1":"80076C70"},
+  {"name":"task_yielded","1.0":"80076C40","1.1":"80076C90"}
+]

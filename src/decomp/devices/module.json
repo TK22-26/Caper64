@@ -1,0 +1,23 @@
+[
+  {"name":"reset_rsp_pc","1.0":"8007B5F0","1.1":"8007B650"},
+  {"name":"read_pi_timings","1.0":"8007B610","1.1":"8007B670"},
+  {"name":"disable_interrupts","1.0":"8007C320","1.1":"8007C380"},
+  {"name":"restore_interrupts","1.0":"8007C390","1.1":"8007C3F0"},
+  {"name":"enable_interrupt_mask","1.0":"8007C3B0","1.1":"8007C410"},
+  {"name":"clear_interrupt_mask","1.0":"8007C3F0","1.1":"8007C450"},
+  {"name":"start_pi_transfer","1.0":"8007C440","1.1":"8007C4A0"},
+  {"name":"audio_queue_full","1.0":"8007C810","1.1":"8007C870"},
+  {"name":"submit_display_list","1.0":"8007D7B0","1.1":"8007D810"},
+  {"name":"read_cpu_status","1.0":"8007D870","1.1":"8007D8D0"},
+  {"name":"exchange_fp_control","1.0":"8007D890","1.1":"8007D8F0"},
+  {"name":"set_cpu_status","1.0":"8007D8A0","1.1":"8007D900"},
+  {"name":"rsp_transfer_busy","1.0":"8007D8C0","1.1":"8007D920"},
+  {"name":"read_rsp_status","1.0":"8007D8E0","1.1":"8007D940"},
+  {"name":"write_rsp_status","1.0":"8007D8F0","1.1":"8007D950"},
+  {"name":"set_rsp_pc","1.0":"8007D900","1.1":"8007D960"},
+  {"name":"start_rsp_transfer","1.0":"8007D930","1.1":"8007D990"},
+  {"name":"serial_read","1.0":"8007D9C0","1.1":"8007DA20"},
+  {"name":"serial_write","1.0":"8007DA10","1.1":"8007DA70"},
+  {"name":"display_list_busy","1.0":"8007F4E0","1.1":"8007F540"},
+  {"name":"serial_busy","1.0":"8007F500","1.1":"8007F560"}
+]

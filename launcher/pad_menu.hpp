@@ -26,7 +26,7 @@ public:
     void show();
     void hide();
     bool visible() const;
-    void input(const std::array<bool,256>& keys, const scooby::frontend::Gamepad& pad,
+    void input(const std::array<bool,256>& keys, const scooby::frontend::Gamepad& pad, bool connected,
                int mouse_x, int mouse_y, bool mouse_down, float wheel = 0);
     Result render(scooby::launcher::Preferences& prefs, int width, int height);
 

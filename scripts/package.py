@@ -9,7 +9,7 @@ import tarfile
 import tempfile
 import zipfile
 
-from scripts.build import ROOT, VERSION
+from scripts.build import CPU_MODES, ROOT, VERSION, game_build
 
 RUNTIME_SHA = "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46"
 
@@ -22,7 +22,7 @@ def digest(path):
         return h.hexdigest()
 
 
-def files_for(platform):
+def files_for(platform, cpu="recomp"):
     win = platform == "windows"
     build = ROOT/"build"
     suffix = "Release" if win else ""
@@ -30,13 +30,13 @@ def files_for(platform):
     ui = build/f"ui-{platform}"/suffix
     service = build/f"service-{platform}"/suffix
     renderer = build/("renderer" if win else "renderer-linux")/suffix
-    for name in ["LICENSE","README.md","BUILD.md","art/launcher.png","art/linux.svg","art/windows.svg","THIRD_PARTY_NOTICES.md","recomplauncher.json"]:
+    for name in ("LICENSE", "README.md", "BUILD.md", "THIRD_PARTY_NOTICES.md", "recomplauncher.json",
+                 "art/banner.jpg", "art/launcher.png", "art/settings.png", "art/linux.svg", "art/windows.svg"):
         yield name, ROOT/name
-    for name in ["Caper64"+ext]:
-        yield name, ui/name
+    yield "Caper64"+ext, ui/("Caper64"+ext)
     yield "bin/CaperService"+ext, service/("CaperService"+ext)
     for revision in ["1.0","1.1"]:
-        yield f"bin/{revision}/caper-game"+ext, build/f"game-{'win' if win else 'linux'}-{revision}"/suffix/("caper-game"+ext)
+        yield f"bin/{revision}/caper-game"+ext, build/game_build(platform, revision, cpu)/suffix/("caper-game"+ext)
     if win:
         if digest(renderer/"dxcompiler.dll") != "15304a82c8a61db615a83961d8967a5c468ae7ce77b86d8e9b3dec60f7ae2166":
             raise ValueError("Unexpected shader compiler")
@@ -63,8 +63,8 @@ def mode(name):
     return 0o755 if Path(name).name in ("AppRun","Caper64","CaperService","caper-game") else 0o644
 
 
-def bundle(platform, out):
-    entries = list(files_for(platform))
+def bundle(platform, out, cpu="recomp"):
+    entries = list(files_for(platform, cpu))
     members = dict(entries)
     if len(entries) != len(members):
         raise ValueError("Duplicate package entry")
@@ -133,7 +133,7 @@ def bundle(platform, out):
         archive.replace(final)
         write_checksum(final)
         (out/(stem+".inventory.json")).write_text(json.dumps(
-            {"version":VERSION, "sha256":digest(final), "members":hashes},indent=2)+"\n")
+            {"version":VERSION, "cpu":cpu, "sha256":digest(final), "members":hashes},indent=2)+"\n")
     print(slot)
 
 
@@ -164,9 +164,13 @@ def appimage(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("platform",choices=["windows","linux","appimage"])
+    parser.add_argument("--cpu", choices=CPU_MODES, default="recomp",
+                        help="Package the selected CPU build. Decomp packages go under dist/decomp.")
     args = parser.parse_args()
     out = ROOT/"dist"
+    if args.cpu == "decomp":
+        out = out/"decomp"
     if args.platform=="appimage":
         appimage(out)
     else:
-        bundle(args.platform, out)
+        bundle(args.platform, out, args.cpu)

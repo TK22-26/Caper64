@@ -2,6 +2,10 @@
 // device transactions, a real-time clock and a stack for each guest thread.
 #include "boot_host.h"
 #include "boot_config.h"
+#include "guest_interrupts.hpp"
+#ifndef BOOT_EXCEPTION_ENTRY
+#error "Regenerate the Caper64 CPU bindings from your ROM before building this host."
+#endif
 #include "language.hpp"
 #include "scooby/boot_devices.hpp"
 #include "scooby/joybus.hpp"
@@ -36,6 +40,7 @@ scooby::frontend::Channel frontend;
 uint64_t frontend_poll = 0;
 int current_volume = -1;
 scooby::BootDevices devices;
+caper::os::TranslationBuffer translations;
 std::unique_ptr<scooby::PakSession> pak_session;
 std::unique_ptr<scooby::PakImage> pak;
 scooby::Joybus controller;
@@ -44,6 +49,21 @@ bool clock_running = false;
 Clock::time_point clock_epoch;
 Clock::time_point flush_at = Clock::time_point::max();
 void poll_events();
+
+// On Windows a nominal 1 ms sleep can cover almost a full video field.
+// Late retraces leave the audio worker without time to refill the AI FIFO.
+void wait_for_next_poll() {
+#if defined(_WIN32) && defined(CREATE_WAITABLE_TIMER_HIGH_RESOLUTION)
+    static const std::unique_ptr<void, decltype(&CloseHandle)> timer(
+        CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+                               TIMER_MODIFY_STATE | SYNCHRONIZE), CloseHandle);
+    LARGE_INTEGER delay{};
+    delay.QuadPart = -10'000; // One millisecond relative to now, in 100 ns units.
+    if (timer && SetWaitableTimer(timer.get(), &delay, 0, nullptr, nullptr, FALSE) &&
+        WaitForSingleObject(timer.get(), INFINITE) == WAIT_OBJECT_0) return;
+#endif
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+}
 
 uint64_t milliseconds() {
 #ifdef _WIN32
@@ -234,62 +254,47 @@ void save_masks(Thread& thread) {
     if (mask) mask |= ((~global_mask >> 16) & 0x3F) & word(thread.address + 0x128);
     word(thread.address + 0x128, mask);
 }
-void post_event(unsigned event) {
-    require(event < 16, "event index out of range");
-    const auto queue = word(BOOT_EVENT_TABLE + event * 8);
-    if (!queue) return;
-    const auto valid = word(queue + 8), first = word(queue + 12), count = word(queue + 16);
-    require(count && first < count && valid <= count, "invalid interrupt destination queue");
-    if (valid == count) return;
-    word(word(queue + 20) + ((first + valid) % count) * 4, word(BOOT_EVENT_TABLE + event * 8 + 4));
-    word(queue + 8, valid + 1);
-    if (word(queue) != BOOT_THREAD_TAIL) {
-        recomp_context scratch{}; scratch.r4 = reg(queue);
-        get_function(int32_t(BOOT_OS_POP))(memory.data(), &scratch);
-        const auto waiter = uint32_t(scratch.r2);
-        state(waiter, 2); enqueue(BOOT_RUN_QUEUE, waiter);
+void video_retrace() {
+    if (!graphics || !graphics->tasks) return;
+    try { graphics->update(devices.vi.data()); }
+    catch (const std::exception& error) {
+        std::fprintf(stderr, "%s\n", error.what());
+        scooby_stop("renderer-present-error", 0, "video_retrace");
     }
 }
-void poll_events() {
-    advance_clock();
-    if (!current || current->handling_events || !(current->ctx.status_reg & 1) || (current->ctx.status_reg & 6)) return;
-    const auto pending = devices.cpu_cause() & current->ctx.status_reg & word(BOOT_GLOBAL_MASK);
-    if (!(pending & 0x8400)) return;
-    Thread* interrupted = current;
-    interrupted->handling_events = true;
-    const auto saved = interrupted->ctx;
-    save_masks(*interrupted);
-    status(interrupted->ctx, saved.status_reg & ~1u);
-    if (pending & 0x8000) { devices.set_compare(devices.compare()); post_event(3); }
-    if (pending & 0x400) {
-        const auto rcp = devices.pending_interrupts() & devices.mi_mask;
-        // Original exception handler order: SP, VI, AI, SI, PI, DP.
-        if (rcp & 1) {
-            const auto sp = devices.sp_status;
-            devices.write_word(0x04040010, 0x8008);
-            post_event((sp & 0x300) ? 4 : 11);
-        }
-        if (rcp & 8) {
-            if(graphics && graphics->tasks) {
-                try { graphics->update(devices.vi.data()); }
-                catch(const std::exception& error) { std::fprintf(stderr,"%s\n",error.what()); scooby_stop("renderer-present-error",0,"poll_events"); }
-            }
-            devices.write_word(0x04400010, 0); post_event(7);
-        }
-        if (rcp & 4) { devices.write_word(0x0450000C, 0); post_event(6); }
-        if (rcp & 2) { devices.write_word(0x04800018, 0); post_event(5); }
-        if (rcp & 16) { devices.write_word(0x04600010, 2); post_event(8); }
-        if (rcp & 32) { devices.mi_interrupts &= ~32u; post_event(9); }
-    }
-    const auto head = word(BOOT_RUN_QUEUE);
-    if (head != BOOT_THREAD_TAIL && int32_t(word(head + 4)) > int32_t(word(interrupted->address + 4))) {
-        state(interrupted->address, 2); enqueue(BOOT_RUN_QUEUE, interrupted->address);
-        dispatch();
-    }
+
+void interrupt_entry(uint8_t* ram, recomp_context* ctx) {
+    auto* interrupted = current;
+    require(interrupted && ctx == &interrupted->ctx && ram == memory.data(),
+            "interrupt outside the current thread");
+    if (interrupted->handling_events) return;
+    // The global mask load, register saves and queue operations are all
+    // checked guest accesses. Suppress recursive polling until dispatch.
+    struct InterruptScope {
+        Thread& thread;
+        explicit InterruptScope(Thread& t) : thread(t) { thread.handling_events = true; }
+        ~InterruptScope() { thread.handling_events = false; }
+    } scope(*interrupted);
+    caper::os::Exception trap{devices.cpu_cause()};
+    if (!(trap.cause & ctx->status_reg & word(BOOT_GLOBAL_MASK) & 0xff00)) return;
+    require(word(BOOT_RUNNING_THREAD) == interrupted->address, "wrong interrupted thread");
+    const auto saved = *ctx;
+    status(*ctx, saved.status_reg & ~3u);
+    caper::os::handle_exception(ram, devices, interrupted->address, saved, trap, video_retrace);
+    // The original handler always dispatches. If the head is unchanged,
+    // dispatch restores its masks and returns without switching stacks.
+    dispatch();
     require(current == interrupted, "interrupt returned to wrong thread");
-    interrupted->ctx = saved;
-    status(interrupted->ctx, saved.status_reg);
-    interrupted->handling_events = false;
+}
+
+void poll_events() {
+    if (current && current->handling_events) return;
+    advance_clock();
+    if (!current) return;
+    auto& cpu = current->ctx;
+    if (!(cpu.status_reg & 1) || (cpu.status_reg & 6)) return;
+    if (!(devices.cpu_cause() & cpu.status_reg & 0xff00u)) return;
+    get_function(int32_t(BOOT_EXCEPTION_ENTRY))(memory.data(), &cpu);
 }
 } // namespace
 
@@ -389,8 +394,9 @@ extern "C" void scooby_pi_submission(uint32_t descriptor, uint32_t caller, int32
                      caller, result, descriptor);
 }
 extern "C" void scooby_boot_hook(uint8_t* rdram, recomp_context* ctx, unsigned kind, uint32_t target) {
-    // Coherent RAM, no guest cache copies or virtual mappings.
-    if (kind == 1 || kind == 3 || kind == 4) return;
+    if (kind == 1) return; // The host RAM is coherent.
+    if (kind == 3) { translations.unmap_user_pages(); return; }
+    if (kind == 4) { translations.map_debug_port(); return; }
     if (kind == 2) {
         if (ctx->r4 & 3) scooby_stop("unimplemented-watchpoint", ctx->r4, "watchlo");
         return;
@@ -403,13 +409,15 @@ extern "C" void scooby_boot_hook(uint8_t* rdram, recomp_context* ctx, unsigned k
         require(!(ctx->status_reg & 1), "yield with interrupts enabled");
         save_masks(*current);
         if (ctx->r4) {
-            recomp_context scratch{}; scratch.r4 = ctx->r4; scratch.r5 = reg(current->address);
-            get_function(int32_t(BOOT_OS_ENQUEUE))(rdram, &scratch);
+            enqueue(uint32_t(ctx->r4), current->address);
         }
         dispatch(); return;
     }
     if (kind == 8) { poll_events(); ctx->r2 = reg(uint32_t(devices.ticks())); return; }
     if (kind == 9) { advance_clock(); devices.set_compare(uint32_t(ctx->r4)); return; }
+    if (kind == 10) { ctx->r2 = reg(translations.probe(uint32_t(ctx->r4))); return; }
+    if (kind == 11) { interrupt_entry(rdram, ctx); return; }
+    if (kind == 12) { caper::os::send_event(rdram, *ctx); return; }
     scooby_stop("unimplemented-CPU-timing", target, "scooby_boot_hook");
 }
 extern "C" void cop0_status_write(recomp_context* ctx, gpr value) { status(*ctx, uint32_t(value)); if (clock_running) poll_events(); }
@@ -421,7 +429,9 @@ extern "C" void pause_self(uint8_t*) {
     require(current && current->entry == 0x80038860, "unreviewed infinite loop");
     for (;;) {
         poll_events();
-        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        // Dispatch the normal SI completion interrupt before sleeping again.
+        if (devices.complete_idle_pak_dma()) continue;
+        wait_for_next_poll();
     }
 }
 extern "C" { int32_t* section_addresses = nullptr; }
@@ -451,7 +461,8 @@ int main(int argc, char** argv) try {
     const auto api = option ? std::string_view(option) : "257";
 #ifdef _WIN32
     require(api == "257", "This build requires Vulkan");
-    const auto* library = _wgetenv(L"CAPER64_RENDERER");
+    const auto renderer_path = scooby::frontend::environment_value(L"CAPER64_RENDERER");
+    const auto* library = renderer_path.c_str();
 #else
     require(api == "257", "This platform requires Vulkan");
     const auto* library = std::getenv("CAPER64_RENDERER");
@@ -476,11 +487,11 @@ int main(int argc, char** argv) try {
         audio_output.push(sample, devices.ai_dacrate);
     };
     devices.pif_transfer = [](auto& bytes, bool write) {
+        if (write) return controller.configure(bytes);
         const auto sample = graphics->sample();
         controller.buttons = sample.buttons;
         controller.stick_x = sample.stick_x;
         controller.stick_y = sample.stick_y;
-        if (write) return controller.configure(bytes);
         const auto writes = controller.pak_writes;
         const auto ok = controller.run(bytes);
         // Coalesce a burst of 32-byte writes before replacing the disk image.

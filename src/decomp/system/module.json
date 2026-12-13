@@ -1,0 +1,7 @@
+[
+  {"name":"enqueue_thread","1.0":"8007C134","1.1":"8007C194"},
+  {"name":"pop_thread","1.0":"8007C17C","1.1":"8007C1DC"},
+  {"name":"active_callback_value","1.0":"8007C510","1.1":"8007C570"},
+  {"name":"current_vi_context","1.0":"8007DDF0","1.1":"8007DE50"},
+  {"name":"unpack_double","1.0":"8007EE9C","1.1":"8007EEFC"}
+]

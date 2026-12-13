@@ -4,15 +4,15 @@
 
 namespace scooby::frontend {
 
-// A single owner polls all four slots in each process. The launcher closes
-// its handles before starting the game, including when Play came from a pad.
+// Enumerate the slots without opening all the pads. Acquiring a Switch Pro
+// can change its report mode even when another process is already using it.
 class WindowsControllers {
     struct Slot {
         bool xbox=false;
         SDL_GameController* pad=nullptr;
         SDL_JoystickID id=-1;
         std::string name;
-        bool connected() const {return xbox || pad;}
+        bool connected() const {return xbox || id>=0;}
     };
     std::array<Slot,4> slots{};
     ULONGLONG next_scan=0;
@@ -28,7 +28,7 @@ class WindowsControllers {
     X(IsGameController) X(JoystickGetDeviceInstanceID) X(JoystickGetDeviceGUID) \
     X(GameControllerTypeForIndex) X(GameControllerOpen) X(GameControllerClose) \
     X(GameControllerGetAttached) X(GameControllerGetButton) X(GameControllerGetAxis) \
-    X(GameControllerName)
+    X(GameControllerNameForIndex)
 #define DECLARE_PAD_API(name) decltype(&SDL_##name) name=nullptr;
     CAPER_PAD_API(DECLARE_PAD_API)
 #undef DECLARE_PAD_API
@@ -52,7 +52,7 @@ class WindowsControllers {
 #undef CAPER_PAD_API
         SetHint(SDL_HINT_JOYSTICK_HIDAPI_SWITCH,"1");
         SetHint(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS,"1");
-        // Neither native window belongs to SDL. The hosts enforce focus.
+        // Neither native window belongs to SDL. Each host decides when to poll.
         SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS,"1");
         if(InitSubSystem(SDL_INIT_GAMECONTROLLER)!=0)return false;
         controller_events=GameControllerEventState(SDL_QUERY);
@@ -61,9 +61,18 @@ class WindowsControllers {
         JoystickEventState(SDL_DISABLE);
         return true;
     }
-    void clear(Slot& slot) {
+    void release_pad(Slot& slot) {
         if(slot.pad)GameControllerClose(slot.pad);
+        slot.pad=nullptr;
+    }
+    void clear(Slot& slot) {
+        release_pad(slot);
         slot={};
+    }
+    int device_index(SDL_JoystickID id) const {
+        const int count=NumJoysticks();
+        for(int i=0;i<count;++i)if(JoystickGetDeviceInstanceID(i)==id)return i;
+        return -1;
     }
     void discover() {
         for(unsigned i=0;i<slots.size();++i) {
@@ -77,6 +86,8 @@ class WindowsControllers {
             }
         }
         if(!initialized)return;
+        for(auto& slot:slots)
+            if(slot.id>=0 && device_index(slot.id)<0)clear(slot);
         const int count=NumJoysticks();
         for(int i=0;i<count;++i) {
             auto free=std::find_if(slots.begin(),slots.end(),[](const Slot& s){return !s.connected();});
@@ -88,11 +99,8 @@ class WindowsControllers {
             const auto type=GameControllerTypeForIndex(i);
             if(JoystickGetDeviceGUID(i).data[14]=='x' ||
                type==SDL_CONTROLLER_TYPE_XBOX360 || type==SDL_CONTROLLER_TYPE_XBOXONE)continue;
-            auto* pad=GameControllerOpen(i);
-            if(!pad)continue;
-            free->pad=pad;
             free->id=id;
-            auto* name=GameControllerName(pad);
+            const auto* name=GameControllerNameForIndex(i);
             free->name=name && *name ? name : "Controller "+std::to_string(free-slots.begin()+1);
         }
     }
@@ -141,12 +149,28 @@ public:
         return 0;
     }
     const std::string& name(int slot) const {return slots[slot-1].name;}
+    void reconnect() {
+        // An attached handle can stop reporting after the pad switches
+        // transports. Preserve stable slots and reopen on the next poll.
+        for(auto& slot:slots)release_pad(slot);
+        next_scan=0;
+    }
     bool poll(int device,Gamepad& out) {
         out={};
         const int index=selected(device);
+        for(int i=0;i<int(slots.size());++i)
+            if(i+1!=index && slots[i].pad)release_pad(slots[i]);
         if(!index)return false;
         auto& slot=slots[index-1];
-        if(slot.pad) {
+        if(!slot.xbox) {
+            if(!slot.pad) {
+                const int current=device_index(slot.id);
+                if(current>=0)slot.pad=GameControllerOpen(current);
+                if(!slot.pad) {
+                    clear(slot);
+                    return false;
+                }
+            }
             out=poll_pad(slot.pad,GameControllerGetButton,GameControllerGetAxis);
             return true;
         }

@@ -12,6 +12,7 @@ public:
     bool read_word(uint32_t physical, uint32_t& value);
     bool write_word(uint32_t physical, uint32_t value);
     bool complete_si_write();
+    bool complete_idle_pak_dma();
     void attach_rdram(std::span<uint8_t> wordswapped) { rdram_ = wordswapped; }
     void attach_rom(std::span<const uint8_t> canonical) { rom_ = canonical; }
     std::function<bool(std::array<uint8_t,64>&, bool)> pif_transfer;

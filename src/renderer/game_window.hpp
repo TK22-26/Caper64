@@ -201,6 +201,7 @@ struct Window {
     }
     void show(const Preferences& p) const { SendMessageW(handle,show_game,p.fullscreen,0); }
     bool focused() const { return GetForegroundWindow()==handle && !IsIconic(handle); }
+    void reconnect_controller() { controllers.reconnect(); }
     void apply(const Preferences& p,bool resize) {
         SendMessageW(handle,set_mode,p.fullscreen,resize?MAKELPARAM(p.width,p.height):0);
     }
@@ -234,6 +235,8 @@ struct Window {
         channel.open_environment();
         const auto& prefs=channel.preferences();
         scooby::linux_window::set_identity();
+        // The game filters input after polling, including pause on focus loss.
+        SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS,"1");
         if(SDL_InitSubSystem(SDL_INIT_VIDEO|SDL_INIT_GAMECONTROLLER)<0)
             throw std::runtime_error(SDL_GetError());
         const auto flags=SDL_WINDOW_HIDDEN|SDL_WINDOW_RESIZABLE|SDL_WINDOW_VULKAN|SDL_WINDOW_ALLOW_HIGHDPI;
@@ -258,6 +261,7 @@ struct Window {
         SDL_RaiseWindow(handle);
     }
     bool focused() const { return SDL_GetKeyboardFocus()==handle && !(SDL_GetWindowFlags(handle)&SDL_WINDOW_MINIMIZED); }
+    void reconnect_controller() { current_device=-2; }
     void apply(const Preferences& p,bool resize) {
         if(p.fullscreen!=fullscreen) {
             const bool had_focus=focused();

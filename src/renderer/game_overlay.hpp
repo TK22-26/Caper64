@@ -197,7 +197,7 @@ struct Overlay {
         io.AddMousePosEvent(pending.mouse_x*io.DisplaySize.x,pending.mouse_y*io.DisplaySize.y);
         io.AddMouseButtonEvent(0,pending.click);
         if(pending.wheel) io.AddMouseWheelEvent(0,pending.wheel);
-        menu::raw_input(keys,pad_bits);
+        menu::raw_input(keys,pad_bits,latest.connected);
         // A second draw before the next poll keeps held buttons down but
         // must not repeat wheel events or an earlier quick tap.
         pending=latest;

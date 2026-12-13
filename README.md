@@ -1,95 +1,142 @@
-<h1 align="center"><img src="art/launcher.png" alt="Caper64. A moonlit mansion, glowing windows and the Select ROM button." width="100%"></h1>
+<h1 align="center">
+  <img src="art/banner.jpg" alt="Caper64" width="100%">
+</h1>
 
 <p align="center">
   <strong>Scooby-Doo! Classic Creep Capers</strong> for Nintendo 64, running natively on Windows and Linux.<br>
-  An unofficial fan project. Bring your own USA cartridge dump.
+  Bring your own USA cartridge dump. Caper64 includes no ROM or original game assets.
 </p>
 
 <p align="center">
-  <a href="#start-playing"><img alt="Windows x64 · ZIP" height="46" src="art/windows.svg"></a>
-  &nbsp;
-  <a href="#start-playing"><img alt="Linux x64 · AppImage or tar.gz" height="46" src="art/linux.svg"></a>
+  <a href="#get-started">Get started</a> ·
+  <a href="#controls">Controls</a> ·
+  <a href="#saves">Saves</a> ·
+  <a href="#recomplauncher">RecompLauncher</a> ·
+  <a href="#help">Help</a> ·
+  <a href="BUILD.md">Build from source</a>
 </p>
 
 <p align="center">
-  <a href="#controls">Controls</a> &nbsp; · &nbsp; <a href="#saves-and-settings">Saves</a> &nbsp; · &nbsp;
-  <a href="#recomplauncher">RecompLauncher</a> &nbsp; · &nbsp; <a href="#build-from-source">Build</a> &nbsp; · &nbsp;
-  <a href="THIRD_PARTY_NOTICES.md">Credits</a>
+  <a href="#windows"><img src="art/windows.svg" height="46" alt="Windows x64 setup for the ZIP"></a>
+  <a href="#linux"><img src="art/linux.svg" height="46" alt="Linux x64 setup for the AppImage or tarball"></a>
 </p>
 
-## Start playing
+<p align="center">
+  <a href="art/launcher.png"><img src="art/launcher.png" width="49%" alt="Caper64 launcher with Select ROM beneath the title"></a>
+  <a href="art/settings.png"><img src="art/settings.png" width="49%" alt="Controller menu with Video settings on the left and help for the selected setting on the right"></a><br>
+  <sub>Choose a cartridge in the launcher, then try the controller menu before you play.</sub>
+</p>
 
-**Local preview 0.1.3** · Windows x64 and Linux x86-64. The complete campaign is awaiting playtesting.
+## Get started
 
-1. Pick the build for your system and keep the entire package together.
-2. Open **Caper64** and choose **Select ROM**. Use an unmodified 16 MiB USA 1.0 or 1.1 dump in `.z64`, `.v64` or `.n64` format. Extract zipped ROMs first.
-3. Choose **Play**. The game opens in its own window. The launcher minimizes on the first frame. Use **Game → Select ROM** in the launcher to switch revisions between sessions.
+**Preview 0.1.3** is in local playtesting. Public downloads are pending. You can [build Caper64 from source](BUILD.md) or use an existing preview package.
 
-| System | Open the game |
+### 1. Check your setup
+
+| What you need | Details |
 | --- | --- |
-| Windows | Extract the ZIP and open `Caper64.exe`. Keep the `bin` and `ui` folders beside it. |
-| Linux | Make the AppImage executable and run it. Or extract the tarball and run `./AppRun` from its folder. |
+| Computer | 64-bit Windows or x86-64 Linux with a Vulkan-capable GPU and current drivers |
+| Cartridge | *Scooby-Doo! Classic Creep Capers* for Nintendo 64, USA **1.0** or **1.1** |
+| ROM file | An unmodified **16 MiB** dump in `.z64`, `.n64` or `.v64` format. Extract any archive first. |
 
-Use a Vulkan-capable GPU with a current driver. Windows also needs the [Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist). The Linux preview targets Ubuntu 22.04 or later on x86-64. It uses SDL2, OpenGL 3.3, librsvg, DBus and OpenSSL 3. Linux opens gameplay in a separate window. Apply video and audio changes before starting a session. Windows keeps gameplay in the launcher window and supports live settings.
+### 2. Open Caper64
 
-### Text language
+#### Windows
 
-English is the default. With compatible `.c64lang` files installed in a `languages` folder beside Caper64, choose **Game → Text language** before pressing Play. The standard package contains no translation files.
+Extract the entire ZIP and open **`Caper64.exe`**. Keep the `bin` and `ui` folders beside it. Install the [Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) if needed.
 
-The latest pack format supports dialogue, pickups, inventory names, Controller Pak prompts, save and options menus, credit headings and selected signs. Episode cards keep their original lettering with a translated subtitle. Earlier packs cover dialogue, pickups and inventory names only. Voices and the launcher interface remain in English.
+#### Linux
+
+The Linux build targets Ubuntu 22.04 and uses SDL2, OpenGL 3.3, Vulkan, librsvg, D-Bus and OpenSSL 3.
+
+| Package | Start the launcher |
+| --- | --- |
+| AppImage | Run `chmod +x Caper64-0.1.3-Linux-x64.AppImage`, then `./Caper64-0.1.3-Linux-x64.AppImage`. |
+| `.tar.gz` | Extract the archive, open the extracted folder in a terminal and run `./AppRun`. This also works without FUSE. |
+
+### 3. Solve the mystery
+
+1. Choose **Select ROM**. Caper64 checks the file locally and stores a normalized copy in your profile.
+2. Choose **Play**. The launcher minimizes when the game appears in its own window.
+3. On the first Controller Pak prompt, choose **Yes** to create a save note. Use **Save** in the game’s pause menu before you leave.
 
 ## Controls
 
-| Action | Keyboard |
+**Start** opens the game’s own pause menu. **Back + Start** opens Caper64 settings over the paused game. On a Switch Pro Controller, press **− and +** together.
+
+You can **Alt+Tab** and keep playing with your controller. The keyboard and mouse stay with the active app. Turn on **Video → Pause when inactive** to pause Caper64 when you switch away.
+
+| In the game | Keyboard |
 | --- | --- |
-| Move | W A S D |
-| A / B | J / K |
-| Start / Z | Enter / Space |
-| L / R | Q / E |
+| Move | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> |
+| A / B | <kbd>J</kbd> / <kbd>K</kbd> |
+| Start / Z | <kbd>Enter</kbd> / <kbd>Space</kbd> |
+| L / R | <kbd>Q</kbd> / <kbd>E</kbd> |
 | C buttons | Arrow keys |
-| D-pad up / down / left / right | I / M / U / O |
+| D-pad up / down / left / right | <kbd>I</kbd> / <kbd>M</kbd> / <kbd>U</kbd> / <kbd>O</kbd> |
+| Fullscreen | <kbd>F11</kbd> |
 
 ### Two ways to change settings
 
-**While playing**, press **Back + Start** together or **Esc** to pause and open the controller menu over the game. **LB / RB** or **Page Up / Page Down** switch between Video, Audio, Controls and About. The panel on the right explains the highlighted setting.
+**In the launcher**, open **Video**, **Audio** or **Controllers** for detailed options and input mapping. Choose **Controllers → Controller menu** to practice the compact layout.
 
-| Action | Controller | Keyboard |
+**While playing**, open the compact menu to adjust resolution, filtering, volume or controls. The panel on the right explains the highlighted setting.
+
+| Caper64 menu | Controller | Keyboard |
 | --- | --- | --- |
-| Move through the list | D-pad or left stick up / down | Up / Down |
-| Adjust a setting or choose a binding column | D-pad or left stick left / right | Left / Right |
-| Select or edit a binding | A | Enter |
-| Back or resume | B | Esc |
+| Open | Back + Start | <kbd>Esc</kbd> or <kbd>F10</kbd> |
+| Change tab | LB / RB, or L / R on Switch Pro | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> |
+| Select a row | D-pad or left stick up / down | ↑ / ↓ |
+| Adjust a value | D-pad or left stick left / right | ← / → |
+| Confirm | A | <kbd>Enter</kbd> |
+| Go back or resume | B | <kbd>Esc</kbd> |
 
-Press **F11** to toggle fullscreen. Save through the original pause menu before choosing **Return to launcher**.
+If the button marked **B** confirms a menu choice, open **Controls → Reverse A/B labels** with the keyboard and change it with **← / →**. In the launcher, use **Controllers → Controller mapping → A/B labels**. This changes button names and menu navigation while keeping your gameplay bindings. Older profiles with A and B exchanged start with reversed labels.
 
-**In the launcher**, use the top bar to open detailed Video, Audio and Controllers windows. Choose **Controllers → Controller menu** or press **Back + Start** to try the in-game layout before playing. Windows supports XInput and SDL game controllers. Linux uses SDL.
+### Reconnect a controller
 
-**Nintendo Switch Pro Controller** — Open **Controllers → Controller mapping** to see the connected device. Leave **First connected** selected with one pad or choose the Pro Controller by name if you have several. Press **− and +** together for the menu, use **L / R** to switch tabs, **A** to select and **B** to go back.
+1. Press **Esc** and go to **Controls** with **Page Down** twice.
+2. In the first row, use **← / →** to choose **First available**. The row shows whether a controller is connected. Numbered slots may be empty.
+3. Press **Enter** on that row to reconnect. If a Bluetooth pad still won’t respond, turn it off and back on with **First available** selected. Press **Esc** to resume.
 
-Closing the launcher while playing leaves the game running. Reopen Caper64 with the same profile to reconnect. While a game is running, make changes in the game window.
+## Saves
 
-## Saves and settings
+Each ROM revision has its own virtual Controller Pak. Close the game normally before backing up the **`saves`** folder in your profile. Keep the **`roms`** folder private.
 
-The game uses a separate Controller Pak for each cartridge revision. Save from the original pause menu and close the game normally before copying your saves. Back up the `saves` folder before changing installations.
-
-| System | Data folder |
-| --- | --- |
-| Windows | `%LOCALAPPDATA%\Caper64` |
-| Linux | `$XDG_DATA_HOME/Caper64` or `~/.local/share/Caper64` |
-| RecompLauncher | The directory it provides through `RECOMPLAUNCHER_DATA` |
-
-ROM import verifies the cartridge locally by SHA-256 and keeps a normalized copy in `roms`. Game data stays on your computer. Keep that folder private. If a cartridge is rejected, check the region, revision and size. Send only the small local support report when reporting a problem.
+- **Windows** uses `%LOCALAPPDATA%\Caper64`.
+- **Linux** uses `$XDG_DATA_HOME/Caper64` or `~/.local/share/Caper64`.
+- **RecompLauncher** supplies a profile through `RECOMPLAUNCHER_DATA`.
 
 ## RecompLauncher
 
-For local integration testing, enable Developer tools in [RecompLauncher](https://recomplauncher.com/) and use **Add a build** on the extracted folder containing `recomplauncher.json`. Choose your cartridge for Easy Setup. The manifest declares the two Pak files, settings and language preference for backup. You can also start Caper64 directly.
+To try a local build in [RecompLauncher](https://recomplauncher.com/), enable **Settings → Developers → Developer tools**, choose **Add a build** and select the extracted folder containing `recomplauncher.json`. Choose your ROM in **Easy Setup**. Caper64’s [manifest](recomplauncher.json) lists both Controller Paks, settings and the text language preference for backup. See the [RecompLauncher guide](https://recomplauncher.com/sdk) for local build checks.
 
-## Build from source
+## Help
 
-See [BUILD.md](BUILD.md) for pinned tools, local generation, packaging and checks. No compiler or Python installation is needed to use a prebuilt package.
+A Windows playthrough reached **100% completion** on USA 1.0 with the C++ build. Intermittent audio pops were most noticeable in the volcano. We’ve updated Windows playback and still need to check that area by ear.
 
-## Credits
+| Question | What to try |
+| --- | --- |
+| Why was my ROM rejected? | Check the region, file size and [supported formats](#1-check-your-setup). A patched dump can have a different checksum. |
+| Where did my save go? | Check the active ROM revision and [profile folder](#saves). Choose **Change ROM** between sessions to switch revisions. |
+| Where’s my controller? | In the launcher, open **Controllers → Controller mapping**. Use **First connected** for one pad or select the device by name. During play, [reconnect from the Controls tab](#reconnect-a-controller). |
+| Can I change the text language? | A standard build uses English. With a compatible `.c64lang` pack in `languages` beside the launcher, use **Game → Text language** before pressing Play. Voices stay in English. |
+| Can I close the launcher? | Yes. The game keeps running. Reopen Caper64 with the same profile to reconnect. |
 
-Caper64 uses [N64Recomp](https://github.com/N64Recomp/N64Recomp), [RT64](https://github.com/rt64/rt64) and [RmlUi](https://github.com/mikke89/RmlUi). The distribution design follows [Jet Force Gemini Recomp](https://github.com/TK22-26/JetForceGemini-Recomp). [FrightWorks](https://github.com/FrightWorks/FrightWorks-no100f) inspired the cross-platform presentation.
+## How it works
 
-Original contributions are available under the [MIT license](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for other components. This project is independent of the original developers, publishers and rights holders. All game content and trademarks belong to their respective owners. No ROM or original game assets are included.
+Caper64 has two CPU builds. The default recompilation uses **N64Recomp**. The decompilation uses **914 recovered C++ routines** across 14 modules. Both share the launcher, 14 hardware services, audio code and **RT64** renderer. See [BUILD.md](BUILD.md) to choose a build.
+
+## Credits and license
+
+| Project | Contribution |
+| --- | --- |
+| [N64Recomp](https://github.com/N64Recomp/N64Recomp) and [ares](https://github.com/ares-emulator/ares) | Recompilation tools and audio vector operations |
+| [RT64](https://github.com/rt64/rt64) | Vulkan rendering |
+| [RmlUi](https://github.com/mikke89/RmlUi) and [Dear ImGui](https://github.com/ocornut/imgui) | Desktop launcher and in-game settings |
+| [Jet Force Gemini Recomp](https://github.com/TK22-26/JetForceGemini-Recomp) | Launcher and distribution design |
+| [FrightWorks](https://github.com/FrightWorks/FrightWorks-no100f) | README inspiration |
+
+Original project contributions use the [MIT license](LICENSE). Dependencies retain their [own licenses and notices](THIRD_PARTY_NOTICES.md).
+
+Caper64 is an independent fan project. It is unaffiliated with the original developers, publishers and rights holders. All game content and trademarks belong to their respective owners.

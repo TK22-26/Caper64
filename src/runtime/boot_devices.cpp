@@ -154,6 +154,11 @@ bool BootDevices::read_word(uint32_t physical, uint32_t& value) {
     return false;
 }
 bool BootDevices::write_word(uint32_t physical, uint32_t value) {
+    // The exception handler acknowledges the display processor through MI.
+    if (physical == 0x04300000 && value == 0x800) {
+        mi_interrupts &= ~32u;
+        return true;
+    }
     if (physical >= 0x04000000 && physical <= 0x04001FFC && !(physical & 3)) {
         for (unsigned i = 0; i < 4; ++i) rsp_memory[physical - 0x04000000 + i] = uint8_t(value >> (24 - 8 * i));
         return true;
@@ -253,7 +258,11 @@ bool BootDevices::write_word(uint32_t physical, uint32_t value) {
             0x1F0FFF,0xFFF0FFF,0x3FF03FF,0x3FF03FF,0x3FF03FF,0xFFF0FFF,0xFFF0FFF};
         vi[index] = value & masks[index]; return true;
     }
-    if (physical == 0x04800018) { si_interrupt_ = false; return true; }
+    if (physical == 0x04800018) {
+        si_interrupt_ = false;
+        mi_interrupts &= ~2u;
+        return true;
+    }
     if (physical >= 0x1FC007C0 && physical <= 0x1FC007FC && !(physical & 3)) {
         if (si_pending_) return true; // SI rejects a new word while I/O is busy.
         const auto offset = physical - 0x1FC007C0;
@@ -287,6 +296,21 @@ bool BootDevices::write_word(uint32_t physical, uint32_t value) {
     if (physical == 0x04500014) { ai_bitrate = value & 0xF; return true; }
     return false;
 }
+bool BootDevices::complete_idle_pak_dma() {
+    // The game's file system waits for two serial interrupts per 32-byte
+    // block. Once all guest threads are waiting, the virtual Pak already
+    // has the data. Service just the single-port block packets here.
+    if (!si_pending_ || !si_direction_ ||
+        si_dram_ > rdram_.size() || rdram_.size() - si_dram_ < 64) return false;
+    const auto byte = [this](unsigned i) {
+        return si_direction_ == 1 ? pif_[i] : rdram_[(si_dram_ + i) ^ 3];
+    };
+    if (byte(0) != 0xff || byte(39) != 0xfe) return false;
+    const bool read = byte(1) == 3 && byte(2) == 33 && byte(3) == 2;
+    const bool write = byte(1) == 35 && byte(2) == 1 && byte(3) == 3;
+    return (read || write) && complete_si_write();
+}
+
 bool BootDevices::complete_si_write() {
     if (!si_pending_) return false;
     if (si_direction_) {

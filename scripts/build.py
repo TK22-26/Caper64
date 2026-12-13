@@ -9,6 +9,13 @@ ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = sys.platform == "win32"
 PLATFORM = "windows" if WINDOWS else "linux"
 VERSION = "0.1.3"
+CPU_MODES = ("recomp", "decomp")
+
+
+def game_build(platform, revision, cpu):
+    suffix = "win" if platform == "windows" else "linux"
+    prefix = "game" if cpu == "recomp" else "game-decomp"
+    return f"{prefix}-{suffix}-{revision}"
 
 
 def run(*args):
@@ -57,13 +64,16 @@ def main():
     parser.add_argument("--rom", type=Path, action="append", default=[],
                         help="Generate a runtime from a local ROM. Repeat for both revisions.")
     parser.add_argument("--ui-only", action="store_true", help="Build the launcher and local service")
+    parser.add_argument("--cpu", choices=CPU_MODES, default="recomp",
+                        help="Select the generated CPU (default) or the handwritten C++ implementation")
     args = parser.parse_args()
     if args.fetch:
         fetch()
     def build(source, name, *options, targets=()):
         output = ROOT / "build" / name
-        generator = ["-G","Visual Studio 17 2022","-A","x64"] if WINDOWS else ["-G","Ninja"]
-        run(args.cmake, "-S", source, "-B", output, *generator, "-DCMAKE_BUILD_TYPE=Release", *options)
+        generator = (["-G", "Visual Studio 17 2022", "-A", "x64"] if WINDOWS
+                     else ["-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release"])
+        run(args.cmake, "-S", source, "-B", output, *generator, *options)
         run(args.cmake, "--build", output, "--parallel", args.jobs, "--config", "Release",
             *(["--target",*targets] if targets else []))
         return output / "Release" if WINDOWS else output
@@ -81,9 +91,11 @@ def main():
         parser.error("Use --rom to generate a private runtime first")
     compiler = [] if WINDOWS else ["-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++"]
     build("src/renderer", "renderer" if WINDOWS else "renderer-linux", f"-DCAPER_VERSION={VERSION}", *compiler, targets=["caper64_renderer"])
+    cpu_options = (["-DCAPER_DECOMP=ON", f"-DPython3_EXECUTABLE={sys.executable}"]
+                   if args.cpu == "decomp" else ["-DCAPER_DECOMP=OFF"])
     for directory in builds:
-        build("src/game", f"game-{'win' if WINDOWS else 'linux'}-{directory.name}",
-              f"-DSCOOBY_PRIVATE_BOOT_DIR={directory.as_posix()}", targets=["caper-game"])
+        build("src/game", game_build(PLATFORM, directory.name, args.cpu),
+              f"-DSCOOBY_PRIVATE_BOOT_DIR={directory.as_posix()}", *cpu_options, targets=["caper-game"])
 
 
 if __name__ == "__main__":

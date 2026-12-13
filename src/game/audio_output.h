@@ -4,21 +4,32 @@
 #ifdef _WIN32
 #include <windows.h>
 #include <mmsystem.h>
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdio>
 #include <chrono>
 
 class AudioOutput {
-    static constexpr unsigned frames_per_buffer = 1024;
+    // At 22,048 Hz each block is about 11.6 ms. Keep the original 3,072-frame
+    // startup lead and 8,192-frame ceiling, but hand audio to Windows sooner.
+    static constexpr unsigned frames_per_buffer = 256;
+    static constexpr unsigned startup_buffers = 12;
+    static constexpr unsigned restart_buffers = 4;
+    static constexpr unsigned recovery_buffers = 14;
+    static constexpr unsigned fade_frames = 64;
     struct Buffer {
         std::array<int16_t, frames_per_buffer * 2> samples{};
         WAVEHDR header{};
         bool prepared = false;
     };
-    std::array<Buffer, 8> buffers_{};
-    std::array<int16_t, frames_per_buffer * 2> pending_{};
-    unsigned pending_frames_ = 0, next_ = 0, queued_since_open_ = 0;
+    std::array<Buffer, 32> buffers_{};
+    std::array<int16_t, (frames_per_buffer + 1) * 2> pending_{};
+    unsigned pending_frames_ = 0, next_ = 0;
+    unsigned input_frames_ = frames_per_buffer, start_at_ = startup_buffers;
+    unsigned low_blocks_ = 0;
+    uint64_t last_underrun_ = 0;
+    bool fade_in_ = false;
     HWAVEOUT device_ = nullptr;
     bool failed_ = false, playing_ = false;
     bool paused_ = false;
@@ -28,7 +39,6 @@ class AudioOutput {
 
     bool check(MMRESULT result, const char* operation) {
         if (result == MMSYSERR_NOERROR) return true;
-        last_error = result;
         ++errors;
         failed_ = true;
         std::fprintf(stderr, "Audio output unavailable: %s returned %u.\n", operation, result);
@@ -43,7 +53,6 @@ class AudioOutput {
         format.nBlockAlign = 4;
         format.nAvgBytesPerSec = sample_rate * 4;
         if (!check(waveOutOpen(&device_, WAVE_MAPPER, &format, 0, 0, CALLBACK_NULL), "open")) return false;
-        ++opens;
         rate = sample_rate;
         set_volume(volume_,muted_);
         if (!check(waveOutPause(device_), "pause")) return false;
@@ -54,55 +63,115 @@ class AudioOutput {
             if (!check(waveOutPrepareHeader(device_, &buffer.header, sizeof(WAVEHDR)), "prepare")) return false;
             buffer.prepared = true;
         }
-        next_ = queued_since_open_ = 0;
-        playing_ = false;
+        next_ = pending_frames_ = low_blocks_ = 0;
+        input_frames_ = frames_per_buffer;
+        start_at_ = startup_buffers;
+        last_underrun_ = 0;
+        playing_ = fade_in_ = false;
+        last_submit_ = {};
         return true;
     }
+    unsigned queued_buffers() const {
+        unsigned count = 0;
+        for (const auto& item : buffers_) count += bool(item.header.dwFlags & WHDR_INQUEUE);
+        return count;
+    }
+
+    // The AI and the playback device have independent clocks. Let brief
+    // scheduling jitter pass untouched. If the lead keeps shrinking or
+    // growing, correct it gently without changing the guest clock or DMA.
+    void track_lead(unsigned queued) {
+        if (queued <= 8) {
+            if (low_blocks_ < 5) ++low_blocks_;
+            if (low_blocks_ >= 5)
+                input_frames_ = frames_per_buffer - (queued == 8 ? 1 : 4);
+            return;
+        }
+        low_blocks_ = 0;
+        if (queued < 10 && input_frames_ < frames_per_buffer)
+            input_frames_ = frames_per_buffer - 1;
+        else if (queued >= 18 || (queued > 14 && input_frames_ > frames_per_buffer))
+            input_frames_ = frames_per_buffer + 1;
+        else
+            input_frames_ = frames_per_buffer;
+    }
+
+    void fill(Buffer& buffer) {
+        auto& out = buffer.samples;
+        if (pending_frames_ == frames_per_buffer) {
+            std::copy_n(pending_.begin(), out.size(), out.begin());
+        } else {
+            // Keep both endpoints and the same fractional position on both
+            // channels. Signed weights keep negative samples in range.
+            constexpr int scale = frames_per_buffer - 1;
+            for (int i = 0; i < scale; ++i) {
+                const int position = i * (int(pending_frames_) - 1);
+                const int source = position / scale;
+                const int fraction = position % scale;
+                for (int ch = 0; ch < 2; ++ch) {
+                    const int a = pending_[2 * source + ch];
+                    const int b = pending_[2 * source + ch + 2];
+                    out[2 * i + ch] = int16_t((a * (scale - fraction) + b * fraction) / scale);
+                }
+            }
+            out[2 * scale] = pending_[2 * pending_frames_ - 2];
+            out[2 * scale + 1] = pending_[2 * pending_frames_ - 1];
+        }
+        // A real outage can leave a nonzero sample on the first frame back.
+        if (fade_in_) {
+            for (unsigned i = 0; i < fade_frames; ++i)
+                for (unsigned ch = 0; ch < 2; ++ch) {
+                    auto& v = out[2 * i + ch];
+                    v = int16_t(int(v) * int(i) / int(fade_frames - 1));
+                }
+            fade_in_ = false;
+        }
+    }
+
     void submit() {
-        const auto now=std::chrono::steady_clock::now();
-        if(last_submit_.time_since_epoch().count()) {
-            const auto gap=uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(now-last_submit_).count());
-            if(gap>max_submit_gap_us) max_submit_gap_us=gap;
-            if(nonzero_frames && gap>max_submit_gap_after_signal_us) max_submit_gap_after_signal_us=gap;
-        }
-        last_submit_=now;
-        unsigned queued=0;
-        for(const auto& item:buffers_) queued+=bool(item.header.dwFlags&WHDR_INQUEUE);
-        if(playing_ && !queued) {
-            if(!underruns) first_underrun_frame=offered_frames;
+        const auto now = std::chrono::steady_clock::now();
+        const auto queued = queued_buffers();
+        if (playing_ && !queued) {
+            const auto gap = last_submit_.time_since_epoch().count() ?
+                std::chrono::duration_cast<std::chrono::microseconds>(now - last_submit_).count() : 0;
             ++underruns;
-            if(nonzero_frames) ++underruns_after_signal;
-            std::fprintf(stderr,"Audio output underrun at frame %llu (signal=%u).\n",offered_frames,nonzero_frames);
-            // Recover the original queue lead after starvation (including
-            // silent startup). Otherwise playback stays only one block ahead.
-            if(check(waveOutPause(device_),"rebuffer")) {playing_=false;queued_since_open_=0;}
+            std::fprintf(stderr, "Audio output underrun at frame %llu (signal=%llu, submit gap=%lld us).\n",
+                         offered_frames, nonzero_frames, static_cast<long long>(gap));
+            if (check(waveOutPause(device_), "rebuffer")) {
+                playing_ = false;
+                // Recover quickly from one interruption. After closely spaced
+                // stalls, build a little more lead than at startup.
+                start_at_ = last_underrun_ && offered_frames - last_underrun_ < 5ull * rate
+                    ? recovery_buffers : restart_buffers;
+                last_underrun_ = offered_frames;
+                fade_in_ = true;
+                low_blocks_ = 0;
+            }
         }
+        last_submit_ = now;
         auto& buffer = buffers_[next_];
         if (buffer.header.dwFlags & WHDR_INQUEUE) {
             dropped_frames += pending_frames_;
             pending_frames_ = 0;
             return;
         }
-        buffer.samples = pending_;
+        fill(buffer);
         if (!check(waveOutWrite(device_, &buffer.header, sizeof(WAVEHDR)), "write")) {
             dropped_frames += pending_frames_;
             pending_frames_ = 0;
             return;
         }
-        submitted_frames += pending_frames_;
         pending_frames_ = 0;
         next_ = (next_ + 1) % buffers_.size();
-        ++queued_since_open_;
-        // Three initial buffers leave room for ordinary host scheduling jitter.
-        if (!paused_ && !playing_ && queued_since_open_ >= 3) playing_ = check(waveOutRestart(device_), "start");
+        if (!paused_ && !playing_ && queued + 1 >= start_at_) {
+            playing_ = check(waveOutRestart(device_), "start");
+            start_at_ = startup_buffers;
+        }
+        if (playing_) track_lead(queued);
     }
 public:
-    uint64_t offered_frames = 0, submitted_frames = 0, dropped_frames = 0, device_frames = 0;
-    uint64_t underruns = 0, max_submit_gap_us = 0;
-    uint64_t underruns_after_signal = 0, max_submit_gap_after_signal_us = 0;
-    uint64_t first_underrun_frame = 0, first_nonzero_frame = 0;
-    unsigned rate = 0, opens = 0, errors = 0, last_error = 0, nonzero_frames = 0;
-    bool clean_shutdown = false;
+    uint64_t offered_frames = 0, nonzero_frames = 0, dropped_frames = 0, underruns = 0;
+    unsigned rate = 0, errors = 0;
 
     void set_volume(unsigned percent,bool muted) {
         volume_=percent>100?100:percent;muted_=muted;
@@ -115,14 +184,13 @@ public:
         if(paused==paused_) return;
         paused_=paused;
         if(device_) {
-            if(paused) check(waveOutPause(device_),"launcher pause");
-            else {
+            if (paused) {
+                check(waveOutPause(device_), "launcher pause");
+                playing_ = false;
+            } else {
                 // Rebuild a small lead before restarting a paused device. A
                 // resolution/window change can make the first GPU frame slow.
-                unsigned queued=0;
-                for(const auto& buffer:buffers_) queued+=bool(buffer.header.dwFlags&WHDR_INQUEUE);
-                queued_since_open_=queued;
-                playing_=queued>=3 && check(waveOutRestart(device_),"launcher resume");
+                playing_ = queued_buffers() >= start_at_ && check(waveOutRestart(device_), "launcher resume");
             }
         }
         // An intentional pause is not an output scheduling gap.
@@ -131,7 +199,6 @@ public:
 
     void push(uint32_t stereo, unsigned dacrate) {
         ++offered_frames;
-        if(stereo && !nonzero_frames) first_nonzero_frame=offered_frames-1;
         nonzero_frames += stereo != 0;
         if (failed_) { ++dropped_frames; return; }
         // These recognized inputs are NTSC. Round only the host device rate;
@@ -148,21 +215,19 @@ public:
         if (!device_ && !open(sample_rate)) { ++dropped_frames; return; }
         pending_[pending_frames_ * 2] = static_cast<int16_t>(stereo >> 16);
         pending_[pending_frames_ * 2 + 1] = static_cast<int16_t>(stereo);
-        if (++pending_frames_ == frames_per_buffer) submit();
+        if (++pending_frames_ == input_frames_) submit();
     }
     void close() {
         if (!device_) return;
-        MMTIME position{};
-        position.wType = TIME_SAMPLES;
-        if (waveOutGetPosition(device_, &position, sizeof(position)) == MMSYSERR_NOERROR && position.wType == TIME_SAMPLES)
-            device_frames += position.u.sample;
+        if (dropped_frames || underruns)
+            std::fprintf(stderr, "Audio output at %u Hz: %llu underruns, %llu dropped frames.\n",
+                         rate, underruns, dropped_frames);
         check(waveOutReset(device_), "reset");
         for (auto& buffer : buffers_) if (buffer.prepared) {
             if (check(waveOutUnprepareHeader(device_, &buffer.header, sizeof(WAVEHDR)), "unprepare")) buffer.prepared = false;
         }
         if (check(waveOutClose(device_), "close")) device_ = nullptr;
         pending_frames_ = 0;
-        clean_shutdown = device_ == nullptr && errors == 0;
     }
     ~AudioOutput() { close(); }
 };

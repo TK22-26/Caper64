@@ -1,0 +1,14 @@
+[
+  {"name":"pak_address_crc","1.0":"8007DA60","1.1":"8007DAC0"},
+  {"name":"pak_page_crc","1.0":"8007DACC","1.1":"8007DB2C"},
+  {"name":"prepare_controller_query","1.0":"8007E69C","1.1":"8007E6FC"},
+  {"name":"parse_controller_reply","1.0":"8007E740","1.1":"8007E7A0"},
+  {"name":"set_pad_count","1.0":"80076130","1.1":"80076180"},
+  {"name":"read_pad_status","1.0":"80075C20","1.1":"80075C70"},
+  {"name":"request_pad_read","1.0":"80075C40","1.1":"80075C90"},
+  {"name":"parse_pad_input","1.0":"80075CC8","1.1":"80075D18"},
+  {"name":"build_pad_read","1.0":"80075D64","1.1":"80075DB4"},
+  {"name":"parse_pad_status","1.0":"80075FBC","1.1":"8007600C"},
+  {"name":"build_pad_query","1.0":"80076070","1.1":"800760C0"},
+  {"name":"request_pad_query","1.0":"80075BA0","1.1":"80075BF0"}
+]

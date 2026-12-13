@@ -1,0 +1,16 @@
+[
+  {"name":"clear_bss_and_enter","1.0":"80038800","1.1":"80038800"},
+  {"name":"divide_with_remainder","1.0":"8007F520","1.1":"8007F580"},
+  {"name":"swap_records","1.0":"8007F6E0","1.1":"8007F740"},
+  {"name":"sort_records","1.0":"8007F710","1.1":"8007F770"},
+  {"name":"append_string","1.0":"8007F870","1.1":"8007F8D0"},
+  {"name":"compare_strings","1.0":"8007F920","1.1":"8007F980"},
+  {"name":"copy_string","1.0":"8007FA30","1.1":"8007FA90"},
+  {"name":"copy_string_limit","1.0":"8007FB00","1.1":"8007FB60"},
+  {"name":"multiply_long","1.0":"8007FC14","1.1":"8007FC74"},
+  {"name":"divide_long_by_word","1.0":"8007FD44","1.1":"8007FDA4"},
+  {"name":"divide_long_by_wide","1.0":"8007FC48","1.1":"8007FCA8"},
+  {"name":"unsigned_long_quotient","1.0":"8007FF80","1.1":"8007FFE0"},
+  {"name":"unsigned_long_remainder","1.0":"8007FFA0","1.1":"80080000"},
+  {"name":"signed_long_quotient","1.0":"8007FE10","1.1":"8007FE70"}
+]

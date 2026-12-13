@@ -456,7 +456,7 @@ struct App final : Rml::EventListener {
         int x,y,w,h;
         const bool down=SDL_GetMouseState(&x,&y)&SDL_BUTTON_LMASK;
         SDL_GetWindowSize(window,&w,&h);
-        pad_menu->input(keys,frontend::poll_pad(pad.get()),x,y,down,menu_wheel);
+        pad_menu->input(keys,frontend::poll_pad(pad.get()),pad && SDL_GameControllerGetAttached(pad.get()),x,y,down,menu_wheel);
         menu_wheel=0;
         auto next=session.prefs;
         switch(pad_menu->render(next,w,h)){
@@ -588,6 +588,7 @@ struct App final : Rml::EventListener {
         }else if(p.name=="controls"){
             next.game.keys=draft.game.keys;
             next.game.pad=draft.game.pad;
+            next.game.reverse_ab=draft.game.reverse_ab;
             next.game.device=draft.game.device;
             next.game.deadzone=draft.game.deadzone;
         }
@@ -630,7 +631,7 @@ struct App final : Rml::EventListener {
         else if(page=="controls"){
             const auto device=p.keyboard_tab?std::string("<strong>Keyboard</strong>"):controller_choices(game.device);
             content=desktop::controllers(game,p.keyboard_tab,p.controller_diagram,p.selected_control,device,key_name);
-            footer=desktop::controller_footer(p.keyboard_tab);
+            footer=desktop::controller_footer(p.keyboard_tab,game);
         }else if(page=="support"){
             content=desktop::support(false);
             note="Nothing is uploaded.";
@@ -747,7 +748,7 @@ struct App final : Rml::EventListener {
     }
     void begin_binding(Panel& p,int index,bool controller){
         const auto& game=p.draft.game;
-        const auto name=controller?pad_name(game.pad.at(index)):key_name(game.keys.at(index));
+        const auto name=controller?pad_name(game.face_button(game.pad.at(index))):key_name(game.keys.at(index));
         p.selected_control=binding=index;
         binding_pad=controller;
         binding_armed=false;
@@ -773,10 +774,12 @@ struct App final : Rml::EventListener {
         if(binding>=0)return;
         if(action=="controls-keyboard" || action=="controls-controller")p.keyboard_tab=action=="controls-keyboard";
         else if(action=="controls-list" || action=="controls-diagram")p.controller_diagram=action=="controls-diagram";
-        else if(action=="reset-controls"){
-            const frontend::Settings defaults;
-            if(p.keyboard_tab)game.keys=defaults.keys;
-            else {game.pad=defaults.pad;game.deadzone=defaults.deadzone;}
+        else if(action=="reverse-ab"){
+            game.reverse_ab=!game.reverse_ab;
+            apply(p);
+        }else if(action=="reset-controls"){
+            if(p.keyboard_tab)game.keys=frontend::Settings{}.keys;
+            else game.reset_pad();
             apply(p);
         }else if(action.starts_with("clear-")){
             const auto i=std::stoul(action.substr(6));
@@ -998,7 +1001,7 @@ struct App final : Rml::EventListener {
             const bool chord=frontend::pad_pressed(state,5) && frontend::pad_pressed(state,6);
             if(!chord)arm_menu=true;
             else if(arm_menu){show_pad();return;}
-            if(!frontend::pad_pressed(state,13))arm_pad=true;
+            if(!frontend::pad_pressed(state,session.prefs.game.face_button(13)))arm_pad=true;
             else if(arm_pad){arm_pad=false;play();}
         }else arm_menu=arm_pad=false;
     }

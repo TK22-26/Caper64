@@ -41,7 +41,7 @@ inline std::string video(const Preferences& preferences) {
     std::string html=R"(<div class="panel"><div class="section-title">DISPLAY <span class="section-hint">Next game launch</span></div>)";
     html+=row("Window mode","<div class=\"segments\">"+button("windowed","Windowed")+button("borderless","Borderless")+"</div>");
     html+=row("Window size",select("window-size",preferences.width,{{1280,"1280 x 720"},{1600,"1600 x 900"},{1920,"1920 x 1080"},{2560,"2560 x 1440"}}));
-    html+=R"(<div class="row toggle-row"><label>Pause when inactive<span class="sub-label">Pause the game when you click away from the window.</span></label><button id="action-pause-inactive" class="switch" data-action="pause-inactive"><span/></button></div><p class="panel-note info-note">Aspect ratio follows the original game setting.</p></div>)";
+    html+=R"(<div class="row toggle-row"><label>Pause when inactive<span class="sub-label">Leave off to use your controller after Alt+Tab.</span></label><button id="action-pause-inactive" class="switch" data-action="pause-inactive"><span/></button></div><p class="panel-note info-note">Aspect ratio follows the original game setting.</p></div>)";
     html+=R"(<div class="panel resolution-panel"><div class="section-title">RENDERING</div>)";
     html+=row("Resolution",select("resolution",s.resolution,{{1,"Window"},{0,"1x"},{2,"2x"},{4,"4x"}}));
     html+=R"(<p class="panel-note info-note">Window follows the game window's resolution.</p>)";
@@ -67,9 +67,10 @@ inline std::string controllers(const frontend::Settings& s,bool keyboard_tab,boo
         const bool diagram=controller_diagram && !keyboard_tab;
         const bool selected=diagram && int(i)==selected_control;
         static const char* directions[]{"up","down","left","right"};
-        const auto name=keyboard_tab?keyboard_label(s.keys[i],key_name):fixed?std::string("Left stick ")+directions[i-14]:pad_name(s.pad[i]);
         const int code=keyboard_tab?s.keys[i]:fixed?23:s.pad[i];
-        const auto key=keyboard_tab?std::string():pad_glyph_key(code,i);
+        const int label_code=s.face_button(code);
+        const auto name=keyboard_tab?keyboard_label(code,key_name):fixed?std::string("Left stick ")+directions[i-14]:pad_name(label_code);
+        const auto key=keyboard_tab?std::string():pad_glyph_key(label_code,i);
         const auto icon=keyboard_tab?keyboard_glyph(code,selected,key_name):glyph(key,key,selected,diagram?22:24);
         std::string duplicate;
         if(code && !fixed)for(unsigned j=0;j<(keyboard_tab?18u:14u);++j)if(j!=i && (keyboard_tab?s.keys[j]:s.pad[j])==code){duplicate="Also "+std::string(frontend::action_names[j]);break;}
@@ -95,7 +96,9 @@ inline std::string controllers(const frontend::Settings& s,bool keyboard_tab,boo
         struct Hit{int code;float x,y,w,h;};
         for(const auto hit:{Hit{17,220,165,130,40},Hit{18,632,165,130,40},Hit{9,190,206,190,55},Hit{10,601,206,190,55},Hit{23,218,299,104,104},Hit{19,553,427,104,104},Hit{5,531,324,46,46},Hit{6,406,324,46,46},Hit{1,353,414,50,46},Hit{2,353,498,50,46},Hit{3,313,454,46,50},Hit{4,397,454,46,50},Hit{13,682,377,62,62},Hit{14,740,320,62,62},Hit{15,625,320,62,62},Hit{16,682,262,62,62}})
             html+="<button id=\"diagram-input-"+std::to_string(hit.code)+"\" data-action=\"diagram-input-"+std::to_string(hit.code)+"\" class=\"diagram-hit\" style=\"left:"+std::to_string((hit.x-40)/904*100)+"%;top:"+std::to_string((hit.y-140)/680*100)+"%;width:"+std::to_string(hit.w/904*100)+"%;height:"+std::to_string(hit.h/680*100)+"%;\"/>";
-        html+="</div><div class=\"diagram-selection\">"+glyph(pad_glyph_key(code,selected_control),pad_glyph_key(code,selected_control),true,36)+"<div><strong>N64 "+std::string(frontend::action_names.at(selected_control))+"</strong><span class=\"sub-label\">"+(selected_control>=14?"Left stick":pad_name(code))+"</span></div>"+button("clear-"+std::to_string(selected_control),"Clear",selected_control>=14)+button("pad-"+std::to_string(selected_control),"Rebind",selected_control>=14)+"</div></div></div>";
+        const int label_code=s.face_button(code);
+        const auto key=pad_glyph_key(label_code,selected_control);
+        html+="</div><div class=\"diagram-selection\">"+glyph(key,key,true,36)+"<div><strong>N64 "+std::string(frontend::action_names.at(selected_control))+"</strong><span class=\"sub-label\">"+(selected_control>=14?"Left stick":pad_name(label_code))+"</span></div>"+button("clear-"+std::to_string(selected_control),"Clear",selected_control>=14)+button("pad-"+std::to_string(selected_control),"Rebind",selected_control>=14)+"</div></div></div>";
     }
     html+="<div id=\"controller-tuning\" class=\"controller-tuning\""+std::string(controller_diagram && !keyboard_tab?" style=\"display:none\"":"")+"><div class=\"section-title\">"+std::string(keyboard_tab?"KEYBOARD STICK":"ANALOG STICK")+"</div>";
     if(keyboard_tab)html+="<p class=\"panel-note\">Keys push the N64 stick all the way in one direction. There is no half-tilt on a keyboard, so walking slowly needs a controller.</p>";
@@ -104,8 +107,10 @@ inline std::string controllers(const frontend::Settings& s,bool keyboard_tab,boo
     return html;
 }
 
-inline std::string controller_footer(bool keyboard_tab) {
-    return icon_button("reset-controls",keyboard_tab?"Restore keyboard defaults":"Restore controller defaults","reset")+button("close","Done");
+inline std::string controller_footer(bool keyboard_tab,const frontend::Settings& s) {
+    auto html=icon_button("reset-controls",keyboard_tab?"Restore keyboard defaults":"Restore controller defaults","reset");
+    if(!keyboard_tab)html+=button("reverse-ab",s.reverse_ab?"A/B labels · Reversed":"A/B labels · Standard");
+    return html+button("close","Done");
 }
 
 inline std::string support(bool busy) {

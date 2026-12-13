@@ -1,6 +1,7 @@
 #pragma once
 #include "preferences.hpp"
 #include <cstdlib>
+#include <memory>
 
 namespace scooby::frontend {
 // The game owns the presentation window, input and settings while it runs.
@@ -18,6 +19,15 @@ struct Shared {
     volatile LONG pak_writes=0, pause_count=0;
 };
 #ifdef _WIN32
+// Own the value across subsequent environment reads, including Unicode paths.
+inline std::wstring environment_value(const wchar_t* key) {
+    wchar_t* raw = nullptr;
+    size_t length = 0;
+    if (_wdupenv_s(&raw, &length, key) != 0)
+        throw std::runtime_error("Could not read the game environment");
+    std::unique_ptr<wchar_t, decltype(&std::free)> value(raw, std::free);
+    return value ? value.get() : L"";
+}
 inline LONG read(volatile LONG& value) { return InterlockedCompareExchange(&value,0,0); }
 inline void write(volatile LONG& value,LONG n) { InterlockedExchange(&value,n); }
 inline LONG increment(volatile LONG& value) { return InterlockedIncrement(&value); }
@@ -94,9 +104,10 @@ public:
     Shared* operator->() const { return shared_; }
     bool open_environment() {
 #ifdef _WIN32
-        if(auto name=_wgetenv(L"CAPER64_LAUNCHER_CHANNEL");name && *name && !open(name))
+        if(auto name=environment_value(L"CAPER64_LAUNCHER_CHANNEL"); !name.empty() && !open(name))
             throw std::runtime_error("Game session unavailable");
-        const auto* data=_wgetenv(L"CAPER64_DATA");
+        const auto directory=environment_value(L"CAPER64_DATA");
+        const auto* data=directory.c_str();
 #else
         const auto* data=std::getenv("CAPER64_DATA");
 #endif

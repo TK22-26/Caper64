@@ -18,7 +18,7 @@ using Clock = std::chrono::steady_clock;
 struct PadMenu::Impl {
     ImGuiContext* context = ImGui::CreateContext();
     Clock::time_point last;
-    bool open = false, first = false;
+    bool open = false, first = false, connected = false;
     bool toggle_held = false, cancel = false;
     std::array<bool,256> keys{};
     uint32_t buttons = 0;
@@ -72,13 +72,14 @@ void PadMenu::show() {
 void PadMenu::hide() { impl->open = false; }
 bool PadMenu::visible() const { return impl->open; }
 
-void PadMenu::input(const std::array<bool,256>& keys, const scooby::frontend::Gamepad& pad,
+void PadMenu::input(const std::array<bool,256>& keys, const scooby::frontend::Gamepad& pad, bool connected,
                     int mouse_x, int mouse_y, bool mouse_down, float wheel) {
     auto& p = *impl;
     if (!p.open) return;
     ImGui::SetCurrentContext(p.context);
     auto& io = ImGui::GetIO();
     p.keys = keys;
+    p.connected = connected;
     p.buttons = 0;
     for (int i=0; i<22; ++i) {
         if (scooby::frontend::pad_pressed(pad,i+1)) p.buttons |= 1u << i;
@@ -129,7 +130,7 @@ PadMenu::Result PadMenu::render(scooby::launcher::Preferences& prefs, int width,
     ImGui_ImplOpenGL3_NewFrame();
 #endif
     ImGui::NewFrame();
-    caper::menu::raw_input(p.keys,p.buttons);
+    caper::menu::raw_input(p.keys,p.buttons,p.connected);
     auto action = caper::menu::draw(prefs,p.first,false);
     p.first = false;
     ImGui::Render();

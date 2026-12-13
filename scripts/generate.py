@@ -35,7 +35,6 @@ def normalize(data: bytes) -> tuple[bytes, str]:
     return bytes(result), order
 
 
-
 def translate_cpu(directory, selected, canonical, rom_path, executable):
     layout = selected['bootstrap']
     entry = int(layout['entry'], 16)
@@ -92,7 +91,7 @@ def translate_cpu(directory, selected, canonical, rom_path, executable):
     # The handwritten exception handler has interior labels following a
     # separate helper return. Automatic function splitting puts those labels
     # in another candidate. Such branches cannot be ordinary native calls.
-    # Retain these fragments as explicit unresolved hardware boundaries too.
+    # Keep these fragments together with the host's exception implementation.
     privileged_names = {b['name'] for b in boundaries
                         if any(op['kind'] == 'unsupported-cop0' for op in b['operations'])}
     privileged_ranges = [(f['vram'], f['vram'] + f['size']) for f in functions
@@ -135,14 +134,14 @@ def translate_cpu(directory, selected, canonical, rom_path, executable):
     generated = directory / 'recompiled'
     generated.mkdir(exist_ok=True)
     header = ['#pragma once', '#include "recomp.h"',
-              '/* Deliberately undefined hardware boundaries. Linking a host must supply real behavior. */']
+              '/* Hardware entry points supplied by the native host. */']
     header.extend(f'void {f["name"]}(uint8_t* rdram, recomp_context* ctx);' for f in boundaries)
     (generated / 'hardware_boundaries.h').write_text('\n'.join(header) + '\n')
     return generated, functions, boundaries
 
 
 def translate_audio(directory, selected, rom, executable):
-    layout = selected['audio_candidate']
+    layout = selected['audio']
     start = int(layout['rom_start'], 16)
     size = layout['text_size_bytes']
     address = int(layout['imem_address'], 16)
@@ -154,20 +153,17 @@ def translate_audio(directory, selected, rom, executable):
                       f'extra_indirect_branch_targets = {json.dumps(list(range(address, address + size, 4)))}\n')
     result = subprocess.run([str(executable), str(config)], capture_output=True, text=True)
     diagnostics = result.stdout + result.stderr
-    (directory / 'translation.log').write_text(diagnostics)
     generated = directory / 'audio.cpp'
     # The pinned tool does not propagate all per-instruction failures to its
-    # exit code. Preserve and reject diagnostic output as well as process errors.
-    success = result.returncode == 0 and not diagnostics.strip() and generated.is_file()
-    missing_labels = []
-    if generated.is_file():
-        source = generated.read_text()
-        branches = set(re.findall(r'\bgoto\s+(L_[0-9A-Fa-f]+)', source))
-        labels = set(re.findall(r'^\s*(L_[0-9A-Fa-f]+):', source, re.M))
-        missing_labels = sorted(branches - labels)
-        success = success and not missing_labels
-    if not success:
+    # exit code. Reject diagnostic output as well as process errors.
+    if result.returncode or diagnostics.strip() or not generated.is_file():
         raise ValueError('RSP translation failed: ' + diagnostics[-1000:])
+    source = generated.read_text()
+    branches = set(re.findall(r'\bgoto\s+(L_[0-9A-Fa-f]+)', source))
+    labels = set(re.findall(r'^\s*(L_[0-9A-Fa-f]+):', source, re.M))
+    if branches - labels:
+        raise ValueError(f'Undefined RSP branch targets: {sorted(branches - labels)}')
+    config.unlink()  # Only the temporary translation job needs the ROM path.
     prepare_audio(root, directory)
 
 
@@ -183,11 +179,24 @@ def bridge(directory, selected, data, generated, candidates, boundaries):
     private_generated.mkdir(parents=True)
     (directory / 'recomp.h').write_text(device_header((root / 'external/N64Recomp/include/recomp.h').read_bytes()))
     hooks = {int(h['address'], 16): h for h in layout['hooks']}
-    pi_start=int(selected['rom_copy_probe']['pi_start_dma'],16)
+    pi_start = int(selected['pi_start_dma'], 16)
     excluded = {int(h['vram'], 16) for h in boundaries}
-    stores = {}
+    if len(hooks) != len(layout['hooks']) or not set(hooks) <= names.keys():
+        raise ValueError('Unknown or duplicate host hook')
+    missing = sorted(excluded - hooks.keys())
+    if missing:
+        raise ValueError('Unreviewed hardware boundaries: ' + ', '.join(f'{pc:08X}' for pc in missing))
+    # These three handlers replace complete privileged regions. Refuse a
+    # changed disassembler split even when the hook's original bytes match.
+    sizes = {f['vram']: f['size'] for f in candidates}
+    services = {}
+    for kind, role in ((10, 'tlb_probe'), (11, 'exception_entry'), (12, 'send_event')):
+        matches = [a for a, h in hooks.items() if h['kind'] == kind and h['role'] == role]
+        if len(matches) != 1 or matches[0] not in excluded or sizes[matches[0]] != hooks[matches[0]]['size']:
+            raise ValueError(f'Unexpected boundary for {role}')
+        services[role] = matches[0]
     renamed = {a: 0 for a in hooks if a not in excluded}
-    renamed[pi_start]=0
+    renamed[pi_start] = 0
     # Normalize the font routines to their USA 1.1 identifiers. The earlier
     # dialogue and inventory routines stayed in place in both revisions.
     text_hooks = {a: a for a in [0x80042608, 0x8003BE30, 0x8003E620, 0x8003E76C, 0x8003EAF8, 0x8003EBBC]}
@@ -198,8 +207,7 @@ def bridge(directory, selected, data, generated, candidates, boundaries):
     for source in sorted(generated.iterdir()):
         target = private_generated / source.name
         if source.suffix == '.c':
-            content, count = adapt_stores(source.read_text())
-            stores[source.name] = count
+            content, _ = adapt_stores(source.read_text())
             for address in renamed:
                 content, count = re.subn(r'(RECOMP_FUNC void )' + names[address] + r'\(',
                                         r'\1original_' + names[address] + '(', content)
@@ -227,11 +235,8 @@ def bridge(directory, selected, data, generated, candidates, boundaries):
         f'    original_{names[pi_start]}(rdram,ctx);',
         '    scooby_pi_submission(descriptor,caller,int32_t(ctx->r2));',
         '}'])
-    for address in sorted(excluded | hooks.keys()):
-        if address in hooks:
-            body = f'scooby_boot_hook(rdram, ctx, {hooks[address]["kind"]}, 0x{address:08X}u);'
-        else:
-            body = f'scooby_stop("unimplemented-hardware", 0x{address:08X}u, __func__);'
+    for address in sorted(hooks):
+        body = f'scooby_boot_hook(rdram, ctx, {hooks[address]["kind"]}, 0x{address:08X}u);'
         registry.append(f'extern "C" void {names[address]}(uint8_t* rdram, recomp_context* ctx) {{ {body} }}')
     registry.append('const ScoobyFunction scooby_functions[] = {')
     registry.extend(f'    {{0x{a:08X}u, {name}}},' for a, name in sorted(names.items()))
@@ -240,13 +245,14 @@ def bridge(directory, selected, data, generated, candidates, boundaries):
     config = ['#pragma once']
     config.extend(f'#define BOOT_{k.upper()} {v}u' for k, v in layout['entries'].items())
     config.extend(f"#define BOOT_{k.upper()} {v}u" for k,v in layout["threads"].items())
+    config.extend(f'#define BOOT_{role.upper()} 0x{pc:08X}u' for role, pc in services.items())
     config.append(f"#define BOOT_ROM_REVISION {selected['header_revision_byte']}")
     config.append(f'#define BOOT_LOADED_END {selected["resident_candidates"]["loaded_rom_end_assumption"]}u')
     config.append('const uint32_t boot_words[][2] = {' + ','.join(f'{{{a}u,{v}u}}' for a, v in layout['boot_words'].items()) + '};')
     config.append('const uint32_t boot_pi_domains[] = {' + ','.join(str(v) for v in layout['pi_domains']) + '};')
     (directory / 'boot_config.h').write_text('\n'.join(config) + '\n')
-    audio_start = int(selected['audio_candidate']['rom_start'], 16)
-    audio_size = selected['audio_candidate']['text_size_bytes']
+    audio_start = int(selected['audio']['rom_start'], 16)
+    audio_size = selected['audio']['text_size_bytes']
     with (directory / 'boot_config.h').open('a') as header:
         header.write(f'#define BOOT_AUDIO_ROM_START {audio_start}u\n#define BOOT_AUDIO_TEXT_SIZE {audio_size}u\n')
 

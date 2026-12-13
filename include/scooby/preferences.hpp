@@ -31,7 +31,7 @@ inline json serialize(const Preferences& p) {
     const auto& s=p.game;
     return {{"schema",1},{"revision",p.revision},{"renderer",p.renderer},{"resolution",s.resolution},{"filtering",s.filtering},
             {"volume",s.volume},{"muted",s.muted},{"device",s.device},{"deadzone",s.deadzone},
-            {"keys",s.keys},{"pad",s.pad},{"fullscreen",p.fullscreen},{"window_width",p.width},
+            {"keys",s.keys},{"pad",s.pad},{"reverse_ab",s.reverse_ab},{"fullscreen",p.fullscreen},{"window_width",p.width},
             {"window_height",p.height},{"pause_inactive",p.pause_inactive}};
 }
 inline Preferences deserialize(const json& j) {
@@ -50,6 +50,9 @@ inline Preferences deserialize(const json& j) {
         if(j.at("pad").size()!=s.pad.size()) throw std::runtime_error("Gamepad mapping length differs");
         s.pad=j.at("pad").get<decltype(s.pad)>();
     }
+    // A complete A/B swap was the workaround in older profiles. Infer it
+    // only on migration. Subsequent remaps never change the label setting.
+    s.reverse_ab=j.value("reverse_ab",s.pad[0]==14 && s.pad[1]==13);
     p.fullscreen=j.value("fullscreen",false);p.pause_inactive=j.value("pause_inactive",false);
     p.width=j.value("window_width",p.width);p.height=j.value("window_height",p.height);
     if(!frontend::valid(s) || (p.revision!="1.0" && p.revision!="1.1") || p.width<640 || p.width>7680 ||

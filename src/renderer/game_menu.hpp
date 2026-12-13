@@ -11,7 +11,7 @@
 #include <vector>
 
 namespace caper::menu {
-enum class Action { none, apply, resume, quit };
+enum class Action { none, apply, reconnect, resume, quit };
 
 namespace detail {
 using scooby::frontend::action_names;
@@ -22,6 +22,7 @@ enum class Dialog { closed, leave, binding, listen, conflict };
 struct Input {
     std::array<bool, 256> keys{};
     uint32_t buttons = 0;
+    bool connected = false;
 };
 struct Selection {
     int tab = 0, row = 0, first = 0, column = 0;
@@ -129,11 +130,11 @@ struct Canvas {
     void fill(Rect r, ImU32 color, float radius = 10) const {
         list->AddRectFilled(pt(r.x, r.y), pt(r.x+r.w, r.y+r.h), color, radius*scale);
     }
-    void ring(Rect r, ImU32 color, float radius = 10, float width = 2) const {
-        list->AddRect(pt(r.x, r.y), pt(r.x+r.w, r.y+r.h), color, radius*scale, 0, width*scale);
+    void ring(Rect r, ImU32 color, float radius = 10, float stroke = 2) const {
+        list->AddRect(pt(r.x, r.y), pt(r.x+r.w, r.y+r.h), color, radius*scale, 0, stroke*scale);
     }
-    void line(float x, float y, float x2, float y2, ImU32 color, float width = 2) const {
-        list->AddLine(pt(x, y), pt(x2, y2), color, width*scale);
+    void line(float x, float y, float x2, float y2, ImU32 color, float stroke = 2) const {
+        list->AddLine(pt(x, y), pt(x2, y2), color, stroke*scale);
     }
     void dot(float x, float y, float radius, ImU32 color) const {
         list->AddCircleFilled(pt(x, y), radius*scale, color);
@@ -141,12 +142,12 @@ struct Canvas {
     void text(float x, float y, float size, ImU32 color, const std::string& s,
               float limit = 680, float align = 0) const {
         auto* font = ImGui::GetFont();
-        auto span = font->CalcTextSizeA(size, 1e5f, 0, s.c_str());
-        if (span.x > limit) {
-            size *= limit / span.x;
-            span.x = limit;
+        auto text_width = font->CalcTextSizeA(size, 1e5f, 0, s.c_str()).x;
+        if (text_width > limit) {
+            size *= limit / text_width;
+            text_width = limit;
         }
-        const ImVec2 at = pt(x - span.x*align, y - size*.5f);
+        const ImVec2 at = pt(x - text_width*align, y - size*.5f);
         list->AddText(font, size*scale, at, color, s.c_str());
         // ImGui uses the variable font's lightest master. Composite an offset
         // second strike for readable strokes even at the smallest window size.
@@ -216,8 +217,10 @@ struct Panel : Canvas {
         moved = !first && (click || io.MouseDelta.x != 0 || io.MouseDelta.y != 0);
     }
 
+    static constexpr int binding_start = 3;
+    int binding_index() const { return s.row-binding_start; }
     int count() const {
-        constexpr int counts[] = {4, 2, 2 + int(scooby::frontend::action_count), 0};
+        constexpr int counts[] = {4, 2, binding_start + int(scooby::frontend::action_count), 0};
         return counts[s.tab];
     }
     bool pressed(ImGuiKey key, bool repeat = false) {
@@ -227,8 +230,10 @@ struct Panel : Canvas {
     }
     void controls() {
         if (moved) s.using_pad = false;
-        select = pressed(ImGuiKey_Enter) || pressed(ImGuiKey_Space) || pressed(ImGuiKey_GamepadFaceDown);
-        back = pressed(ImGuiKey_Escape) || pressed(ImGuiKey_GamepadFaceRight);
+        const auto confirm = prefs.game.reverse_ab ? ImGuiKey_GamepadFaceRight : ImGuiKey_GamepadFaceDown;
+        const auto cancel = prefs.game.reverse_ab ? ImGuiKey_GamepadFaceDown : ImGuiKey_GamepadFaceRight;
+        select = pressed(ImGuiKey_Enter) || pressed(ImGuiKey_Space) || pressed(confirm);
+        back = pressed(ImGuiKey_Escape) || pressed(cancel);
         horizontal = int(pressed(ImGuiKey_RightArrow,true) || pressed(ImGuiKey_GamepadDpadRight,true) ||
                          pressed(ImGuiKey_GamepadLStickRight,true)) -
                      int(pressed(ImGuiKey_LeftArrow,true) || pressed(ImGuiKey_GamepadDpadLeft,true) ||
@@ -265,7 +270,7 @@ struct Panel : Canvas {
             text(r.cx(),35,25,on || hover ? paper : lilac,names[i],r.w-10,.5f);
         }
     }
-    static constexpr int visible_bindings = 5;
+    static constexpr int visible_bindings = 4;
     void navigate() {
         if (back) { action = Action::resume; return; }
         if (pressed(ImGuiKey_PageDown) || pressed(ImGuiKey_GamepadR1)) switch_tab(s.tab + 1);
@@ -275,13 +280,13 @@ struct Panel : Canvas {
         if (in_game && s.row >= count() && horizontal) s.row = count() + (horizontal > 0);
         if (s.tab != 2) return;
         if (io.MouseWheel != 0 && !first) {
-            s.first = std::clamp(s.first + (io.MouseWheel < 0 ? 1 : -1),0,count()-2-visible_bindings);
-            s.row = std::clamp(s.row,s.first+2,s.first+1+visible_bindings);
+            s.first = std::clamp(s.first + (io.MouseWheel < 0 ? 1 : -1),0,count()-binding_start-visible_bindings);
+            s.row = std::clamp(s.row,s.first+binding_start,s.first+binding_start+visible_bindings-1);
         }
-        if (s.row >= 2 && s.row < count()) {
-            s.first = std::clamp(s.first,s.row-1-visible_bindings,s.row-2);
+        if (s.row >= binding_start && s.row < count()) {
+            s.first = std::clamp(s.first,binding_index()+1-visible_bindings,binding_index());
             if (horizontal) s.column = horizontal > 0;
-            if (s.row-2 >= int(prefs.game.pad.size())) s.column = 0;
+            if (binding_index() >= int(prefs.game.pad.size())) s.column = 0;
         }
     }
     bool focus(int i, Rect r) {
@@ -398,7 +403,7 @@ struct Panel : Canvas {
         } else if (s.row == 3) {
             help = {"Pause when inactive","Automatically pause when you switch to another window.",
                     prefs.pause_inactive ? "The game will wait while you use other apps." :
-                                           "The game keeps running in the background."};
+                                           "You can keep playing with your controller after switching apps."};
         }
     }
     void audio() {
@@ -434,39 +439,52 @@ struct Panel : Canvas {
         constexpr const char* devices[] = {"First available", "Keyboard only", "Controller 1",
                                            "Controller 2", "Controller 3", "Controller 4"};
         group(100,"Input");
-        option(0,entry(125,50),"Controller",prefs.game.device,6,devices,-1);
+        const bool can_reconnect = in_game && prefs.game.device != 0;
+        if (can_reconnect && s.dialog == Dialog::closed && s.row == 0 && select) {
+            select = false;
+            horizontal = 0;
+            action = Action::reconnect;
+        }
+        const auto title = !can_reconnect ? "Controller" :
+            input.connected ? "Controller connected" : "Controller disconnected";
+        option(0,entry(125,50),title,prefs.game.device,6,devices,-1);
         slider(1,entry(183,50),"Stick dead zone",prefs.game.deadzone,5,40);
+        toggle(2,entry(241,50),"Reverse A/B labels",prefs.game.reverse_ab);
         if (s.row == 0) {
-            help = {"Controller","Choose which controller sends input to the game. You can always use the keyboard.",
+            help = {"Controller","Use left or right to choose a controller. The keyboard stays active.",
+                    can_reconnect ? "Press Enter or A to reconnect the controller without leaving the game." :
                     prefs.game.device == -1 ? "Use the first connected controller." :
                     prefs.game.device == 0 ? "Only keyboard input reaches the game." :
                     std::string(devices[prefs.game.device+1])+" is selected for play."};
         } else if (s.row == 1) {
             help = {"Stick dead zone","Ignore small movements near the center of the stick. Increase this if you move without touching the stick.",
                     "A smaller dead zone picks up lighter movements."};
+        } else if (s.row == 2) {
+            help = {"Reverse A/B labels","Turn this on if your controller reports the button marked A as B. It swaps the labels and the confirm and back buttons in Caper64.",
+                    "Your gameplay bindings stay the same. Use left or right to change this setting."};
         }
         constexpr int last = int(scooby::frontend::action_count)-visible_bindings;
         const float area = span-38, cell = area*.31f;
-        text(left+14,268,21,lime,"N64 action",area-2*cell-20);
-        text(left+area-1.5f*cell,268,20,lilac,"Keyboard",cell-6,.5f);
-        text(left+area-.5f*cell,268,20,lilac,"Gamepad",cell-6,.5f);
+        text(left+14,322,21,lime,"N64 action",area-2*cell-20);
+        text(left+area-1.5f*cell,322,20,lilac,"Keyboard",cell-6,.5f);
+        text(left+area-.5f*cell,322,20,lilac,"Gamepad",cell-6,.5f);
         for (int dir : {-1,1}) {
-            Rect r{left+area+6,dir < 0 ? 292.f : 525.f,32,34};
+            Rect r{left+area+6,dir < 0 ? 347.f : 525.f,32,34};
             bool enabled = dir<0 ? s.first>0 : s.first<last;
             if (enabled && s.dialog==Dialog::closed && click && over(r)) {
                 s.first += dir;
-                s.row = dir<0 ? s.first+2 : s.first+1+visible_bindings;
+                s.row = s.first+binding_start+(dir<0 ? 0 : visible_bindings-1);
             }
             fill(r,enabled && over(r) ? active : plum,6);
             arrow(r.cx(),r.cy(),dir,enabled ? paper : edge,true);
         }
-        fill({left+area+20,334,4,183},edge,2);
-        fill({left+area+20,334.f+135*s.first/last,4,48},lime,2);
+        fill({left+area+20,389,4,128},edge,2);
+        fill({left+area+20,389.f+80*s.first/last,4,48},lime,2);
         for (int j=0; j<visible_bindings; ++j) {
             int i = s.first+j;
-            Rect line_rect{left,292.f+55*j,area,47};
+            Rect line_rect{left,347.f+55*j,area,47};
             bool fixed = i >= int(prefs.game.pad.size());
-            bool selected = focus(i+2,line_rect);
+            bool selected = focus(i+binding_start,line_rect);
             if (selected && fixed) s.column = 0;
             highlight(line_rect,selected);
             text(left+14,line_rect.cy(),21,selected ? paper : lilac,action_names[i],area-2*cell-20);
@@ -479,7 +497,7 @@ struct Panel : Canvas {
                 if (s.dialog==Dialog::closed && moved && over(r)) s.column = col;
                 bool on = selected && s.column==col;
                 fill(r,on ? lime : ink,6);
-                auto name = col ? pad_name(prefs.game.pad[i]) : key_name(prefs.game.keys[i]);
+                auto name = col ? pad_label(prefs.game.pad[i]) : key_name(prefs.game.keys[i]);
                 center(r,20,on ? ink : paper,name);
                 if (!on) continue;
                 std::string action_name = action_names[i];
@@ -489,7 +507,7 @@ struct Panel : Canvas {
                 help = {device+"  /  "+action_name,body+" Select to change, reset or clear this binding.",
                         fixed ? "The gamepad always uses the left stick for movement." :
                                 "Move left or right to switch between keyboard and gamepad."};
-                if (activate(i+2,r)) s.show(Dialog::binding);
+                if (activate(i+binding_start,r)) s.show(Dialog::binding);
             }
         }
     }
@@ -555,7 +573,7 @@ struct Panel : Canvas {
 
         // Keep the button map in fixed positions while moving between rows.
         const bool pad = s.using_pad;
-        const bool mapping = s.tab==2 && s.row>=2 && s.row<count();
+        const bool mapping = s.tab==2 && s.row>=binding_start && s.row<count();
         const bool slider_row = (s.tab==2 && s.row==1) || (s.tab==1 && !s.row);
         const float step = (width-2*margin)*.2f;
         auto hint = [&](int i, const char* label, const char* key, float key_width) {
@@ -576,22 +594,24 @@ struct Panel : Canvas {
         };
         hint(0,"Move","",68);
         if (s.row<count() || in_game) hint(1,mapping ? "Column" : s.row>=count() ? "Choose" : "Adjust","",68);
-        if (!slider_row) hint(2,"Select",pad ? "A" : "Enter",pad ? 36.f : 68.f);
+        const bool reconnect = in_game && s.tab==2 && s.row==0 && prefs.game.device!=0;
+        if (!slider_row) hint(2,reconnect ? "Reconnect" : "Select",pad ? "A" : "Enter",pad ? 36.f : 68.f);
         else hint(2,"Hold",pad ? "D-pad" : "Arrows",80);
         hint(3,"Tabs",pad ? "LB / RB" : "PgUp / PgDn",pad ? 95.f : 115.f);
         hint(4,in_game ? "Resume" : "Close",pad ? "B" : "Esc",pad ? 36.f : 54.f);
     }
 
+    std::string pad_label(int code) const { return pad_name(prefs.game.face_button(code)); }
     int& binding(int i) { return s.column ? prefs.game.pad[i] : prefs.game.keys[i]; }
     int conflicts(int value) {
         if (!value) return -1;
         int length = s.column ? int(prefs.game.pad.size()) : int(prefs.game.keys.size());
         for (int i=0; i<length; ++i)
-            if (i != s.row-2 && binding(i)==value) return i;
+            if (i != binding_index() && binding(i)==value) return i;
         return -1;
     }
     void assign(int value) {
-        int& current = binding(s.row-2);
+        int& current = binding(binding_index());
         if (current == value) { s.show(Dialog::closed); return; }
         if (conflicts(value) >= 0 && s.dialog != Dialog::conflict) {
             s.candidate = value;
@@ -607,19 +627,21 @@ struct Panel : Canvas {
         const double now = ImGui::GetTime();
         bool neutral = input.buttons == 0 && std::none_of(input.keys.begin(),input.keys.end(),
                                                         [](bool down) { return down; });
-        if (now >= s.deadline || input.keys[27] || pressed(ImGuiKey_Escape)) {
+        if (now >= s.deadline || input.keys[27] || pressed(ImGuiKey_Escape) ||
+            (s.column && !input.connected)) {
             s.show(Dialog::closed);
             return;
         }
         // Wait for the Enter/A press that opened the prompt to be released.
         // A short B press can itself be assigned, while holding B cancels.
-        constexpr uint32_t b_mask = 1u << 13;
+        const int cancel_button = prefs.game.face_button(14);
+        const uint32_t b_mask = 1u << (cancel_button-1);
         if (!s.ready) s.ready = neutral;
         else if (input.buttons & b_mask) {
             if (!s.held_b) s.held_b = now;
             if (now - s.held_b >= .65) s.show(Dialog::closed);
         } else if (s.held_b) {
-            if (s.column) assign(14);
+            if (s.column) assign(cancel_button);
             else s.show(Dialog::closed);
         } else if (s.column) {
             for (int i=0; i<22; ++i) {
@@ -633,7 +655,7 @@ struct Panel : Canvas {
         if (s.dialog != Dialog::listen) return;
         text(372,222,27,paper,s.ready ? (s.column ? "Press a controller button" : "Press a key")
                                     : "Release all buttons and keys",478,.5f);
-        text(372,266,19,lilac,std::string("Binding for ")+action_names[s.row-2],480,.5f);
+        text(372,266,19,lilac,std::string("Binding for ")+action_names[binding_index()],480,.5f);
         float progress = float((s.deadline-now)/12);
         fill({162,301,420,5},edge,3);
         fill({162,301,420*progress,5},lime,3);
@@ -667,16 +689,16 @@ struct Panel : Canvas {
             title = "Already in use";
             int other = conflicts(s.candidate);
             if (other < 0) { assign(s.candidate); return; }
-            body = (s.column ? pad_name(s.candidate) : key_name(s.candidate)) +
+            body = (s.column ? pad_label(s.candidate) : key_name(s.candidate)) +
                    " is assigned to " + action_names[other] + ".";
             options[0] = "Cancel";
             options[1] = "Swap";
             options[2] = "Use both";
             options[3] = "Replace";
         } else {
-            title = std::string(s.column ? "Gamepad" : "Keyboard")+"  /  "+action_names[s.row-2];
-            int value = binding(s.row-2);
-            body = "Current binding   "+(s.column ? pad_name(value) : key_name(value));
+            title = std::string(s.column ? "Gamepad" : "Keyboard")+"  /  "+action_names[binding_index()];
+            int value = binding(binding_index());
+            body = "Current binding   "+(s.column ? pad_label(value) : key_name(value));
         }
         text(372,196,28,paper,title,492,.5f);
         text(372,237,19,lilac,body,492,.5f);
@@ -701,7 +723,7 @@ struct Panel : Canvas {
             s.show(Dialog::closed);
         } else if (conflict) {
             if (!picked) { s.show(Dialog::closed); return; }
-            if (picked == 1) binding(conflicts(s.candidate)) = binding(s.row-2);
+            if (picked == 1) binding(conflicts(s.candidate)) = binding(binding_index());
             if (picked == 3) {
                 for (int i=conflicts(s.candidate); i>=0; i=conflicts(s.candidate)) binding(i) = 0;
             }
@@ -711,7 +733,7 @@ struct Panel : Canvas {
             s.deadline = ImGui::GetTime()+12;
         } else if (picked == 1) {
             const Settings defaults;
-            assign(s.column ? defaults.pad[s.row-2] : defaults.keys[s.row-2]);
+            assign(s.column ? prefs.game.face_button(defaults.pad[binding_index()]) : defaults.keys[binding_index()]);
         } else if (picked == 2) assign(0);
         else s.show(Dialog::closed);
     }
@@ -737,8 +759,8 @@ struct Panel : Canvas {
 };
 } // namespace detail
 
-inline void raw_input(const std::array<bool,256>& keys, uint32_t buttons) {
-    detail::input = {keys,buttons};
+inline void raw_input(const std::array<bool,256>& keys, uint32_t buttons, bool connected = false) {
+    detail::input = {keys,buttons,connected};
 }
 inline bool capturing() { return detail::selection.dialog != detail::Dialog::closed; }
 inline Action draw(scooby::launcher::Preferences& editing, bool first_frame, bool in_game = true,

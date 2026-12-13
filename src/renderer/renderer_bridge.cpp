@@ -152,7 +152,15 @@ struct Context {
         Controls input=window.poll(menu && !prefs.game.device ? -1 : prefs.game.device);
         const bool focus=window.focused();
         scooby::frontend::write(launcher->gamepad_connected,input.connected);
-        if(!focus) input={};
+        if(!focus) {
+            // Keyboard and pointer input belong to the foreground app. The
+            // selected pad can still drive the game and its controller menu.
+            Controls background;
+            background.connected=input.connected;
+            if(input.connected && !prefs.pause_inactive) background.pad=input.pad;
+            input=background;
+        }
+        const bool can_control=focus || (input.connected && !prefs.pause_inactive);
         const auto& keys=input.keys;
         const bool chord=(input.pad.wButtons&0x30)==0x30;
         const bool toggle=keys[27] || keys[121] || chord;
@@ -172,6 +180,10 @@ struct Context {
             bool modal=false;
             const auto action=overlay.consume(next,change_menu,changed,modal);
             if(modal) change_mode=change_mute=false;
+            if(action==Action::reconnect) {
+                gate.hold(input);
+                window.reconnect_controller();
+            }
             closing=action==Action::resume || action==Action::quit;
             if(action==Action::quit) window.close_requested=true;
         } else if(change_menu) {
@@ -195,7 +207,7 @@ struct Context {
             gate.hold(input);
             menu=false;
             save();
-        } else if(open_pending && ready && focus) {
+        } else if(open_pending && ready && can_control) {
             gate.hold(input);
             open_pending=false;
             menu=true;
@@ -209,7 +221,7 @@ struct Context {
         cached_input={};
         if(menu) {
             overlay.input(filtered);
-        } else if(focus && !open_pending) {
+        } else if(can_control && !open_pending) {
             const auto mapped=scooby::frontend::map_input(prefs.game,filtered.keys,
                 filtered.connected ? &filtered.pad : nullptr);
             cached_input.buttons=mapped.buttons;

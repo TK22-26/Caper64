@@ -1,6 +1,5 @@
 {
   "schema": 1,
-  "purpose": "Local CPU recompiler build; no runtime dependency selection implied",
   "n64recomp": {
     "url": "https://github.com/N64Recomp/N64Recomp",
     "revision": "ffb39cdad1da5de07eaaa48bd1db4a89a7986771",

@@ -20,6 +20,18 @@ struct Settings {
     std::array<int, action_count> keys{'J','K',32,13,'Q','E',38,40,37,39,'I','M','U','O','W','S','A','D'};
     // 1..16 button bits, 17/18 triggers, 19..22 right-stick directions.
     std::array<int, 14> pad{13,14,18,5,9,10,19,20,21,22,1,2,3,4};
+    // Some drivers expose the bottom button as A even when it is marked B.
+    // Keep raw bindings stable. This conversion works in both directions.
+    bool reverse_ab = false;
+    int face_button(int code) const {
+        return reverse_ab && (code==13 || code==14) ? 27-code : code;
+    }
+    void reset_pad() {
+        const Settings defaults;
+        pad=defaults.pad;
+        for(auto& code:pad)code=face_button(code);
+        deadzone=defaults.deadzone;
+    }
 };
 inline bool valid(const Settings& s) {
     if(s.resolution<0 || s.resolution>6 || s.filtering<0 || s.filtering>2 || s.volume<0 || s.volume>100 ||

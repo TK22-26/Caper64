@@ -12,7 +12,12 @@
       "global_mask": "0x80091BD0",
       "event_table": "0x800C08C8",
       "address_crc": "0x8007DAC0",
-      "data_crc": "0x8007DB2C"
+      "data_crc": "0x8007DB2C",
+      "exception_scratch": "0x800B3000",
+      "faulted_thread": "0x800909E4",
+      "pre_nmi": "0x80091BCC",
+      "cart_callback": "0x80091BE8",
+      "pi_callback": "0x80091C08"
     },
     "hooks": [
       {
@@ -98,6 +103,27 @@
         "address": "0x8007D8E0",
         "size": 16,
         "sha256": "424b05c5a5a48f29b4669731a97ea63a5ee362e2b47fa58afc9317487695229c"
+      },
+      {
+        "role": "tlb_probe",
+        "kind": 10,
+        "address": "0x800780E0",
+        "size": 192,
+        "sha256": "349227b84b51cb246abaf9de4bf56eba78054d85575e1bfb09acfdb8d1bc0c28"
+      },
+      {
+        "role": "exception_entry",
+        "kind": 11,
+        "address": "0x8007BA10",
+        "size": 1420,
+        "sha256": "c18676e9bfa559cfff8c43e0d5e23a742271e95e9bf8815edd0d136f0bb7649b"
+      },
+      {
+        "role": "send_event",
+        "kind": 12,
+        "address": "0x8007BF9C",
+        "size": 240,
+        "sha256": "fea8c35445820b27e2cb95446108eb921f657ca2b1d6722526c65ffa58ce600b"
       }
     ],
     "boot_words": {
@@ -140,7 +166,12 @@
       "global_mask": "0x80091B70",
       "event_table": "0x800C0868",
       "address_crc": "0x8007DA60",
-      "data_crc": "0x8007DACC"
+      "data_crc": "0x8007DACC",
+      "exception_scratch": "0x800B2FA0",
+      "faulted_thread": "0x80090984",
+      "pre_nmi": "0x80091B6C",
+      "cart_callback": "0x80091B88",
+      "pi_callback": "0x80091BA8"
     },
     "hooks": [
       {
@@ -226,6 +257,27 @@
         "address": "0x8007D880",
         "size": 16,
         "sha256": "424b05c5a5a48f29b4669731a97ea63a5ee362e2b47fa58afc9317487695229c"
+      },
+      {
+        "role": "tlb_probe",
+        "kind": 10,
+        "address": "0x80078090",
+        "size": 192,
+        "sha256": "349227b84b51cb246abaf9de4bf56eba78054d85575e1bfb09acfdb8d1bc0c28"
+      },
+      {
+        "role": "exception_entry",
+        "kind": 11,
+        "address": "0x8007B9B0",
+        "size": 1420,
+        "sha256": "952dd3c789554e0c494f859cf2474108980a14c3ec6c024d73003dabf6159a27"
+      },
+      {
+        "role": "send_event",
+        "kind": 12,
+        "address": "0x8007BF3C",
+        "size": 240,
+        "sha256": "a598462c4992239f51fd3d4196141f9255c0595127eabababe6d29d88dcfe0b5"
       }
     ],
     "boot_words": {
