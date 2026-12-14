@@ -11,7 +11,7 @@ constexpr auto first=globals+0x40, tail=globals+0x44, capacity=globals+0x48, com
 constexpr auto enqueue=revision(0x8006a8b4,0x8006a904);
 constexpr uint32_t voiceSize=0x13c;
 
-void send_command(uint8_t* ram,recomp_context* c,unsigned opcode) {
+void send_command(uint8_t* ram,CpuContext* c,unsigned opcode) {
     Memory m{ram,__func__};
     const auto frame=uint32_t(c->r29)-32;
     c->r29=extend(frame);
@@ -23,7 +23,7 @@ void send_command(uint8_t* ram,recomp_context* c,unsigned opcode) {
     invoke(enqueue,ram,c);
     c->r31=extend(m.u32(frame+24)); c->r29=extend(frame+32);
 }
-void query_source(uint8_t* ram,recomp_context* c,bool detail) {
+void query_source(uint8_t* ram,CpuContext* c,bool detail) {
     Memory m{ram,__func__};
     const uint32_t id=c->r4;
     c->r2=0;
@@ -47,7 +47,7 @@ void query_source(uint8_t* ram,recomp_context* c,bool detail) {
 }
 } // namespace
 
-void adjust_voice_parameter(uint8_t* ram,recomp_context* c) {
+void adjust_voice_parameter(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const uint32_t id=c->r4;
     c->r2=0;
@@ -70,7 +70,7 @@ void adjust_voice_parameter(uint8_t* ram,recomp_context* c) {
     c->r3=extend(cursor);
     c->r2=matches;
 }
-void voice_source(uint8_t* ram,recomp_context* c) {
+void voice_source(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const uint32_t id=c->r4;
     c->r2=0;
@@ -86,10 +86,10 @@ void voice_source(uint8_t* ram,recomp_context* c) {
         }
     }
 }
-void voice_source_field(uint8_t* ram,recomp_context* c) { query_source(ram,c,false); }
-void voice_source_detail(uint8_t* ram,recomp_context* c) { query_source(ram,c,true); }
+void voice_source_field(uint8_t* ram,CpuContext* c) { query_source(ram,c,false); }
+void voice_source_detail(uint8_t* ram,CpuContext* c) { query_source(ram,c,true); }
 
-void init_sound_bank(uint8_t* ram,recomp_context* c) {
+void init_sound_bank(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const auto frame=uint32_t(c->r29)-24;
     c->r29=extend(frame); m.put32(frame+16,c->r16); m.put32(frame+20,c->r31);
@@ -99,28 +99,28 @@ void init_sound_bank(uint8_t* ram,recomp_context* c) {
     if (!c->r2) m.put32(secondary,c->r16);
     c->r31=extend(m.u32(frame+20)); c->r16=extend(m.u32(frame+16)); c->r29=extend(frame+24);
 }
-void select_primary_bank(uint8_t* ram,recomp_context* c) {
+void select_primary_bank(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     if (c->r4 && m.s32(uint32_t(c->r4)+16)<0) m.put32(primary,c->r4);
     c->r2=extend(m.u32(primary));
 }
-void select_secondary_bank(uint8_t* ram,recomp_context* c) {
+void select_secondary_bank(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     if (!c->r4) return;
     c->r2=extend(m.u32(uint32_t(c->r4)+16));
     if (int32_t(c->r2)<0) m.put32(secondary,c->r4);
 }
-void secondary_bank(uint8_t* ram,recomp_context* c) { c->r2=extend(Memory{ram,__func__}.u32(secondary)); }
-void set_sequence_table(uint8_t* ram,recomp_context* c) { Memory{ram,__func__}.put32(activeTable,c->r4); }
-void set_alternate_table(uint8_t* ram,recomp_context* c) { Memory{ram,__func__}.put32(activeTable+4,c->r4); }
-void get_sequence_table(uint8_t* ram,recomp_context* c) { c->r2=extend(Memory{ram,__func__}.u32(activeTable)); }
-void set_table_data(uint8_t* ram,recomp_context* c) { Memory{ram,__func__}.put32(uint32_t(c->r4)+16,c->r5); }
-void get_table_data(uint8_t* ram,recomp_context* c) { c->r2=extend(Memory{ram,__func__}.u32(uint32_t(c->r4)+16)); }
-void set_audio_config(uint8_t* ram,recomp_context* c) { Memory{ram,__func__}.put32(revision(0x8009033c,0x8009039c),c->r4); }
-void set_sequence_callback(uint8_t* ram,recomp_context* c) { Memory{ram,__func__}.put32(globals+0x3c,c->r4); }
-void sequence_table_header(uint8_t* ram,recomp_context* c) { c->r2=extend(Memory{ram,__func__}.u32(uint32_t(c->r4)+4)); }
+void secondary_bank(uint8_t* ram,CpuContext* c) { c->r2=extend(Memory{ram,__func__}.u32(secondary)); }
+void set_sequence_table(uint8_t* ram,CpuContext* c) { Memory{ram,__func__}.put32(activeTable,c->r4); }
+void set_alternate_table(uint8_t* ram,CpuContext* c) { Memory{ram,__func__}.put32(activeTable+4,c->r4); }
+void get_sequence_table(uint8_t* ram,CpuContext* c) { c->r2=extend(Memory{ram,__func__}.u32(activeTable)); }
+void set_table_data(uint8_t* ram,CpuContext* c) { Memory{ram,__func__}.put32(uint32_t(c->r4)+16,c->r5); }
+void get_table_data(uint8_t* ram,CpuContext* c) { c->r2=extend(Memory{ram,__func__}.u32(uint32_t(c->r4)+16)); }
+void set_audio_config(uint8_t* ram,CpuContext* c) { Memory{ram,__func__}.put32(revision(0x8009033c,0x8009039c),c->r4); }
+void set_sequence_callback(uint8_t* ram,CpuContext* c) { Memory{ram,__func__}.put32(globals+0x3c,c->r4); }
+void sequence_table_header(uint8_t* ram,CpuContext* c) { c->r2=extend(Memory{ram,__func__}.u32(uint32_t(c->r4)+4)); }
 
-void relocate_sequence_table(uint8_t* ram,recomp_context* c) {
+void relocate_sequence_table(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const uint32_t base=c->r4;
     c->r2=m.u32(base+12)&1;
@@ -140,11 +140,11 @@ void relocate_sequence_table(uint8_t* ram,recomp_context* c) {
     }
 }
 
-void queue_voice_flag(uint8_t* ram,recomp_context* c) { send_command(ram,c,0); }
-void queue_clear_voice_flag(uint8_t* ram,recomp_context* c) { send_command(ram,c,1); }
-void queue_effect_change(uint8_t* ram,recomp_context* c) { send_command(ram,c,2); }
+void queue_voice_flag(uint8_t* ram,CpuContext* c) { send_command(ram,c,0); }
+void queue_clear_voice_flag(uint8_t* ram,CpuContext* c) { send_command(ram,c,1); }
+void queue_effect_change(uint8_t* ram,CpuContext* c) { send_command(ram,c,2); }
 
-void set_effect_mode(uint8_t* ram,recomp_context* c) {
+void set_effect_mode(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const auto frame=uint32_t(c->r29)-32;
     c->r29=extend(frame);
@@ -160,7 +160,7 @@ void set_effect_mode(uint8_t* ram,recomp_context* c) {
     if (c->r2) m.put32(mode,c->r16);
     c->r31=extend(m.u32(frame+28)); c->r16=extend(m.u32(frame+24)); c->r29=extend(frame+32);
 }
-void create_audio_queue(uint8_t* ram,recomp_context* c) {
+void create_audio_queue(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const auto frame=uint32_t(c->r29)-24;
     c->r29=extend(frame);
@@ -172,7 +172,7 @@ void create_audio_queue(uint8_t* ram,recomp_context* c) {
     m.put32(tail,0); m.put32(first,0);
     c->r31=extend(m.u32(frame+20)); c->r16=extend(m.u32(frame+16)); c->r29=extend(frame+24);
 }
-void push_audio_command(uint8_t* ram,recomp_context* c) {
+void push_audio_command(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const uint32_t data=c->r4, index=m.u32(tail), size=m.u32(capacity);
     const auto frame=uint32_t(c->r29)-24;
@@ -198,7 +198,7 @@ void push_audio_command(uint8_t* ram,recomp_context* c) {
     }
     c->r31=extend(m.u32(frame+20)); c->r16=extend(m.u32(frame+16)); c->r29=extend(frame+24);
 }
-void process_audio_command(uint8_t* ram,recomp_context* c) {
+void process_audio_command(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const auto frame=uint32_t(c->r29)-24;
     c->r29=extend(frame);
@@ -220,7 +220,7 @@ void process_audio_command(uint8_t* ram,recomp_context* c) {
     }
     c->r31=extend(m.u32(frame+16)); c->r29=extend(frame+24);
 }
-void track_loop_end(uint8_t* ram,recomp_context* c) {
+void track_loop_end(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const uint32_t track=c->r4;
     const auto level=m.u8(track+0xdb)-1;

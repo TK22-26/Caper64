@@ -4,7 +4,7 @@ namespace recovered {
 using namespace player;
 using scene::engine;
 
-void position_script_actor(uint8_t* ram,recomp_context* ctx) {
+void position_script_actor(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x58,0x48,{Frame::s0,Frame::ra,Frame::s1});
     auto mem=frame.mem;
     const Address body=Word(ctx->r4), target=Word(ctx->r5), surface=frame.sp+0x40;
@@ -47,7 +47,7 @@ void position_script_actor(uint8_t* ram,recomp_context* ctx) {
     mem.put32(body+actor::transformValid,0);
 }
 
-void move_script_actor(uint8_t* ram,recomp_context* ctx) {
+void move_script_actor(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x58,0x48,{Frame::s2,Frame::s1,Frame::ra,Frame::s0});
     auto mem=frame.mem;
     const Address body=Word(ctx->r4), state=Word(ctx->r5);
@@ -78,7 +78,7 @@ namespace {
 struct ActorContact {
     const Frame& frame;
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     const Address first, second;
     const Address point, normal, deltaA, deltaB;
     ActorContact(const Frame& owner)
@@ -120,15 +120,15 @@ struct ActorContact {
 };
 }
 
-void script_contact_player(uint8_t* ram,recomp_context* ctx) {
+void script_contact_player(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x78,0x60,{Frame::s0,Frame::s1,Frame::ra,Frame::s4,Frame::s3,Frame::s2});
     ctx->r2=ActorContact(frame).againstPlayer();
 }
-void script_contact_actor(uint8_t* ram,recomp_context* ctx) {
+void script_contact_actor(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x80,0x60,{Frame::s1,Frame::ra,Frame::s5,Frame::s4,Frame::s3,Frame::s2,Frame::s0});
     ctx->r2=ActorContact(frame).againstActor();
 }
-void dispatch_script_contact(uint8_t* ram,recomp_context* ctx) {
+void dispatch_script_contact(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     const Address body=Word(ctx->r4), other=Word(ctx->r5);
     ctx->r3=extend(body);

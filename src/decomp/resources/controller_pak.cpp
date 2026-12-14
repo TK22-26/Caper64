@@ -71,7 +71,7 @@ int handle_change(Frame& f, Address queue, uint32_t status) {
 }
 } // namespace
 
-void pak_find_file(uint8_t* ram, recomp_context* ctx) {
+void pak_find_file(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,64,32,6};
     const Address used=uint32_t(ctx->r4);
     f.mem.put32(used,max_files);
@@ -100,7 +100,7 @@ void pak_find_file(uint8_t* ram, recomp_context* ctx) {
     ctx->r2=extend(file);
 }
 
-void pak_open(uint8_t* ram, recomp_context* ctx) {
+void pak_open(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,128,88,9};
     const auto company=uint16_t(ctx->r6);
     const auto game=uint32_t(ctx->r7);
@@ -182,7 +182,7 @@ void pak_open(uint8_t* ram, recomp_context* ctx) {
     ctx->r2=extend(result);
 }
 
-void pak_read_header(uint8_t* ram, recomp_context* ctx) {
+void pak_read_header(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram,__func__};
     const auto active=mem.u32(ready);
     Frame f{ram,ctx,__func__,80,64,3};
@@ -209,7 +209,7 @@ void pak_read_header(uint8_t* ram, recomp_context* ctx) {
     ctx->r2=extend(result);
 }
 
-void pak_read_slot(uint8_t* ram, recomp_context* ctx) {
+void pak_read_slot(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram,__func__};
     const auto active=mem.u32(ready);
     Frame f{ram,ctx,__func__,0x238,0x220,5};
@@ -292,7 +292,7 @@ int write_slot(Frame& f, Address header, int32_t slot, Address source) {
 }
 } // namespace
 
-void pak_write_slot(uint8_t* ram, recomp_context* ctx) {
+void pak_write_slot(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram,__func__};
     const auto active=mem.u32(ready);
     Frame f{ram,ctx,__func__,0x248,0x228,6};
@@ -318,7 +318,7 @@ void pak_write_slot(uint8_t* ram, recomp_context* ctx) {
     ctx->r2=extend(result);
 }
 
-void pak_check_filesystem(uint8_t* ram, recomp_context* ctx) {
+void pak_check_filesystem(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,0};
     f.call(revision(0x8007A420,0x8007A480),pak);
 }

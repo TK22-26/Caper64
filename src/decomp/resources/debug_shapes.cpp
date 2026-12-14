@@ -47,7 +47,7 @@ void draw_bounds(Frame& f, Address vertices) {
 }
 } // namespace
 
-void draw_sphere_enclosure(uint8_t* ram, recomp_context* ctx) {
+void draw_sphere_enclosure(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,104,80,4};
     const auto m = f.mem;
     const Address center = uint32_t(ctx->r4), matrix = f.sp+16;
@@ -69,7 +69,7 @@ void draw_sphere_enclosure(uint8_t* ram, recomp_context* ctx) {
     draw_bounds(f,vertices);
 }
 
-void draw_box_enclosure(uint8_t* ram, recomp_context* ctx) {
+void draw_box_enclosure(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,104,80,4};
     const auto m = f.mem;
     const Address extents = uint32_t(ctx->r4), state = uint32_t(ctx->r5);
@@ -95,7 +95,7 @@ void draw_box_enclosure(uint8_t* ram, recomp_context* ctx) {
     draw_bounds(f,vertices);
 }
 
-void draw_node_enclosures(uint8_t* ram, recomp_context* ctx) {
+void draw_node_enclosures(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,72,40,6};
     const auto m = f.mem;
     const Address node = uint32_t(ctx->r4);
@@ -130,7 +130,7 @@ void draw_node_enclosures(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void begin_enclosure_display(uint8_t* ram, recomp_context* ctx) {
+void begin_enclosure_display(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     const auto frame = m.u32(frame_index);
     DisplayList list{m};

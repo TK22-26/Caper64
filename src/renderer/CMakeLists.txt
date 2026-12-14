@@ -33,6 +33,25 @@ function(use_patched_source target source_file)
     target_sources(${target} PRIVATE "${patched}")
 endfunction()
 
+# Plume treats descriptor indexing as optional. RT64 creates bindless texture
+# layouts on startup, so skip unsupported adapters before choosing a device.
+set(vulkan "${RT64_SOURCE}/src/contrib/plume/plume_vulkan.cpp")
+read_pinned_source("${vulkan}" "70ecc88658c7231497836d15ea9f98d80861a6e991cc6128d40c7ac980193038")
+string(REPLACE "#include \"plume_vulkan.h\""
+    "#include \"plume_vulkan.h\"\n#include \"vulkan_device.hpp\"" source "${source}")
+string(REPLACE "if (preferOption) {"
+    "if (preferOption && caper::supports_rt64(physicalDevices[i], deviceProperties)) {"
+    source "${source}")
+string(REPLACE "const bool descriptorIndexingFound = "
+    "const bool descriptorIndexingFound = physicalDeviceProperties.apiVersion >= VK_API_VERSION_1_2 || "
+    source "${source}")
+option(CAPER_ENABLE_DLSSG "Integrate Windows Streamline DLSS Frame Generation" OFF)
+if(CAPER_ENABLE_DLSSG)
+    include(dlssg/streamline.cmake)
+endif()
+use_patched_source(plume "${vulkan}")
+target_include_directories(plume PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND SDL2_VERSION VERSION_LESS 2.26)
     # Plume only needs the Vulkan drawable's pixel size. The general-purpose
     # SDL_GetWindowSizeInPixels API arrived after Ubuntu 22.04's SDL 2.0.20.
@@ -58,22 +77,29 @@ string(REPLACE "        thread = new std::thread" "        running = true;\n    
 string(REPLACE "        running = false;" "        {\n            const std::scoped_lock lock(workMutex);\n            running = false;\n        }" source "${source}")
 use_patched_source(rt64 "${uploader}")
 target_include_directories(rt64 PRIVATE "${RT64_SOURCE}/src/render")
+include(fsr1.cmake)
+include(framebuffer_formats.cmake)
+if(CAPER_HAS_DLSSG)
+    include(dlssg.cmake)
+endif()
 
-# Use the same licensed typeface as the launcher without requiring a
-# per-installation asset path or a working directory in the game service.
-set(font_file "${ROOT}/launcher/assets/fonts/Fredoka[wdth,wght].ttf")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${font_file}")
-file(READ "${font_file}" font_bytes HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," font_bytes "${font_bytes}")
-file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/fredoka.inc" CONTENT "${font_bytes}" @ONLY)
+include("${ROOT}/packaging/ui_fonts.cmake")
 
-add_library(caper64_renderer SHARED renderer_bridge.cpp)
+add_library(caper64_renderer SHARED renderer_bridge.cpp "${ROOT}/src/runtime/ui_text.cpp")
 target_compile_features(caper64_renderer PRIVATE cxx_std_17)
+if(MSVC)
+    target_compile_options(caper64_renderer PRIVATE /utf-8)
+endif()
 target_compile_definitions(caper64_renderer PRIVATE CAPER_VERSION="${CAPER_VERSION}" "$<TARGET_PROPERTY:rt64,COMPILE_DEFINITIONS>")
 target_include_directories(caper64_renderer PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}"
     "${ROOT}/include" "${RT64_SOURCE}/src/contrib/json" "$<TARGET_PROPERTY:rt64,INCLUDE_DIRECTORIES>")
 target_link_libraries(caper64_renderer PRIVATE rt64)
+if(CAPER_HAS_DLSSG)
+    caper_attach_streamline(caper64_renderer)
+    target_sources(caper64_renderer PRIVATE ../runtime/windows_frame_generation.cpp)
+    target_link_libraries(caper64_renderer PRIVATE dxgi gdi32)
+endif()
 set_target_properties(caper64_renderer PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)
 if(WIN32)
     # Caper64 always selects Vulkan. RT64 otherwise tries to preload the

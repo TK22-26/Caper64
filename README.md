@@ -3,15 +3,20 @@
 </h1>
 
 <p align="center">
-  <strong>Scooby-Doo! Classic Creep Capers</strong> for Nintendo 64, running natively on Windows and Linux.<br>
-  Bring your own USA cartridge dump. Caper64 includes no ROM or original game assets.
+  <strong>Scooby-Doo! Classic Creep Capers</strong> for Nintendo 64, running natively on Windows and Linux.
 </p>
+
+> [!IMPORTANT]
+> Caper64 does **not** include a ROM or any original game assets. You’ll need a ROM dumped from your own US cartridge.
+
+> [!NOTE]
+> We used AI to help write and test code, draft translations and prepare documentation.
 
 <p align="center">
   <a href="#get-started">Get started</a> ·
   <a href="#controls">Controls</a> ·
+  <a href="#enhancements">Enhancements</a> ·
   <a href="#saves">Saves</a> ·
-  <a href="#recomplauncher">RecompLauncher</a> ·
   <a href="#help">Help</a> ·
   <a href="BUILD.md">Build from source</a>
 </p>
@@ -23,8 +28,8 @@
 
 <p align="center">
   <a href="art/launcher.png"><img src="art/launcher.png" width="49%" alt="Caper64 launcher with Select ROM beneath the title"></a>
-  <a href="art/settings.png"><img src="art/settings.png" width="49%" alt="Controller menu with Video settings on the left and help for the selected setting on the right"></a><br>
-  <sub>Choose a cartridge in the launcher, then try the controller menu before you play.</sub>
+  <a href="art/settings.png"><img src="art/settings.png" width="49%" alt="Enhancements menu with the aspect ratio selected and contextual help on the right"></a><br>
+  <sub>Select your ROM in the launcher. Open settings at any time during play.</sub>
 </p>
 
 ## Get started
@@ -47,8 +52,6 @@ Extract the entire ZIP and open **`Caper64.exe`**. Keep the `bin` and `ui` folde
 
 #### Linux
 
-The Linux build targets Ubuntu 22.04 and uses SDL2, OpenGL 3.3, Vulkan, librsvg, D-Bus and OpenSSL 3.
-
 | Package | Start the launcher |
 | --- | --- |
 | AppImage | Run `chmod +x Caper64-0.1.3-Linux-x64.AppImage`, then `./Caper64-0.1.3-Linux-x64.AppImage`. |
@@ -62,77 +65,88 @@ The Linux build targets Ubuntu 22.04 and uses SDL2, OpenGL 3.3, Vulkan, librsvg,
 
 ## Controls
 
-**Start** opens the game’s own pause menu. **Back + Start** opens Caper64 settings over the paused game. On a Switch Pro Controller, press **− and +** together.
+Use a controller or move with **WASD**. On the keyboard, **J** and **K** are the N64 A and B buttons. **Start** or **Enter** opens the game’s pause menu.
 
-You can **Alt+Tab** and keep playing with your controller. The keyboard and mouse stay with the active app. Turn on **Video → Pause when inactive** to pause Caper64 when you switch away.
+Open Caper64 settings with **Back + Start** or **Esc**. Use the shoulder buttons or **Page Up / Page Down** to switch tabs. The menu shows the controls for each screen.
 
-| In the game | Keyboard |
+- View or change bindings in the launcher under **Controllers**.
+- Switch between a window and your last fullscreen mode with **F11** or **Alt + Enter**.
+- Your controller stays active when you switch apps. Enable **Video → Pause when inactive** to pause instead.
+
+## Enhancements
+
+Start with the original framing, timing and English text. **Enhancements** in the launcher and the in-game menu use the same profile. Every option starts off in a new profile.
+
+| Option | What changes |
 | --- | --- |
-| Move | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> |
-| A / B | <kbd>J</kbd> / <kbd>K</kbd> |
-| Start / Z | <kbd>Enter</kbd> / <kbd>Space</kbd> |
-| L / R | <kbd>Q</kbd> / <kbd>E</kbd> |
-| C buttons | Arrow keys |
-| D-pad up / down / left / right | <kbd>I</kbd> / <kbd>M</kbd> / <kbd>U</kbd> / <kbd>O</kbd> |
-| Fullscreen | <kbd>F11</kbd> |
+| Language | Switch the launcher, settings, dialogue and supported game menus together. The game applies the new text as it redraws. Voices stay in English. |
+| Aspect ratio | Widen the 3D view to 16:9, 16:10, 21:9 or 32:9, or match the display. The HUD stays centered. Pure 2D screens retain their original shape. |
+| High refresh rate | Interpolate movement at the display rate or select 60, 90, 120, 144, 165 or 240 FPS. Game logic and sound keep their original timing. |
+| Upscaling | Use AMD FSR 1 to reconstruct a higher-resolution picture when the source is smaller than the output. |
+| Save backups | Keep up to ten previous Controller Pak images for each cartridge revision. [Restore a backup](#saves) from the launcher. |
+| Controller profiles | Remember bindings, button labels, stick tuning and vibration for each controller family. |
+| Button icons | Show the connected controller’s symbols in Caper64 menus. The game’s own prompts use N64 buttons. |
+| Vibration | Set the strength of a pulse when courage changes. Requires a compatible gamepad. |
 
-### Two ways to change settings
+**Restore Classic defaults** in either menu returns to English and switches the enhancements off. Your save data, backups and custom bindings are kept.
 
-**In the launcher**, open **Video**, **Audio** or **Controllers** for detailed options and input mapping. Choose **Controllers → Controller menu** to practice the compact layout.
+### Picture and window size
 
-**While playing**, open the compact menu to adjust resolution, filtering, volume or controls. The panel on the right explains the highlighted setting.
+Open **Video → Window mode** in either menu. **Windowed** is resizable. **Borderless** fills the desktop at its current resolution. **Fullscreen** lets you select a supported monitor resolution. Confirm a new custom fullscreen size within 15 seconds to keep it.
 
-| Caper64 menu | Controller | Keyboard |
-| --- | --- | --- |
-| Open | Back + Start | <kbd>Esc</kbd> or <kbd>F10</kbd> |
-| Change tab | LB / RB, or L / R on Switch Pro | <kbd>Page Up</kbd> / <kbd>Page Down</kbd> |
-| Select a row | D-pad or left stick up / down | ↑ / ↓ |
-| Adjust a value | D-pad or left stick left / right | ← / → |
-| Confirm | A | <kbd>Enter</kbd> |
-| Go back or resume | B | <kbd>Esc</kbd> |
+**Resolution** sets internal detail independently of the window and aspect ratio. Choose **Window** for automatic scaling or **1x**, **2x** or **4x** for a fixed scale. With FSR 1 on, **Window** chooses a lower internal scale when possible. Fixed scales are respected.
 
-If the button marked **B** confirms a menu choice, open **Controls → Reverse A/B labels** with the keyboard and change it with **← / →**. In the launcher, use **Controllers → Controller mapping → A/B labels**. This changes button names and menu navigation while keeping your gameplay bindings. Older profiles with A and B exchanged start with reversed labels.
+Wider views can reveal unfinished scenery at the edges of a room. Select **Original (4:3)** for the original camera framing. High refresh is limited by the display and GPU. Camera cuts, pauses and some transitions can skip interpolation.
 
-### Reconnect a controller
+Windows builds with [NVIDIA DLSS Frame Generation](BUILD.md#nvidia-dlss-frame-generation-on-windows) offer an experimental 2× mode under **High refresh rate**. It requires a supported GPU, Windows hardware scheduling and NVIDIA’s separate runtime.
 
-1. Press **Esc** and go to **Controls** with **Page Down** twice.
-2. In the first row, use **← / →** to choose **First available**. The row shows whether a controller is connected. Numbered slots may be empty.
-3. Press **Enter** on that row to reconnect. If a Bluetooth pad still won’t respond, turn it off and back on with **First available** selected. Press **Esc** to resume.
+### Languages
+
+The interface supports English, Simplified Chinese, Russian, Spanish, Brazilian Portuguese, German, Japanese, French, Polish and Korean. Caper64 offers languages that have a matching game text pack installed. Standard packages include English. Put compatible `.c64lang` files in `languages/` beside the launcher before starting Caper64. Then choose **Enhancements → Language** at any time.
+
+The game lays out translated dialogue before drawing it. For labels stored as images, Caper64 replaces the lettering on a copy in memory. Hand-lettered level titles keep their artwork with a translated caption below. Switching back to English restores the original text. Your ROM stays unchanged.
 
 ## Saves
 
-Each ROM revision has its own virtual Controller Pak. Close the game normally before backing up the **`saves`** folder in your profile. Keep the **`roms`** folder private.
+Each ROM revision has its own virtual Controller Pak. Continue to save in the game. **Save backups** keeps a copy of the previous Pak when a changed save reaches disk. All three files share one Pak. The first save on a blank Pak has no earlier save to copy.
+
+To roll back, close the game and open **Enhancements → Restore a save backup** in the launcher. Choose a local date and time, check the USA revision, then confirm. Restoring replaces **all three files** and keeps a copy of the current Pak so you can undo the restore.
+
+For a manual backup, close the game and copy your **`saves`** folder.
+
+### Change the data folder
+
+Open **Game → Settings** in the launcher. Choose **Change directory** to pick a folder or **Portable folder** to keep everything beside Caper64 in `userdata/`. Review the destination and choose **Copy and restart**. Caper64 copies missing ROMs, saves, backups and settings. Your originals and any files already at the destination stay in place.
+
+Keep your data folder private. To move a portable installation, take the entire package, `userdata/` and `Caper64-storage-location.txt` with you.
 
 - **Windows** uses `%LOCALAPPDATA%\Caper64`.
 - **Linux** uses `$XDG_DATA_HOME/Caper64` or `~/.local/share/Caper64`.
-- **RecompLauncher** supplies a profile through `RECOMPLAUNCHER_DATA`.
-
-## RecompLauncher
-
-To try a local build in [RecompLauncher](https://recomplauncher.com/), enable **Settings → Developers → Developer tools**, choose **Add a build** and select the extracted folder containing `recomplauncher.json`. Choose your ROM in **Easy Setup**. Caper64’s [manifest](recomplauncher.json) lists both Controller Paks, settings and the text language preference for backup. See the [RecompLauncher guide](https://recomplauncher.com/sdk) for local build checks.
 
 ## Help
 
-A Windows playthrough reached **100% completion** on USA 1.0 with the C++ build. Intermittent audio pops were most noticeable in the volcano. We’ve updated Windows playback and still need to check that area by ear.
+A Windows playthrough reached **100% completion** on USA 1.0. A follow-up listening test confirmed the fix for intermittent audio pops. The new optional enhancements are still in playtesting.
 
 | Question | What to try |
 | --- | --- |
 | Why was my ROM rejected? | Check the region, file size and [supported formats](#1-check-your-setup). A patched dump can have a different checksum. |
 | Where did my save go? | Check the active ROM revision and [profile folder](#saves). Choose **Change ROM** between sessions to switch revisions. |
-| Where’s my controller? | In the launcher, open **Controllers → Controller mapping**. Use **First connected** for one pad or select the device by name. During play, [reconnect from the Controls tab](#reconnect-a-controller). |
-| Can I change the text language? | A standard build uses English. With a compatible `.c64lang` pack in `languages` beside the launcher, use **Game → Text language** before pressing Play. Voices stay in English. |
+| Where’s my controller? | In the launcher, select your device under **Controllers**. During play, press **Esc**, choose **Controls → First available** and press **Enter** to reconnect. |
+| Can I change the text language? | Yes. With a [compatible text pack](#languages), choose **Enhancements → Language**. You can keep playing without restarting. |
 | Can I close the launcher? | Yes. The game keeps running. Reopen Caper64 with the same profile to reconnect. |
 
 ## How it works
 
-Caper64 has two CPU builds. The default recompilation uses **N64Recomp**. The decompilation uses **914 recovered C++ routines** across 14 modules. Both share the launcher, 14 hardware services, audio code and **RT64** renderer. See [BUILD.md](BUILD.md) to choose a build.
+Caper64 runs the game’s logic as native C++ recovered through decompilation. It reads the original assets from your local ROM and uses [RT64](https://github.com/rt64/rt64) for graphics. See [BUILD.md](BUILD.md) to build it yourself.
 
 ## Credits and license
 
 | Project | Contribution |
 | --- | --- |
-| [N64Recomp](https://github.com/N64Recomp/N64Recomp) and [ares](https://github.com/ares-emulator/ares) | Recompilation tools and audio vector operations |
-| [RT64](https://github.com/rt64/rt64) | Vulkan rendering |
+| [N64Recomp](https://github.com/N64Recomp/N64Recomp) and [ares](https://github.com/ares-emulator/ares) | Audio microcode translation and vector operations |
+| [RT64](https://github.com/rt64/rt64) | Vulkan rendering and frame interpolation |
+| [AMD FidelityFX FSR 1](https://github.com/GPUOpen-Effects/FidelityFX-FSR) | Optional spatial upscaling |
+| [NVIDIA Streamline](https://github.com/NVIDIA-RTX/Streamline) | Optional DLSS Frame Generation integration on Windows |
 | [RmlUi](https://github.com/mikke89/RmlUi) and [Dear ImGui](https://github.com/ocornut/imgui) | Desktop launcher and in-game settings |
 | [Jet Force Gemini Recomp](https://github.com/TK22-26/JetForceGemini-Recomp) | Launcher and distribution design |
 | [FrightWorks](https://github.com/FrightWorks/FrightWorks-no100f) | README inspiration |

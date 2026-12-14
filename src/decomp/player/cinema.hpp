@@ -20,7 +20,7 @@ constexpr Address pathDirectory=data(0x800C065C);
 struct Track {
     const Frame& frame;
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     Address body, state;
     bool paused=false;
     Track(const Frame& owner)

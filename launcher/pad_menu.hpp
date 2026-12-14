@@ -23,7 +23,7 @@ public:
     ~PadMenu();
     PadMenu(const PadMenu&) = delete;
     PadMenu& operator=(const PadMenu&) = delete;
-    void show();
+    void show(uint32_t languages, std::vector<int> resolutions);
     void hide();
     bool visible() const;
     void input(const std::array<bool,256>& keys, const scooby::frontend::Gamepad& pad, bool connected,

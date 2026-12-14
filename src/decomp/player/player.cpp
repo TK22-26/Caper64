@@ -3,7 +3,7 @@
 namespace recovered {
 using namespace player;
 
-void steer_player(uint8_t* ram, recomp_context* ctx) {
+void steer_player(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     const int style = frame.mem.s32(world::controlStyle);
     ctx->r3 = extend(Word(style));
@@ -16,7 +16,7 @@ void steer_player(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void update_player(uint8_t* ram, recomp_context* ctx) {
+void update_player(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x18,{Frame::s0,Frame::ra,Frame::s1});
     const auto mem = frame.mem;
     const Address body = Word(ctx->r4);
@@ -127,7 +127,7 @@ void placePlayer(const Frame& frame, Player player, Address spawn) {
 }
 } // namespace
 
-void create_player(uint8_t* ram, recomp_context* ctx) {
+void create_player(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x38,0x20,{Frame::s3,Frame::ra,Frame::s2,Frame::s1,Frame::s0});
     const auto mem = frame.mem;
     const Address spawn = Word(ctx->r4);

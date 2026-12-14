@@ -1,5 +1,6 @@
 // Caper64 local cartridge import and runtime selection.
 #include <json.hpp>
+#include "scooby/game_exit.hpp"
 #include <algorithm>
 #include <array>
 #include <filesystem>
@@ -13,7 +14,8 @@
 #include <windows.h>
 #include <bcrypt.h>
 #else
-#include <openssl/evp.h>
+#include <glib.h>
+#include <memory>
 #include <fcntl.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -38,8 +40,8 @@ unsigned long process_id() { return getpid(); }
 #endif
 
 string sha256(const Bytes& data) {
-    std::array<unsigned char,32> digest{};
 #ifdef _WIN32
+    std::array<unsigned char,32> digest{};
     BCRYPT_ALG_HANDLE alg = nullptr;
     if (BCryptOpenAlgorithmProvider(&alg, BCRYPT_SHA256_ALGORITHM, nullptr, 0) < 0)
         throw runtime_error("SHA-256 is unavailable.");
@@ -47,11 +49,6 @@ string sha256(const Bytes& data) {
                              ULONG(data.size()), digest.data(), ULONG(digest.size()));
     BCryptCloseAlgorithmProvider(alg, 0);
     if (result < 0) throw runtime_error("ROM verification failed.");
-#else
-    unsigned length = 0;
-    if (!EVP_Digest(data.data(), data.size(), digest.data(), &length, EVP_sha256(), nullptr)
-        || length != digest.size()) throw runtime_error("ROM verification failed.");
-#endif
     string text;
     for (auto byte : digest) {
         constexpr char hex[] = "0123456789abcdef";
@@ -59,6 +56,14 @@ string sha256(const Bytes& data) {
         text += hex[byte & 15];
     }
     return text;
+#else
+    // GLib is already used by the launcher. Avoid tying ROM imports to a
+    // distribution's OpenSSL major version.
+    const std::unique_ptr<gchar,decltype(&g_free)> text(
+        g_compute_checksum_for_data(G_CHECKSUM_SHA256,data.data(),data.size()),g_free);
+    if(!text) throw runtime_error("ROM verification failed.");
+    return text.get();
+#endif
 }
 
 struct Cartridge {
@@ -206,7 +211,7 @@ struct Installation {
         DWORD status=1;
         GetExitCodeProcess(pi.hProcess,&status);
         CloseHandle(pi.hProcess);
-        if (status!=0) throw runtime_error("Game stopped unexpectedly. Check the game log in Help.");
+        const auto code=status;
 #else
         pid_t pid=fork();
         if (pid < 0) throw runtime_error("Unable to start the game runtime.");
@@ -223,9 +228,11 @@ struct Installation {
         int status=0;
         while (waitpid(pid,&status,0)<0)
             if (errno!=EINTR) throw runtime_error("Lost the game process.");
-        if (!WIFEXITED(status) || WEXITSTATUS(status)!=0)
-            throw runtime_error("Game stopped unexpectedly. Check the game log in Help.");
+        const auto code=WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 #endif
+        if (code==scooby::graphics_startup_failed)
+            throw runtime_error("Graphics startup failed. Update your Vulkan driver or try another GPU.");
+        if (code!=0) throw runtime_error("Game stopped unexpectedly. Check the game log in Help.");
     }
 };
 } // namespace

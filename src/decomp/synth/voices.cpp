@@ -9,7 +9,7 @@ enum class Update : uint16_t {
 
 // All six controls allocate one timed message from the same free list.
 // The 16-bit volume ramp has its own duration and pitch keeps raw float bits.
-void send_update(uint8_t* ram,recomp_context* c,Update op) {
+void send_update(uint8_t* ram,CpuContext* c,Update op) {
     const bool volume=op==Update::volume, pitch=op==Update::pitch;
     const Word voice=c->r4, value=c->r5;
     Call f(ram,c,__func__,volume?40:(op==Update::stop?24:32),volume?4:(pitch||op==Update::stop?1:2));
@@ -81,14 +81,14 @@ void send_update(uint8_t* ram,recomp_context* c,Update op) {
     if (pitch) c->f20.u64=load_doubleword(ram,extend(f.base+24),0);
 }
 } // namespace
-void set_voice_effect_mix(uint8_t* ram,recomp_context* c) { send_update(ram,c,Update::effects); }
-void set_voice_pitch(uint8_t* ram,recomp_context* c) { send_update(ram,c,Update::pitch); }
-void set_voice_pan(uint8_t* ram,recomp_context* c) { send_update(ram,c,Update::pan); }
-void set_voice_volume(uint8_t* ram,recomp_context* c) { send_update(ram,c,Update::volume); }
-void start_mixer_voice(uint8_t* ram,recomp_context* c) { send_update(ram,c,Update::start); }
-void stop_mixer_voice(uint8_t* ram,recomp_context* c) { send_update(ram,c,Update::stop); }
+void set_voice_effect_mix(uint8_t* ram,CpuContext* c) { send_update(ram,c,Update::effects); }
+void set_voice_pitch(uint8_t* ram,CpuContext* c) { send_update(ram,c,Update::pitch); }
+void set_voice_pan(uint8_t* ram,CpuContext* c) { send_update(ram,c,Update::pan); }
+void set_voice_volume(uint8_t* ram,CpuContext* c) { send_update(ram,c,Update::volume); }
+void start_mixer_voice(uint8_t* ram,CpuContext* c) { send_update(ram,c,Update::start); }
+void stop_mixer_voice(uint8_t* ram,CpuContext* c) { send_update(ram,c,Update::stop); }
 
-void recycle_mixer_voices(uint8_t* ram,recomp_context* c) {
+void recycle_mixer_voices(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     c->r2=extend(m.u32(driver));
     Call f(ram,c,__func__,24,1);
@@ -102,7 +102,7 @@ void recycle_mixer_voices(uint8_t* ram,recomp_context* c) {
     }
     f.finish();
 }
-void retire_mixer_voice(uint8_t* ram,recomp_context* c) {
+void retire_mixer_voice(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,24,1);
     c->r16=c->r4;
     f.call(revision(0x800752cc,0x8007531c));

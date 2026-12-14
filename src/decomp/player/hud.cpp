@@ -163,7 +163,7 @@ void drawCountdown(const Frame& frame) {
 }
 } // namespace
 
-void draw_game_hud(uint8_t* ram,recomp_context* ctx) {
+void draw_game_hud(uint8_t* ram,CpuContext* ctx) {
     const bool pulseVisible = Memory{ram,__func__}.u32(data(0x800BB468))!=0;
     Frame frame(ram,ctx,__func__,0x98,0x78,{Frame::s3,Frame::ra,Frame::s5,Frame::s4,
                                           Frame::s2,Frame::s1,Frame::s0});
@@ -183,7 +183,7 @@ void draw_game_hud(uint8_t* ram,recomp_context* ctx) {
     }
 }
 
-void draw_game_frame(uint8_t* ram,recomp_context* ctx) {
+void draw_game_frame(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s2,Frame::ra,Frame::s1,Frame::s0});
     const auto mem = frame.mem;
     if(!mem.u32(world::activeCamera)) { ctx->r2=0; return; }
@@ -220,12 +220,12 @@ void setCouragePulse(const Frame& frame,bool boosted) {
 }
 } // namespace
 
-void begin_courage_boost(uint8_t* ram,recomp_context* ctx) {
+void begin_courage_boost(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     setCouragePulse(frame,true);
 }
 
-void end_courage_boost(uint8_t* ram,recomp_context* ctx) {
+void end_courage_boost(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     setCouragePulse(frame,false);
 }

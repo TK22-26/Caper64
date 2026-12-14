@@ -46,7 +46,7 @@ void classify(Frame& f, Address item) {
     f.cpu.r3 = extend(radius);
     f.cpu.r7 = extend(depth);
     if (int32_t(depth)<=m.s32(camera+0x5c)) return;
-    const auto horizontal = m.u32(camera+0x6c);
+    const auto horizontal = scooby_scene_limit(camera,m.u32(camera+0x6c));
     const auto vertical = m.u32(camera+0x70);
     const auto extent = m.u32(item+0x3c);
     const uint32_t width = projected_limit(depth,horizontal,extent);
@@ -74,12 +74,12 @@ void collect_owned(Frame& f, Address list) {
 }
 } // namespace
 
-void object_reset_depth_buckets(uint8_t* ram, recomp_context* ctx) {
+void object_reset_depth_buckets(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,0};
     f.call(entry::fill,buckets,4*bucket_count,0);
 }
 
-void object_sort_visible(uint8_t* ram, recomp_context* ctx) {
+void object_sort_visible(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,72,48,5};
     uint32_t visited = 0;
     Address item = uint32_t(ctx->r4);
@@ -94,7 +94,7 @@ void object_sort_visible(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(visited);
 }
 
-void object_collect_near_camera(uint8_t* ram, recomp_context* ctx) {
+void object_collect_near_camera(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,80,72,1};
     const auto m = f.mem;
     const Address forward = f.sp+24, rotated = f.sp+40, center = f.sp+56;
@@ -122,17 +122,17 @@ void object_collect_near_camera(uint8_t* ram, recomp_context* ctx) {
     f.call(sort_visible,all_hits);
 }
 
-void object_sort_list_a(uint8_t* ram, recomp_context* ctx) {
+void object_sort_list_a(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,0};
     collect_owned(f,list_a);
 }
 
-void object_sort_list_b(uint8_t* ram, recomp_context* ctx) {
+void object_sort_list_b(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,0};
     collect_owned(f,list_b);
 }
 
-void object_average_position(uint8_t* ram, recomp_context* ctx) {
+void object_average_position(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     const Address output = uint32_t(ctx->r5);
     m.put32(output+8,0);

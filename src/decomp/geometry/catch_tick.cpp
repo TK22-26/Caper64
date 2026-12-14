@@ -261,7 +261,7 @@ struct CatchRound : Scene {
 
 } // namespace
 
-void tick_catch_round(uint8_t* ram, recomp_context* ctx) {
+void tick_catch_round(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 152, 128, 4};
     const Actor actor{uint32_t(ctx->r4)};

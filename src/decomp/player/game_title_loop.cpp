@@ -5,7 +5,7 @@ namespace {
 struct TitleLoop {
     const Frame& frame;
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     static constexpr Address song=scene::data(0x800C156C), voice=scene::data(0x800C0D70);
     static constexpr Address credits=scene::data(0x800BAFA4), start=scene::data(0x800B321C);
     static constexpr Address resume=scene::data(0x800BB054), titleMenu=0x800502AC;
@@ -110,7 +110,7 @@ struct TitleLoop {
 }
 
 namespace recovered {
-void run_title_loop(uint8_t* ram,recomp_context* ctx) {
+void run_title_loop(uint8_t* ram,CpuContext* ctx) {
     using namespace player;
     Frame frame(ram,ctx,__func__,0x30,0x18,{Frame::s1,Frame::ra,Frame::s3,Frame::s2,Frame::s0});
     ctx->r17=0;

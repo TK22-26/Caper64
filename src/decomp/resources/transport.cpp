@@ -28,7 +28,7 @@ void copy_video_mode(Frame& f, Address destination, Address source) {
 }
 } // namespace
 
-void resource_rom_transfer(uint8_t* ram, recomp_context* ctx) {
+void resource_rom_transfer(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,88,64,5};
     uint32_t source = uint32_t(ctx->r4), remaining = uint32_t(ctx->r6);
     Address destination = uint32_t(ctx->r5);
@@ -46,7 +46,7 @@ void resource_rom_transfer(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void resource_store_cart_word(uint8_t* ram, recomp_context* ctx) {
+void resource_store_cart_word(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     constexpr Address pi_status = 0xa4600010;
     while (m.u32(pi_status)&3) {}
@@ -57,7 +57,7 @@ void resource_store_cart_word(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = extend(pi_status);
 }
 
-void resource_store_cart_range(uint8_t* ram, recomp_context* ctx) {
+void resource_store_cart_range(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,3};
     Address source = uint32_t(ctx->r4);
     uint32_t offset = uint32_t(ctx->r5), bytes = uint32_t(ctx->r6);
@@ -71,7 +71,7 @@ void resource_store_cart_range(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void scheduler_wait_framebuffer(uint8_t* ram, recomp_context* ctx) {
+void scheduler_wait_framebuffer(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,48,32,3};
     const Address state = uint32_t(ctx->r4);
     const Address buffer = f.mem.u32(uint32_t(ctx->r5)+12);
@@ -85,7 +85,7 @@ void scheduler_wait_framebuffer(uint8_t* ram, recomp_context* ctx) {
     ctx->r4 = extend(state);
 }
 
-void scheduler_notify_clients(uint8_t* ram, recomp_context* ctx) {
+void scheduler_notify_clients(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     const Address state = uint32_t(ctx->r4);
     const uint32_t message = uint32_t(ctx->r5);
@@ -93,7 +93,7 @@ void scheduler_notify_clients(uint8_t* ram, recomp_context* ctx) {
         f.call(send,f.mem.u32(client+4),message,0);
 }
 
-void scheduler_add_client(uint8_t* ram, recomp_context* ctx) {
+void scheduler_add_client(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,3};
     const Address head = uint32_t(ctx->r4)+clients;
     const Address client = uint32_t(ctx->r5), queue = uint32_t(ctx->r6);
@@ -106,7 +106,7 @@ void scheduler_add_client(uint8_t* ram, recomp_context* ctx) {
     f.call(entry::set_mask,previous);
 }
 
-void scheduler_remove_client(uint8_t* ram, recomp_context* ctx) {
+void scheduler_remove_client(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     const Address head = uint32_t(ctx->r4)+clients;
     const Address target = uint32_t(ctx->r5);
@@ -121,21 +121,21 @@ void scheduler_remove_client(uint8_t* ram, recomp_context* ctx) {
     f.call(entry::set_mask,mask,previous);
 }
 
-void scheduler_audio_queue(uint8_t*, recomp_context* ctx) {
+void scheduler_audio_queue(uint8_t*, CpuContext* ctx) {
     ctx->r2 = extend(uint32_t(ctx->r4)+16);
 }
 
-void scheduler_graphics_queue(uint8_t*, recomp_context* ctx) {
+void scheduler_graphics_queue(uint8_t*, CpuContext* ctx) {
     ctx->r2 = extend(uint32_t(ctx->r4)+72);
 }
 
-void scheduler_request_reset(uint8_t* ram, recomp_context* ctx) {
+void scheduler_request_reset(uint8_t* ram, CpuContext* ctx) {
     Memory m{ram,__func__};
     m.put32(uint32_t(ctx->r4)+0x680,1);
     ctx->r2 = 1;
 }
 
-void scheduler_initialize(uint8_t* ram, recomp_context* ctx) {
+void scheduler_initialize(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,24,6};
     const auto m = f.mem;
     const Address state = uint32_t(ctx->r4), mode = uint32_t(ctx->r5);
@@ -165,7 +165,7 @@ void scheduler_initialize(uint8_t* ram, recomp_context* ctx) {
     spawn(f,state+0x4c0,17,graphics_worker,state,revision(0x800B9910,0x800B9970),100);
 }
 
-void initialize_video_scheduler(uint8_t* ram, recomp_context* ctx) {
+void initialize_video_scheduler(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     constexpr Address video_mode = revision(0x800BAFE0,0x800BB040);
     constexpr Address pi_manager = revision(0x800713C0,0x80071410);
@@ -190,7 +190,7 @@ void initialize_video_scheduler(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-void resource_identity_matrix(uint8_t* ram, recomp_context* ctx) {
+void resource_identity_matrix(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     const Address matrix = uint32_t(ctx->r4);
     for (unsigned i=0; i<16; ++i)

@@ -1,21 +1,21 @@
 """Build standalone Caper64 components. Keep generated files out of the source tree."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import subprocess
 import sys
+from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = sys.platform == "win32"
 PLATFORM = "windows" if WINDOWS else "linux"
 VERSION = "0.1.3"
-CPU_MODES = ("recomp", "decomp")
 
 
-def game_build(platform, revision, cpu):
+def game_build(platform, revision):
     suffix = "win" if platform == "windows" else "linux"
-    prefix = "game" if cpu == "recomp" else "game-decomp"
-    return f"{prefix}-{suffix}-{revision}"
+    return f"game-decomp-{suffix}-{revision}"
 
 
 def run(*args):
@@ -56,17 +56,50 @@ def fetch():
         checkout(name, record)
 
 
+def streamline_headers():
+    """Fetch only the MIT headers. Never fetch plugins, drivers or vendor DLLs."""
+    lock = json.loads((ROOT / "config/streamline.lock.json").read_text())
+    sdk = ROOT / "external" / ("streamline-" + lock["version"])
+    folder = sdk / "include"
+    folder.mkdir(parents=True, exist_ok=True)
+    url = f"https://raw.githubusercontent.com/NVIDIA-RTX/Streamline/{lock['revision']}/include/"
+    for name, expected in lock["headers"].items():
+        path = folder / name
+        if path.is_file():
+            data = path.read_bytes()
+        else:
+            with urlopen(url + name, timeout=30) as response:
+                data = response.read(1024 * 1024)
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError(f"Streamline header checksum mismatch for {path}")
+        if not path.is_file():
+            with path.open("xb") as output:
+                output.write(data)
+    return sdk
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fetch", action="store_true", help="Check out pinned Git dependencies")
     parser.add_argument("--cmake", default="cmake")
     parser.add_argument("-j","--jobs", type=int, default=6)
     parser.add_argument("--rom", type=Path, action="append", default=[],
-                        help="Generate a runtime from a local ROM. Repeat for both revisions.")
+                        help="Prepare local audio and build the game from a ROM. Repeat for both revisions.")
     parser.add_argument("--ui-only", action="store_true", help="Build the launcher and local service")
-    parser.add_argument("--cpu", choices=CPU_MODES, default="recomp",
-                        help="Select the generated CPU (default) or the handwritten C++ implementation")
+    graphics = parser.add_mutually_exclusive_group()
+    graphics.add_argument("--dlssg", action="store_true",
+                          help="Get the pinned Streamline headers and build DLSS Frame Generation (Windows)")
+    graphics.add_argument("--streamline-sdk", type=Path,
+                          help="Build DLSS Frame Generation with local Streamline 2.14.16 headers (Windows)")
     args = parser.parse_args()
+    if args.dlssg or args.streamline_sdk:
+        if not WINDOWS:
+            parser.error("Streamline DLSS Frame Generation requires the Windows build")
+        if args.dlssg:
+            args.streamline_sdk = streamline_headers()
+        if not (args.streamline_sdk / "include/sl_dlss_g.h").is_file():
+            parser.error("Expected a Streamline SDK root containing include/sl_dlss_g.h")
+    dlss = ["-DCAPER_ENABLE_DLSSG=" + ("ON" if args.streamline_sdk else "OFF")] if WINDOWS else []
     if args.fetch:
         fetch()
     def build(source, name, *options, targets=()):
@@ -78,24 +111,26 @@ def main():
             *(["--target",*targets] if targets else []))
         return output / "Release" if WINDOWS else output
 
-    build("launcher", f"ui-{PLATFORM}", f"-DCAPER_VERSION={VERSION}", targets=["Caper64"])
+    build("launcher", f"ui-{PLATFORM}", f"-DCAPER_VERSION={VERSION}", *dlss, targets=["Caper64"])
     build("src/service", f"service-{PLATFORM}")
     if args.ui_only:
         return
     if args.rom:
-        tools = build("external/N64Recomp", f"tools-{PLATFORM}", targets=["N64RecompCLI","RSPRecomp"])
+        tools = build("external/N64Recomp", f"tools-{PLATFORM}", targets=["RSPRecomp"])
         for rom in args.rom:
             run(sys.executable, "-m", "scripts.generate", "--tools", tools, rom.resolve())
     builds = [p for p in (ROOT/"generated"/"1.0", ROOT/"generated"/"1.1") if (p/"boot_config.h").exists()]
     if not builds:
-        parser.error("Use --rom to generate a private runtime first")
+        parser.error("Use --rom to prepare local audio and revision data first")
     compiler = [] if WINDOWS else ["-DCMAKE_C_COMPILER=clang", "-DCMAKE_CXX_COMPILER=clang++"]
-    build("src/renderer", "renderer" if WINDOWS else "renderer-linux", f"-DCAPER_VERSION={VERSION}", *compiler, targets=["caper64_renderer"])
-    cpu_options = (["-DCAPER_DECOMP=ON", f"-DPython3_EXECUTABLE={sys.executable}"]
-                   if args.cpu == "decomp" else ["-DCAPER_DECOMP=OFF"])
+    if args.streamline_sdk:
+        dlss.append(f"-DCAPER_STREAMLINE_SDK={args.streamline_sdk.resolve().as_posix()}")
+    build("src/renderer", "renderer" if WINDOWS else "renderer-linux",
+          f"-DCAPER_VERSION={VERSION}", *compiler, *dlss, targets=["caper64_renderer"])
     for directory in builds:
-        build("src/game", game_build(PLATFORM, directory.name, args.cpu),
-              f"-DSCOOBY_PRIVATE_BOOT_DIR={directory.as_posix()}", *cpu_options, targets=["caper-game"])
+        build("src/game", game_build(PLATFORM, directory.name),
+              f"-DSCOOBY_PRIVATE_BOOT_DIR={directory.as_posix()}",
+              f"-DPython3_EXECUTABLE={sys.executable}", targets=["caper-game"])
 
 
 if __name__ == "__main__":

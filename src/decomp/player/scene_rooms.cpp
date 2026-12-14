@@ -22,19 +22,19 @@ void playRoom(const Frame& frame) {
 }
 } // namespace
 
-void reset_room_events(uint8_t* ram,recomp_context* ctx) {
+void reset_room_events(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Address base = Word(ctx->r4);
     for(Word field:{0u,8u,12u,0x20u,0x60u,0x24u}) mem.put32(base+field,0);
 }
 
-void reset_episode_events(uint8_t* ram,recomp_context* ctx) {
+void reset_episode_events(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s1,Frame::s0,Frame::ra});
     for(Word i=0; i<roomCount; ++i) frame.call(0x8003DE30,{roomStates+i*stateSize});
     ctx->r2=0;
 }
 
-void leave_room(uint8_t* ram,recomp_context* ctx) {
+void leave_room(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     const auto mem = frame.mem;
     const auto active = [&] {
@@ -53,7 +53,7 @@ void leave_room(uint8_t* ram,recomp_context* ctx) {
     frame.call(engine(0x800607CC),{mem.u32(world::archive)});
 }
 
-void find_room_index(uint8_t* ram,recomp_context* ctx) {
+void find_room_index(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x10,{Frame::s2,Frame::s1,Frame::s0,Frame::s3,Frame::ra});
     const Address name = Word(ctx->r4);
     for(Word i=0;; ++i) {
@@ -73,7 +73,7 @@ void find_room_index(uint8_t* ram,recomp_context* ctx) {
     }
 }
 
-void run_episode_rooms(uint8_t* ram,recomp_context* ctx) {
+void run_episode_rooms(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x10,{Frame::s2,Frame::s0,Frame::ra,Frame::s3,Frame::s1});
     const auto mem = frame.mem;
     Word result=1;

@@ -6,7 +6,7 @@ using namespace score;
 // The two coefficient rows approximate opposite pitch changes. The decreasing
 // branch takes the reciprocal after evaluating the polynomial. Retain the
 // original mix of float powers and double coefficients.
-void pitch_ratio(uint8_t* ram,recomp_context* c) {
+void pitch_ratio(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const float shift=c->f12.fl;
     if (shift==0) { c->f0.fl=1; return; }
@@ -28,7 +28,7 @@ void pitch_ratio(uint8_t* ram,recomp_context* c) {
     c->f0.fl=float(c->f0.d);
 }
 
-void random_track_variation(uint8_t* ram,recomp_context* c) {
+void random_track_variation(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     constexpr auto seed=globals+32;
     c->r7=0x48000000;
@@ -45,7 +45,7 @@ void random_track_variation(uint8_t* ram,recomp_context* c) {
     c->f0.fl=float(int32_t(c->r4))*unit;
     c->r2=extend(TRUNC_W_S(c->f0.fl));
 }
-void reset_track_state(uint8_t* ram,recomp_context* c) {
+void reset_track_state(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const Word t=c->r4;
     c->r6=c->r4;
@@ -77,7 +77,7 @@ void reset_track_state(uint8_t* ram,recomp_context* c) {
     m.put8(t+0xc9,c->r7);
 }
 
-void choose_track_slot(uint8_t* ram,recomp_context* c) {
+void choose_track_slot(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const Word bank=c->r4;
     c->r6=0;
@@ -133,7 +133,7 @@ void choose_track_slot(uint8_t* ram,recomp_context* c) {
     c->r2=extend((int32_t(c->r5)%int32_t(c->r3))+4u);
 }
 
-void relocate_pointer_array(uint8_t* ram,recomp_context* c) {
+void relocate_pointer_array(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     c->r3=0;
     for (int i=0;i<int32_t(c->r6);i++) {
@@ -144,7 +144,7 @@ void relocate_pointer_array(uint8_t* ram,recomp_context* c) {
         c->r2=0;
     }
 }
-void relocate_sample_bank(uint8_t* ram,recomp_context* c) {
+void relocate_sample_bank(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,48,3,32);
     const Word bank=c->r4;
     c->r16=c->r17=c->r4; c->r18=c->r5;
@@ -195,7 +195,7 @@ void relocate_sample_bank(uint8_t* ram,recomp_context* c) {
     f.finish();
 }
 
-void start_sample_track(uint8_t* ram,recomp_context* c) {
+void start_sample_track(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,48,6);
     c->r17=extend(f.u32(f.frame+64)); c->r18=extend(f.u32(f.frame+68));
     c->r19=c->r4; c->r20=c->r5; c->r21=c->r6; c->r16=c->r7;

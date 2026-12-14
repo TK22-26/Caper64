@@ -15,7 +15,7 @@ constexpr uint32_t wideDivide=revision(0x8007fc48,0x8007fca8);
 
 // The two unsigned helpers have different, non-standard remainder registers.
 // Their callers in this library read those registers explicitly.
-void divide_long_by_word(uint8_t*,recomp_context* c) {
+void divide_long_by_word(uint8_t*,CpuContext* c) {
     const uint64_t dividend=join(c->r4,c->r5);
     const uint32_t divisor=c->r7;
     if (!divisor) { do_break(revision(0x8007fd50,0x8007fdb0)); return; }
@@ -23,7 +23,7 @@ void divide_long_by_word(uint8_t*,recomp_context* c) {
     c->r9=extend(dividend%divisor);
 }
 
-void divide_long_by_wide(uint8_t*,recomp_context* c) {
+void divide_long_by_wide(uint8_t*,CpuContext* c) {
     uint64_t remaining=join(c->r4,c->r5);
     uint64_t divisor=join(c->r6,c->r7);
     // Called only when the high word of the divisor is nonzero. Retain the
@@ -49,18 +49,18 @@ void divide_long_by_wide(uint8_t*,recomp_context* c) {
     c->r3=extend(quotient);
 }
 
-void unsigned_long_quotient(uint8_t* ram,recomp_context* c) {
+void unsigned_long_quotient(uint8_t* ram,CpuContext* c) {
     invoke(c->r6 ? wideDivide : narrowDivide,ram,c);
 }
 
-void unsigned_long_remainder(uint8_t* ram,recomp_context* c) {
+void unsigned_long_remainder(uint8_t* ram,CpuContext* c) {
     const bool wide=c->r6!=0;
     invoke(wide ? wideDivide : narrowDivide,ram,c);
     c->r2=wide ? extend(c->r4) : 0;
     c->r3=extend(wide ? c->r5 : c->r9);
 }
 
-void signed_long_quotient(uint8_t* ram,recomp_context* c) {
+void signed_long_quotient(uint8_t* ram,CpuContext* c) {
     const uint64_t dividend=join(c->r4,c->r5), divisor=join(c->r6,c->r7);
     if (dividend>>63) split(-dividend,c->r4,c->r5);
     if (divisor>>63) split(-divisor,c->r6,c->r7);

@@ -1,4 +1,5 @@
 #include "pad_menu.hpp"
+#include "scooby/ui_fonts.hpp"
 #include "../src/renderer/game_menu.hpp"
 #ifdef _WIN32
 #include "backends/imgui_impl_dx11.h"
@@ -9,9 +10,6 @@
 #include <stdexcept>
 
 namespace {
-const unsigned char font_data[] = {
-#include "pad_font.inc"
-};
 using Clock = std::chrono::steady_clock;
 }
 
@@ -30,10 +28,7 @@ struct PadMenu::Impl {
         io.LogFilename = nullptr;
         io.ConfigInputTrickleEventQueue = false;
         io.BackendFlags |= ImGuiBackendFlags_HasGamepad;
-        ImFontConfig cfg;
-        cfg.FontDataOwnedByAtlas = false;
-        cfg.OversampleH = cfg.OversampleV = 2;
-        io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char*>(font_data),sizeof(font_data),38.f,&cfg);
+        scooby::ui::load_fonts(io);
     }
     ~Impl() {
         ImGui::SetCurrentContext(context);
@@ -59,7 +54,9 @@ PadMenu::PadMenu() : impl(std::make_unique<Impl>()) {
 #endif
 PadMenu::~PadMenu() = default;
 
-void PadMenu::show() {
+void PadMenu::show(uint32_t languages, std::vector<int> resolutions) {
+    caper::menu::available_languages=languages|1u;
+    caper::menu::display_sizes=std::move(resolutions);
     auto& p = *impl;
     if (p.open) return;
     ImGui::SetCurrentContext(p.context);

@@ -17,7 +17,7 @@ int lookupItem(const Frame& frame,Address name) {
     return -1;
 }
 
-void changeItem(uint8_t* ram,recomp_context* ctx,const char* name,inv::Status next) {
+void changeItem(uint8_t* ram,CpuContext* ctx,const char* name,inv::Status next) {
     Frame frame(ram,ctx,name,0x28,0x10,{Frame::s3,Frame::s2,Frame::s1,Frame::s0,Frame::ra});
     const auto mem = frame.mem;
     const int found = lookupItem(frame,Word(ctx->r4));
@@ -39,21 +39,21 @@ void changeItem(uint8_t* ram,recomp_context* ctx,const char* name,inv::Status ne
     ctx->r3 = extend(flag);
 }
 
-void itemTest(uint8_t* ram,recomp_context* ctx,const char* name,inv::Status expected) {
+void itemTest(uint8_t* ram,CpuContext* ctx,const char* name,inv::Status expected) {
     Frame frame(ram,ctx,name,0x28,0x10,{Frame::s3,Frame::s2,Frame::s1,Frame::s4,Frame::s0,Frame::ra});
     const int index = lookupItem(frame,Word(ctx->r4));
     if(expected!=inv::Status::absent) ctx->r3 = Word(expected);
     ctx->r2 = index>=0 && (frame.mem.u8(frame.mem.u32(inv::flags)+Word(index))&0xF)==Word(expected);
 }
 
-void releaseTables(uint8_t* ram,recomp_context* ctx,const char* name,bool resetCount) {
+void releaseTables(uint8_t* ram,CpuContext* ctx,const char* name,bool resetCount) {
     Frame frame(ram,ctx,name,0x18,0x10,{Frame::ra});
     inv::freePointer(frame,inv::flags);
     inv::freePointer(frame,inv::savedFlags);
     if(resetCount) frame.mem.put32(inv::count,0);
 }
 
-void copyInventory(uint8_t* ram,recomp_context* ctx,const char* name,bool restore) {
+void copyInventory(uint8_t* ram,CpuContext* ctx,const char* name,bool restore) {
     Memory mem{ram,name};
     const Word index = mem.u32(restore ? inv::savedIndex : inv::selected);
     const Word size = mem.u32(restore ? inv::savedCount : inv::count);
@@ -69,44 +69,44 @@ void copyInventory(uint8_t* ram,recomp_context* ctx,const char* name,bool restor
 }
 } // namespace
 
-void save_inventory_snapshot(uint8_t* ram,recomp_context* ctx) {
+void save_inventory_snapshot(uint8_t* ram,CpuContext* ctx) {
     copyInventory(ram,ctx,__func__,false);
 }
-void restore_inventory_snapshot(uint8_t* ram,recomp_context* ctx) {
+void restore_inventory_snapshot(uint8_t* ram,CpuContext* ctx) {
     copyInventory(ram,ctx,__func__,true);
 }
 
-void selected_item_matches(uint8_t* ram,recomp_context* ctx) {
+void selected_item_matches(uint8_t* ram,CpuContext* ctx) {
     const int index = Memory{ram,__func__}.s32(inv::selected);
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     ctx->r2 = index>=0 && matchesName(frame,Word(ctx->r4),Word(index));
 }
-void grant_item(uint8_t* ram,recomp_context* ctx) {
+void grant_item(uint8_t* ram,CpuContext* ctx) {
     changeItem(ram,ctx,__func__,inv::Status::held);
 }
-void consume_item(uint8_t* ram,recomp_context* ctx) {
+void consume_item(uint8_t* ram,CpuContext* ctx) {
     changeItem(ram,ctx,__func__,inv::Status::spent);
 }
-void reset_item(uint8_t* ram,recomp_context* ctx) {
+void reset_item(uint8_t* ram,CpuContext* ctx) {
     changeItem(ram,ctx,__func__,inv::Status::absent);
 }
-void item_held(uint8_t* ram,recomp_context* ctx) {
+void item_held(uint8_t* ram,CpuContext* ctx) {
     itemTest(ram,ctx,__func__,inv::Status::held);
 }
-void item_absent(uint8_t* ram,recomp_context* ctx) {
+void item_absent(uint8_t* ram,CpuContext* ctx) {
     itemTest(ram,ctx,__func__,inv::Status::absent);
 }
-void item_spent(uint8_t* ram,recomp_context* ctx) {
+void item_spent(uint8_t* ram,CpuContext* ctx) {
     itemTest(ram,ctx,__func__,inv::Status::spent);
 }
-void release_inventory_buffers(uint8_t* ram,recomp_context* ctx) {
+void release_inventory_buffers(uint8_t* ram,CpuContext* ctx) {
     releaseTables(ram,ctx,__func__,false);
 }
-void clear_inventory(uint8_t* ram,recomp_context* ctx) {
+void clear_inventory(uint8_t* ram,CpuContext* ctx) {
     releaseTables(ram,ctx,__func__,true);
 }
 
-void load_inventory(uint8_t* ram,recomp_context* ctx) {
+void load_inventory(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s1,Frame::s0,Frame::ra});
     const auto mem = frame.mem;
     const Word size = Word(ctx->r4);
@@ -134,7 +134,7 @@ void load_inventory(uint8_t* ram,recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-void initialize_inventory(uint8_t* ram,recomp_context* ctx) {
+void initialize_inventory(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     mem.put32(inv::selected,-1u);
     mem.put32(inv::lastAdded,-1u);

@@ -44,10 +44,10 @@ struct Guest {
     void pair(Word address, uint64_t value) const {
         scooby_memory_write(ram, extend(address), 8, value, "OS exception");
     }
-    void call(Word address, recomp_context& cpu) const {
+    void call(Word address, CpuContext& cpu) const {
         get_function(int32_t(address))(ram, &cpu);
     }
-    void enqueue(Word thread, recomp_context& cpu) const {
+    void enqueue(Word thread, CpuContext& cpu) const {
         cpu.r4 = extend(BOOT_RUN_QUEUE);
         cpu.r5 = extend(thread);
         call(BOOT_OS_ENQUEUE, cpu);
@@ -56,9 +56,9 @@ struct Guest {
 
 // The saved thread layout omits zero and the two kernel registers.
 // Copy through byte views to avoid indexing across named struct members.
-void save_registers(Guest mem, Word thread, const recomp_context& cpu, const Exception& trap) {
-    static_assert(offsetof(recomp_context, r31) == offsetof(recomp_context, r0) + 31 * sizeof(gpr));
-    static_assert(offsetof(recomp_context, f31) == offsetof(recomp_context, f0) + 31 * sizeof(fpr));
+void save_registers(Guest mem, Word thread, const CpuContext& cpu, const Exception& trap) {
+    static_assert(offsetof(CpuContext, r31) == offsetof(CpuContext, r0) + 31 * sizeof(gpr));
+    static_assert(offsetof(CpuContext, f31) == offsetof(CpuContext, f0) + 31 * sizeof(fpr));
     const auto* bytes = reinterpret_cast<const unsigned char*>(&cpu);
     auto slot = [&](size_t offset) {
         uint64_t value;
@@ -75,7 +75,7 @@ void save_registers(Guest mem, Word thread, const recomp_context& cpu, const Exc
     Word out = thread + 0x20;
     for (unsigned r = 1; r <= 31; ++r) {
         if (r == 26 || r == 27) continue;
-        mem.pair(out, slot(offsetof(recomp_context, r0) + r * sizeof(gpr)));
+        mem.pair(out, slot(offsetof(CpuContext, r0) + r * sizeof(gpr)));
         out += 8;
     }
     mem.pair(thread + 0x108, cpu.lo);
@@ -84,7 +84,7 @@ void save_registers(Guest mem, Word thread, const recomp_context& cpu, const Exc
     if (mem.read(thread + 0x18)) {
         if (trap.fpcsr) mem.write(thread + 0x12c, *trap.fpcsr);
         for (unsigned i = 0; i < 16; ++i)
-            mem.pair(thread + 0x130 + i * 8, slot(offsetof(recomp_context, f0) + 2 * i * sizeof(fpr)));
+            mem.pair(thread + 0x130 + i * 8, slot(offsetof(CpuContext, f0) + 2 * i * sizeof(fpr)));
     }
 }
 
@@ -98,7 +98,7 @@ class Handler {
     Guest mem;
     scooby::BootDevices& devices;
     Word thread;
-    recomp_context work;
+    CpuContext work;
     void (*retrace)();
 
     void post(Event event) {
@@ -193,13 +193,12 @@ class Handler {
 
 public:
     Handler(Guest memory, scooby::BootDevices& hw, Word running,
-            const recomp_context& cpu, void (*on_video)())
+            const CpuContext& cpu, void (*on_video)())
         : mem(memory), devices(hw), thread(running), work(cpu), retrace(on_video) {
-        work.f_odd = work.mips3_float_mode ? &work.f1.u32l : &work.f0.u32h;
         work.status_reg &= ~3u;
     }
 
-    void enter(const recomp_context& cpu, Exception& trap) {
+    void enter(const CpuContext& cpu, Exception& trap) {
         save_registers(mem, thread, cpu, trap);
         const auto global = mem.read(BOOT_GLOBAL_MASK);
         Word saved = cpu.status_reg | 2u;
@@ -242,7 +241,7 @@ public:
 };
 } // namespace
 
-void send_event(uint8_t* ram, recomp_context& cpu) {
+void send_event(uint8_t* ram, CpuContext& cpu) {
     const Guest mem{ram};
     const auto offset = Word(cpu.r4);
     if (offset % 8 || offset >= 16 * 8)
@@ -276,7 +275,7 @@ void send_event(uint8_t* ram, recomp_context& cpu) {
 }
 
 void handle_exception(uint8_t* ram, scooby::BootDevices& devices, Word running,
-                      const recomp_context& interrupted, Exception& exception,
+                      const CpuContext& interrupted, Exception& exception,
                       void (*video_retrace)()) {
     if (!running || running == BOOT_THREAD_TAIL)
         throw std::runtime_error("OS exception without a running thread");

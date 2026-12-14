@@ -6,14 +6,14 @@ using namespace player;
 using scene::data;
 using scene::engine;
 
-void restore_cutscene_camera(uint8_t* ram,recomp_context* ctx) {
+void restore_cutscene_camera(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Address old=mem.u32(Word(ctx->r4)+0xA8);
     mem.put32(world::activeCamera,old);
     ctx->r2=extend(old);
 }
 
-void tint_cutscene_color(uint8_t* ram,recomp_context* ctx) {
+void tint_cutscene_color(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Word intensity=Word(ctx->r4);
     for(unsigned i=0;i<3;++i) {
@@ -24,7 +24,7 @@ void tint_cutscene_color(uint8_t* ram,recomp_context* ctx) {
     }
 }
 
-void create_cutscene_director(uint8_t* ram,recomp_context* ctx) {
+void create_cutscene_director(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x40,0x20,{Frame::s4,Frame::s5,Frame::ra,Frame::s3,
                                             Frame::s2,Frame::s1,Frame::s0});
     auto mem=frame.mem;
@@ -73,13 +73,13 @@ void create_cutscene_director(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(director);
 }
 
-void start_named_cutscene(uint8_t* ram,recomp_context* ctx) {
+void start_named_cutscene(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::s0,Frame::ra});
     const Address record=frame.call(0x80042608,{frame.mem.u32(data(0x800BBA7C)),Word(ctx->r4)});
     ctx->r2=record && frame.call(0x80044B64,{record});
 }
 
-void find_cutscene_actors(uint8_t* ram,recomp_context* ctx) {
+void find_cutscene_actors(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s0,Frame::s2,Frame::s1,Frame::ra});
     auto mem=frame.mem;
     const Address name=Word(ctx->r4);
@@ -93,7 +93,7 @@ void find_cutscene_actors(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(matches);
 }
 
-void play_cutscene_sound(uint8_t* ram,recomp_context* ctx) {
+void play_cutscene_sound(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::s0,Frame::ra});
     const Address body=Word(ctx->r4);
     Word sound=Word(ctx->r5), gain=4096;
@@ -105,7 +105,7 @@ void play_cutscene_sound(uint8_t* ram,recomp_context* ctx) {
     frame.mem.put32(body+0x12C,frame.call(entry::playSound,{body,sound&0xFFFF,0,gain}));
 }
 
-void update_cutscene_shadow(uint8_t* ram,recomp_context* ctx) {
+void update_cutscene_shadow(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s0,Frame::ra,Frame::s1});
     auto mem=frame.mem;
     const Address body=Word(ctx->r4), state=Word(ctx->r5);
@@ -130,7 +130,7 @@ void update_cutscene_shadow(uint8_t* ram,recomp_context* ctx) {
     ctx->r3=extend(translated);
 }
 
-void update_cutscene_actor(uint8_t* ram,recomp_context* ctx) {
+void update_cutscene_actor(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x10,{Frame::s1,Frame::ra,Frame::s5,Frame::s4,Frame::s3,Frame::s2,Frame::s0});
     auto mem=frame.mem;
     const Address body=Word(ctx->r4), state=body+actor::state;
@@ -147,7 +147,7 @@ void update_cutscene_actor(uint8_t* ram,recomp_context* ctx) {
     else ctx->r2=0;
 }
 
-void release_cutscene_item(uint8_t* ram,recomp_context* ctx) {
+void release_cutscene_item(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     const Address item=frame.mem.u32(Word(ctx->r4)+0xB8);
     if(item) frame.call(entry::releaseActor,{item});

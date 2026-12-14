@@ -3,11 +3,11 @@
 namespace recovered {
 using namespace player;
 
-void default_player_contact(uint8_t*, recomp_context* ctx) {
+void default_player_contact(uint8_t*, CpuContext* ctx) {
     ctx->r2 = 0;
 }
 
-void dispatch_player_contact(uint8_t* ram, recomp_context* ctx) {
+void dispatch_player_contact(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     const Address body = Word(ctx->r4);
     const Address other = Word(ctx->r5);
@@ -18,7 +18,7 @@ void dispatch_player_contact(uint8_t* ram, recomp_context* ctx) {
     else frame.call(entry::defaultContact);
 }
 
-void set_player_camera(uint8_t* ram, recomp_context* ctx) {
+void set_player_camera(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s0,Frame::s1,Frame::s2,Frame::ra});
     const Address body = Word(ctx->r4);
     const Address shot = Word(ctx->r5);
@@ -123,7 +123,7 @@ struct FloorMove {
 };
 } // namespace
 
-void move_player_on_floor(uint8_t* ram, recomp_context* ctx) {
+void move_player_on_floor(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x50,0x38,{Frame::s2,Frame::s0,Frame::s3,Frame::ra,Frame::s1});
     const Address body = Word(ctx->r4);
     const Address data = Word(ctx->r5);

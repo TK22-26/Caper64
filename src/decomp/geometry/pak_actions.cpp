@@ -404,7 +404,7 @@ struct Actions : Menu {
 
 } // namespace
 
-void handle_menu_action(uint8_t* ram, recomp_context* ctx) {
+void handle_menu_action(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem,*ctx,560,536,5};
     Actions action{{{mem,*ctx},frame.base},mem.u32(active_menu)};

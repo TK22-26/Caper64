@@ -3,7 +3,7 @@
 namespace recovered {
 using namespace io;
 
-void controller_post_command(uint8_t* ram, recomp_context* ctx) {
+void controller_post_command(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,0};
     f.mem.put16(pad_request,6);
     f.mem.put16(pad_request+2,uint16_t(ctx->r4));
@@ -14,25 +14,25 @@ void controller_post_command(uint8_t* ram, recomp_context* ctx) {
     f.call(send,pad_queue,pad_request,0);
 }
 
-void controller_post_port(uint8_t* ram, recomp_context* ctx) {
+void controller_post_port(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,0};
     f.mem.put16(pad_request,5);
     f.mem.put16(pad_request+2,uint16_t(ctx->r4));
     f.call(send,pad_queue,pad_request,0);
 }
 
-void controller_copy_input(uint8_t* ram, recomp_context* ctx) {
+void controller_copy_input(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,0};
     const Address destination = uint32_t(ctx->r4);
     f.call(transfer,pad_samples,destination,6*f.mem.u32(pad_count));
     ctx->r2 = 1;
 }
 
-void controller_serial_queue(uint8_t*, recomp_context* ctx) {
+void controller_serial_queue(uint8_t*, CpuContext* ctx) {
     ctx->r2 = extend(serial_queue);
 }
 
-void controller_lock_serial(uint8_t* ram, recomp_context* ctx) {
+void controller_lock_serial(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const Address queue = f.call(get_queue);
     const auto busy = f.mem.u32(serial_busy);
@@ -43,12 +43,12 @@ void controller_lock_serial(uint8_t* ram, recomp_context* ctx) {
     while (f.call(receive,queue,0,0)==0) {}
 }
 
-void controller_unlock_serial(uint8_t* ram, recomp_context* ctx) {
+void controller_unlock_serial(uint8_t* ram, CpuContext* ctx) {
     Memory m{ram,__func__};
     m.put32(serial_busy,0);
 }
 
-void controller_initialize(uint8_t* ram, recomp_context* ctx) {
+void controller_initialize(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,80,40,9};
     const auto m = f.mem;
     const Address count = uint32_t(ctx->r4);
@@ -85,7 +85,7 @@ void controller_initialize(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-void controller_detect_accessory(uint8_t* ram, recomp_context* ctx) {
+void controller_detect_accessory(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,144,120,4};
     const uint32_t port = uint32_t(ctx->r4);
     const bool controller_only = ctx->r5!=0;

@@ -103,7 +103,7 @@ struct Paragraph {
 };
 } // namespace
 
-void draw_wrapped_span(uint8_t* ram,recomp_context* ctx) {
+void draw_wrapped_span(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x80,0x58,{Frame::s7,Frame::ra,Frame::fp,Frame::s6,Frame::s5,
                                           Frame::s4,Frame::s3,Frame::s2,Frame::s1,Frame::s0});
     const auto mem = frame.mem;
@@ -117,7 +117,7 @@ void draw_wrapped_span(uint8_t* ram,recomp_context* ctx) {
     paragraph.draw(Word(ctx->r6));
 }
 
-void draw_wrapped_text(uint8_t* ram,recomp_context* ctx) {
+void draw_wrapped_text(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x58,0x30,{Frame::s0,Frame::s3,Frame::s4,Frame::s5,Frame::s6,
                                           Frame::fp,Frame::s2,Frame::s1,Frame::s7,Frame::ra});
     const auto mem = frame.mem;
@@ -134,7 +134,7 @@ void draw_wrapped_text(uint8_t* ram,recomp_context* ctx) {
     frame.call(0x8003E828,{font,text,length,align,x,y,width,clip,red,green,blue,alpha});
 }
 
-void draw_text_line(uint8_t* ram,recomp_context* ctx) {
+void draw_text_line(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x58,0x30,{Frame::s3,Frame::s5,Frame::s7,Frame::fp,Frame::s2,
                                           Frame::s6,Frame::s1,Frame::ra,Frame::s4,Frame::s0});
     const auto mem = frame.mem;

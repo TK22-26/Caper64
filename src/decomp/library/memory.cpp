@@ -1,6 +1,6 @@
 #include "bridge.hpp"
 namespace recovered {
-void clear_bytes(uint8_t* ram,recomp_context* c) {
+void clear_bytes(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     uint32_t dst=c->r4;
     int32_t remaining=c->r5;
@@ -28,7 +28,7 @@ void clear_bytes(uint8_t* ram,recomp_context* c) {
     c->r5=extend(dst+remaining);
 }
 
-void format_to_string(uint8_t* ram,recomp_context* c) {
+void format_to_string(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const uint32_t dst=c->r4, format=c->r5, frame=uint32_t(c->r29)-24;
     m.put32(frame+28,format);

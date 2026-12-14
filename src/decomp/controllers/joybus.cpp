@@ -32,7 +32,7 @@ uint32_t copy_packet(Memory mem,uint32_t src,uint32_t dst) {
 }
 } // namespace
 
-void pak_address_crc(uint8_t*,recomp_context* c) {
+void pak_address_crc(uint8_t*,CpuContext* c) {
     uint32_t crc=0;
     for (uint32_t mask=0x400;mask;mask>>=1)
         crc=shift_crc(crc,c->r4&mask,0x20,0x15);
@@ -41,7 +41,7 @@ void pak_address_crc(uint8_t*,recomp_context* c) {
     c->r2=crc&31;
 }
 
-void pak_page_crc(uint8_t* ram,recomp_context* c) {
+void pak_page_crc(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     uint32_t crc=0;
     for (uint32_t i=0;i<32;++i) {
@@ -54,7 +54,7 @@ void pak_page_crc(uint8_t* ram,recomp_context* c) {
     c->r2=crc&255;
 }
 
-void prepare_controller_query(uint8_t* ram,recomp_context* c) {
+void prepare_controller_query(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t scratch=uint32_t(c->r29)-16;
     const uint8_t query=c->r4;
@@ -80,7 +80,7 @@ void prepare_controller_query(uint8_t* ram,recomp_context* c) {
     c->r2=0xfe;
 }
 
-static void parse_status(uint8_t* ram,recomp_context* c,uint32_t source) {
+static void parse_status(uint8_t* ram,CpuContext* c,uint32_t source) {
     Memory mem{ram,__func__};
     const uint32_t scratch=uint32_t(c->r29)-16;
     uint8_t present=0;
@@ -106,10 +106,10 @@ static void parse_status(uint8_t* ram,recomp_context* c,uint32_t source) {
     mem.put8(c->r4,present);
 }
 
-void parse_controller_reply(uint8_t* ram,recomp_context* c) { parse_status(ram,c,packets); }
-void parse_pad_status(uint8_t* ram,recomp_context* c) { parse_status(ram,c,padPackets); }
+void parse_controller_reply(uint8_t* ram,CpuContext* c) { parse_status(ram,c,packets); }
+void parse_pad_status(uint8_t* ram,CpuContext* c) { parse_status(ram,c,padPackets); }
 
-void parse_pad_input(uint8_t* ram,recomp_context* c) {
+void parse_pad_input(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t scratch=uint32_t(c->r29)-16;
     c->r2=0;
@@ -129,7 +129,7 @@ void parse_pad_input(uint8_t* ram,recomp_context* c) {
     } while (port<mem.u8(ports));
 }
 
-static void build_packets(uint8_t* ram,recomp_context* c,bool sample) {
+static void build_packets(uint8_t* ram,CpuContext* c,bool sample) {
     Memory mem{ram,__func__};
     const uint32_t scratch=uint32_t(c->r29)-16;
     for (int offset=56;offset>=0;offset-=4) mem.put32(padPackets+offset,0);
@@ -159,10 +159,10 @@ static void build_packets(uint8_t* ram,recomp_context* c,bool sample) {
     mem.put8(cursor,0xfe);
     c->r2=0xfe;
 }
-void build_pad_query(uint8_t* ram,recomp_context* c) { build_packets(ram,c,false); }
-void build_pad_read(uint8_t* ram,recomp_context* c) { build_packets(ram,c,true); }
+void build_pad_query(uint8_t* ram,CpuContext* c) { build_packets(ram,c,false); }
+void build_pad_read(uint8_t* ram,CpuContext* c) { build_packets(ram,c,true); }
 
-void read_pad_status(uint8_t* ram,recomp_context* c) {
+void read_pad_status(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t frame=uint32_t(c->r29)-32;
     c->r29=extend(frame);
@@ -175,7 +175,7 @@ void read_pad_status(uint8_t* ram,recomp_context* c) {
 
 // The serial bus is shared by pad polling and Controller Pak traffic.
 // Skip sending the command again when the last command was already read.
-static void serial_request(uint8_t* ram,recomp_context* c,bool configure,bool query=false) {
+static void serial_request(uint8_t* ram,CpuContext* c,bool configure,bool query=false) {
     Memory mem{ram,__func__};
     const uint32_t frame=uint32_t(c->r29)-24;
     c->r29=extend(frame);
@@ -216,7 +216,7 @@ static void serial_request(uint8_t* ram,recomp_context* c,bool configure,bool qu
     c->r16=extend(mem.u32(frame+16));
     c->r29=extend(frame+24);
 }
-void set_pad_count(uint8_t* ram,recomp_context* c) { serial_request(ram,c,true); }
-void request_pad_query(uint8_t* ram,recomp_context* c) { serial_request(ram,c,false,true); }
-void request_pad_read(uint8_t* ram,recomp_context* c) { serial_request(ram,c,false); }
+void set_pad_count(uint8_t* ram,CpuContext* c) { serial_request(ram,c,true); }
+void request_pad_query(uint8_t* ram,CpuContext* c) { serial_request(ram,c,false,true); }
+void request_pad_read(uint8_t* ram,CpuContext* c) { serial_request(ram,c,false); }
 } // namespace recovered

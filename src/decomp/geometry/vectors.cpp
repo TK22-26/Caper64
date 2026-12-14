@@ -12,7 +12,7 @@ float length_squared(Vec3f v) {
     return v.x * v.x + v.y * v.y + v.z * v.z;
 }
 
-void return_length(recomp_context& cpu, Vec3i delta) {
+void return_length(CpuContext& cpu, Vec3i delta) {
     cpu.f12.fl = length_squared(as_float(delta));
     cpu.f0.u32l = truncate_word(std::sqrt(cpu.f12.fl));
     cpu.r2 = extend(cpu.f0.u32l);
@@ -20,7 +20,7 @@ void return_length(recomp_context& cpu, Vec3i delta) {
 
 // The compiled game calls its library square root only on an unordered
 // hardware result. The normal path stays single precision throughout.
-float checked_root(Memory mem, recomp_context& cpu, uint32_t frame) {
+float checked_root(Memory mem, CpuContext& cpu, uint32_t frame) {
     const float length = std::sqrt(cpu.f12.fl);
     if (!std::isnan(length)) return length;
     const auto saved_stack = cpu.r29;
@@ -30,7 +30,7 @@ float checked_root(Memory mem, recomp_context& cpu, uint32_t frame) {
     return cpu.f0.fl;
 }
 
-void float_distance(Memory mem, recomp_context& cpu, bool include_y) {
+void float_distance(Memory mem, CpuContext& cpu, bool include_y) {
     const uint32_t frame = cpu.r29 - 40;
     mem.put32(frame + 32, cpu.r31);
     const uint32_t from = cpu.r4, to = cpu.r5;
@@ -51,7 +51,7 @@ void float_distance(Memory mem, recomp_context& cpu, bool include_y) {
 
 enum class Encoding { integer_q12, floating_point };
 
-void normalize(Memory mem, recomp_context& cpu, Encoding encoding) {
+void normalize(Memory mem, CpuContext& cpu, Encoding encoding) {
     const uint32_t src = cpu.r4, dest = cpu.r5;
     const uint32_t frame = cpu.r29 - 48;
     mem.put32(frame + 16, cpu.r16);
@@ -117,19 +117,19 @@ float project_xz(Memory mem, uint32_t coefficients, uint32_t point) {
 
 } // namespace
 
-void sine_q12(uint8_t* ram, recomp_context* ctx) {
+void sine_q12(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     ctx->r4 = angle_offset(ctx->r4);
     ctx->r2 = extend(mem.s16(trig_table + ctx->r4));
 }
 
-void cosine_q12(uint8_t* ram, recomp_context* ctx) {
+void cosine_q12(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     ctx->r4 = angle_offset(ctx->r4);
     ctx->r2 = extend(mem.s16(trig_table + ctx->r4 + 2));
 }
 
-void arcsine_q12(uint8_t* ram, recomp_context* ctx) {
+void arcsine_q12(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const bool negative = int16_t(ctx->r4) < 0;
     uint32_t index = negative ? 0u - uint32_t(ctx->r4) : uint32_t(ctx->r4);
@@ -139,7 +139,7 @@ void arcsine_q12(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(int16_t(negative ? -angle : angle));
 }
 
-void scale_by_fraction(uint8_t*, recomp_context* ctx) {
+void scale_by_fraction(uint8_t*, CpuContext* ctx) {
     const uint32_t value = ctx->r4, numerator = ctx->r5, denominator = ctx->r6;
     if (numerator == denominator) {
         ctx->r2 = ctx->r4;
@@ -168,14 +168,14 @@ void scale_by_fraction(uint8_t*, recomp_context* ctx) {
     ctx->r7 = 0;
 }
 
-void length_int3(uint8_t* ram, recomp_context* ctx) {
+void length_int3(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     mem.put32(ctx->r29 - 8, ctx->r31);
     return_length(*ctx, integer_vector(mem, ctx->r4));
     ctx->r31 = extend(mem.u32(ctx->r29 - 8));
 }
 
-void distance_int3(uint8_t* ram, recomp_context* ctx) {
+void distance_int3(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     mem.put32(ctx->r29 - 8, ctx->r31);
     const uint32_t from = ctx->r4, to = ctx->r5;
@@ -189,23 +189,23 @@ void distance_int3(uint8_t* ram, recomp_context* ctx) {
     ctx->r31 = extend(mem.u32(ctx->r29 - 8));
 }
 
-void distance_float3(uint8_t* ram, recomp_context* ctx) {
+void distance_float3(uint8_t* ram, CpuContext* ctx) {
     float_distance({ram, __func__}, *ctx, true);
 }
 
-void distance_xz(uint8_t* ram, recomp_context* ctx) {
+void distance_xz(uint8_t* ram, CpuContext* ctx) {
     float_distance({ram, __func__}, *ctx, false);
 }
 
-void normalize_q12(uint8_t* ram, recomp_context* ctx) {
+void normalize_q12(uint8_t* ram, CpuContext* ctx) {
     normalize({ram, __func__}, *ctx, Encoding::integer_q12);
 }
 
-void normalize_float3(uint8_t* ram, recomp_context* ctx) {
+void normalize_float3(uint8_t* ram, CpuContext* ctx) {
     normalize({ram, __func__}, *ctx, Encoding::floating_point);
 }
 
-void clockwise_or_collinear(uint8_t* ram, recomp_context* ctx) {
+void clockwise_or_collinear(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const float ax = ctx->f12.fl, ay = ctx->f14.fl;
     const float bx = std::bit_cast<float>(uint32_t(ctx->r6));
@@ -215,13 +215,13 @@ void clockwise_or_collinear(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = ctx->f0.d <= 0.0;
 }
 
-void plane_height(uint8_t* ram, recomp_context* ctx) {
+void plane_height(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     ctx->f0.fl = project_xz(mem, ctx->r4 + 76, ctx->r5);
     ctx->r2 = extend(truncate_word(ctx->f0.fl));
 }
 
-void project_plane_xz(uint8_t* ram, recomp_context* ctx) {
+void project_plane_xz(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     for (int component : {0, 8}) {
         const uint32_t row = ctx->r4 + (component == 0 ? 88 : 100);

@@ -10,7 +10,7 @@ unsigned prefix_length(uint32_t word) {
     return 4;
 }
 
-void copy(Memory mem, recomp_context& state, bool limited) {
+void copy(Memory mem, CpuContext& state, bool limited) {
     uint32_t dest = state.r4, src = state.r5;
     uint32_t room = limited ? uint32_t(state.r6) : UINT32_MAX;
     state.r2 = extend(dest);
@@ -46,10 +46,10 @@ void copy(Memory mem, recomp_context& state, bool limited) {
 }
 } // namespace
 
-void copy_string(uint8_t* ram, recomp_context* c) { copy({ram,__func__},*c,false); }
-void copy_string_limit(uint8_t* ram, recomp_context* c) { copy({ram,__func__},*c,true); }
+void copy_string(uint8_t* ram, CpuContext* c) { copy({ram,__func__},*c,false); }
+void copy_string_limit(uint8_t* ram, CpuContext* c) { copy({ram,__func__},*c,true); }
 
-void compare_strings(uint8_t* ram, recomp_context* c) {
+void compare_strings(uint8_t* ram, CpuContext* c) {
     Memory mem{ram,__func__};
     uint32_t left = c->r4, right = c->r5;
     while ((left | right) & 3) {
@@ -86,7 +86,7 @@ void compare_strings(uint8_t* ram, recomp_context* c) {
     }
 }
 
-void append_string(uint8_t* ram, recomp_context* c) {
+void append_string(uint8_t* ram, CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t dest = c->r4;
     const uint32_t frame = uint32_t(c->r29) - 24;

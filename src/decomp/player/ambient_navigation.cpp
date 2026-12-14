@@ -9,7 +9,7 @@ void rotateSearch(const Frame& frame,Address work,Word angle) {
     mem.put32(work,0); mem.put32(work+4,angle); mem.put32(work+8,0);
     frame.call(entry::rotate,{work,frame.sp+0x18});
 }
-void copyPoint(Memory mem,Address to,Address from,recomp_context& cpu) {
+void copyPoint(Memory mem,Address to,Address from,CpuContext& cpu) {
     const Word x=mem.u32(from), y=mem.u32(from+4), z=mem.u32(from+8);
     mem.put32(to,x); mem.put32(to+4,y); mem.put32(to+8,z);
     cpu.r2=extend(x);
@@ -21,7 +21,7 @@ constexpr Address distanceTo=engine(0x80056D5C);
 
 // If the direct leg clips against the floor mesh, probe eight rotated
 // alternatives. Keep the nearest waypoint with an unobstructed second leg.
-void find_actor_detour(uint8_t* ram,recomp_context* ctx) {
+void find_actor_detour(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0xD0,0xA8,{Frame::fp,Frame::s0,Frame::s1,Frame::s2,Frame::ra,
                                             Frame::s7,Frame::s6,Frame::s5,Frame::s4,Frame::s3});
     auto mem=frame.mem;
@@ -75,7 +75,7 @@ void find_actor_detour(uint8_t* ram,recomp_context* ctx) {
 }
 
 // Sample an arc away from the target and choose the longest traversable ray.
-void find_actor_escape(uint8_t* ram,recomp_context* ctx) {
+void find_actor_escape(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0xB0,0x90,{Frame::s5,Frame::s2,Frame::s1,Frame::s6,Frame::s0,
                                             Frame::ra,Frame::s4,Frame::s3});
     auto mem=frame.mem;
@@ -110,7 +110,7 @@ void find_actor_escape(uint8_t* ram,recomp_context* ctx) {
     copyPoint(mem,result,best,*ctx);
 }
 
-void plan_actor_turn(uint8_t* ram,recomp_context* ctx) {
+void plan_actor_turn(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x20,{Frame::s0,Frame::s1,Frame::ra,Frame::s2});
     auto mem=frame.mem;
     const Address actor=Word(ctx->r4), state=Word(ctx->r5), target=frame.sp+0x10;

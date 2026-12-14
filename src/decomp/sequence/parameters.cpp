@@ -11,7 +11,7 @@ constexpr Word worker=globals+156;
 constexpr Word client=worker+4;
 constexpr Word receive=revision(0x800766d0,0x80076720);
 
-void vibrato(uint8_t* ram,recomp_context* c,bool down) {
+void vibrato(uint8_t* ram,CpuContext* c,bool down) {
     Memory m{ram,__func__};
     const Word t=c->r4, stream=c->r5;
     m.put8(t+0xb6,m.u8(stream));
@@ -34,9 +34,9 @@ void vibrato(uint8_t* ram,recomp_context* c,bool down) {
     c->r5=extend(stream+2); c->r2=extend(stream+3);
 }
 }
-void vibrato_up(uint8_t* ram,recomp_context* c) { vibrato(ram,c,false); }
-void vibrato_down(uint8_t* ram,recomp_context* c) { vibrato(ram,c,true); }
-void retune_track(uint8_t* ram,recomp_context* c) {
+void vibrato_up(uint8_t* ram,CpuContext* c) { vibrato(ram,c,false); }
+void vibrato_down(uint8_t* ram,CpuContext* c) { vibrato(ram,c,true); }
+void retune_track(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     c->r3=extend(m.s8(c->r5));
     c->f0.d=double(int32_t(c->r3))/constant(m,curveScale+32);
@@ -47,7 +47,7 @@ void retune_track(uint8_t* ram,recomp_context* c) {
     m.putf(c->r4+144,c->f0.fl);
     m.putf(c->r4+48,base+c->f0.fl);
 }
-void scale_pitch_curve(uint8_t* ram,recomp_context* c) {
+void scale_pitch_curve(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const float value=m.u8(c->r5);
     c->f0.d=double(value)*constant(m,curveScale+40);
@@ -56,7 +56,7 @@ void scale_pitch_curve(uint8_t* ram,recomp_context* c) {
     c->r2=extend(c->r5+1);
     m.putf(c->r4+108,c->f0.fl); m.putf(c->r4+36,c->f0.fl*pitch);
 }
-void spawn_child_track(uint8_t* ram,recomp_context* c) {
+void spawn_child_track(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,48,2,32);
     const Word parent=c->r4;
     c->r16=c->r4; c->r17=c->r5;
@@ -92,7 +92,7 @@ void spawn_child_track(uint8_t* ram,recomp_context* c) {
     f.finish();
 }
 
-void initialize_effect_engine(uint8_t* ram,recomp_context* c) {
+void initialize_effect_engine(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     c->r2=extend(m.u32(library));
     Frame f(ram,c,__func__,24,1);
@@ -111,7 +111,7 @@ void initialize_effect_engine(uint8_t* ram,recomp_context* c) {
     }
     f.finish();
 }
-void allocate_bus_delay(uint8_t* ram,recomp_context* c) {
+void allocate_bus_delay(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const auto state=m.u32(library+4);
     Frame f(ram,c,__func__,24,1);
@@ -123,7 +123,7 @@ void allocate_bus_delay(uint8_t* ram,recomp_context* c) {
     c->r2=extend(f.u32(c->r16+36));
     f.finish();
 }
-void select_effect_preset(uint8_t* ram,recomp_context* c) {
+void select_effect_preset(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const auto count=m.s32(presets);
     Frame f(ram,c,__func__,24,0);
@@ -141,7 +141,7 @@ void select_effect_preset(uint8_t* ram,recomp_context* c) {
     f.finish();
 }
 
-void resolve_sample_address(uint8_t* ram,recomp_context* c) {
+void resolve_sample_address(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,24,1);
     c->r16=c->r4;
     f.call(revision(0x8006db5c,0x8006dbac));
@@ -157,7 +157,7 @@ void resolve_sample_address(uint8_t* ram,recomp_context* c) {
     f.call(revision(0x80076190,0x800761e0));
     f.finish();
 }
-void subscribe_audio_worker(uint8_t* ram,recomp_context* c) {
+void subscribe_audio_worker(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,24,0);
     c->r4=88;
     f.call(revision(0x8006e1bc,0x8006e20c));
@@ -174,7 +174,7 @@ void subscribe_audio_worker(uint8_t* ram,recomp_context* c) {
     f.call(revision(0x80076dd8,0x80076e28));
     f.finish();
 }
-void wait_for_audio_frame(uint8_t* ram,recomp_context* c) {
+void wait_for_audio_frame(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,32,1,24);
     c->r16=1;
     do {

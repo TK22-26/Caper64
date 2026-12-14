@@ -6,7 +6,7 @@ constexpr auto readStatus = revision(0x8007d8e0,0x8007d940);
 constexpr auto writeStatus = revision(0x8007d8f0,0x8007d950);
 constexpr auto isBusy = revision(0x8007d8c0,0x8007d920);
 
-void issue_command(uint8_t* ram,recomp_context* c,uint32_t command,bool wait) {
+void issue_command(uint8_t* ram,CpuContext* c,uint32_t command,bool wait) {
     Memory m{ram,__func__};
     const auto frame=uint32_t(c->r29)-24;
     c->r29=extend(frame);
@@ -18,9 +18,9 @@ void issue_command(uint8_t* ram,recomp_context* c,uint32_t command,bool wait) {
     c->r29=extend(frame+24);
 }
 } // namespace
-void resume_signal_processor(uint8_t* ram,recomp_context* c) { issue_command(ram,c,0x125,true); }
-void request_task_yield(uint8_t* ram,recomp_context* c) { issue_command(ram,c,0x400,false); }
-void task_yielded(uint8_t* ram,recomp_context* c) {
+void resume_signal_processor(uint8_t* ram,CpuContext* c) { issue_command(ram,c,0x125,true); }
+void request_task_yield(uint8_t* ram,CpuContext* c) { issue_command(ram,c,0x400,false); }
+void task_yielded(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const auto frame=uint32_t(c->r29)-24;
     c->r29=extend(frame);

@@ -37,7 +37,7 @@ bool matches(Directory& f,Address field,Address key,unsigned size) {
 }
 } // namespace
 
-void pfs_file_count(uint8_t* ram,recomp_context* ctx) {
+void pfs_file_count(uint8_t* ram,CpuContext* ctx) {
     Directory f{ram,ctx,__func__,80,56,5};
     const Address total=uint32_t(ctx->r5), used=uint32_t(ctx->r6), entry=f.sp+16;
     if (!f.mounted()) {ctx->r2=uninitialized; return;}
@@ -53,7 +53,7 @@ void pfs_file_count(uint8_t* ram,recomp_context* ctx) {
     f.status();
 }
 
-void pfs_free_bytes(uint8_t* ram,recomp_context* ctx) {
+void pfs_free_bytes(uint8_t* ram,CpuContext* ctx) {
     Directory f{ram,ctx,__func__,0x130,0x110,6};
     const Address result=uint32_t(ctx->r5), table=f.sp+16;
     ctx->r18=extend(f.handle);
@@ -76,7 +76,7 @@ void pfs_free_bytes(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=0;
 }
 
-void pfs_find_file(uint8_t* ram,recomp_context* ctx) {
+void pfs_find_file(uint8_t* ram,CpuContext* ctx) {
     Directory f{ram,ctx,__func__,96,56,9};
     const auto company=uint16_t(ctx->r5);
     const auto game=uint32_t(ctx->r6);
@@ -102,7 +102,7 @@ void pfs_find_file(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=invalid_file;
 }
 
-void pfs_file_info(uint8_t* ram,recomp_context* ctx) {
+void pfs_file_info(uint8_t* ram,CpuContext* ctx) {
     Directory f{ram,ctx,__func__,0x150,0x130,6};
     const auto file=int32_t(ctx->r5);
     const Address out=uint32_t(ctx->r6), table=f.sp+16, entry=f.sp+0x110;
@@ -138,7 +138,7 @@ void pfs_file_info(uint8_t* ram,recomp_context* ctx) {
     f.status();
 }
 
-void pfs_release_pages(uint8_t* ram,recomp_context* ctx) {
+void pfs_release_pages(uint8_t* ram,CpuContext* ctx) {
     Memory m{ram,__func__};
     const Address handle=uint32_t(ctx->r4), inode=uint32_t(ctx->r5);
     const Address next=m.u32(uint32_t(ctx->r29)+16);
@@ -154,7 +154,7 @@ void pfs_release_pages(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=0;
 }
 
-void pfs_allocate_pages(uint8_t* ram,recomp_context* ctx) {
+void pfs_allocate_pages(uint8_t* ram,CpuContext* ctx) {
     Memory m{ram,__func__};
     const Address handle=uint32_t(ctx->r4), table=uint32_t(ctx->r5);
     const int requested=int32_t(ctx->r6);
@@ -196,7 +196,7 @@ void pfs_allocate_pages(uint8_t* ram,recomp_context* ctx) {
     }
 }
 
-void pfs_delete_file(uint8_t* ram,recomp_context* ctx) {
+void pfs_delete_file(uint8_t* ram,CpuContext* ctx) {
     Directory f{ram,ctx,__func__,0x160,0x140,6};
     const Address table=f.sp+24, entry=f.sp+0x118, file=f.sp+0x138, next=f.sp+0x13c;
     const auto suffix=f.mem.u32(f.sp+0x170);
@@ -434,12 +434,12 @@ uint32_t access_file(Directory& f) {
 }
 } // namespace
 
-void pfs_allocate_file(uint8_t* ram,recomp_context* ctx) {
+void pfs_allocate_file(uint8_t* ram,CpuContext* ctx) {
     Directory f{ram,ctx,__func__,0x298,0x270,9};
     ctx->r2=extend(create_file(f));
 }
 
-void pfs_access_file(uint8_t* ram,recomp_context* ctx) {
+void pfs_access_file(uint8_t* ram,CpuContext* ctx) {
     Directory f{ram,ctx,__func__,0x160,0x140,7};
     ctx->r2=extend(access_file(f));
 }

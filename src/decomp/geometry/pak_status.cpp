@@ -108,14 +108,14 @@ struct Recovery : Menu {
 
 } // namespace
 
-void resolve_pak_status(uint8_t* ram, recomp_context* ctx) {
+void resolve_pak_status(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 600, 560, 9};
     Recovery request{{{mem,*ctx},frame.base}, int32_t(ctx->r4), uint32_t(ctx->r5), uint32_t(ctx->r6)};
     ctx->r2 = extend(request.handle_result());
 }
 
-void request_pak_access(uint8_t* ram, recomp_context* ctx) {
+void request_pak_access(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 80, 40, 9};
     Menu menu{{mem,*ctx}, frame.base};
@@ -129,7 +129,7 @@ void request_pak_access(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void require_pak_save(uint8_t* ram, recomp_context* ctx) {
+void require_pak_save(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 72, 40, 6};
     Menu menu{{mem,*ctx}, frame.base};
@@ -148,7 +148,7 @@ void require_pak_save(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(status);
 }
 
-void startup_pak_check(uint8_t* ram, recomp_context* ctx) {
+void startup_pak_check(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 1};
     Menu menu{{mem,*ctx}, frame.base};
@@ -165,7 +165,7 @@ void startup_pak_check(uint8_t* ram, recomp_context* ctx) {
     mem.put32(startup_done,1);
 }
 
-void open_pak_manager(uint8_t* ram, recomp_context* ctx) {
+void open_pak_manager(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 2};
     Menu menu{{mem,*ctx}, frame.base};

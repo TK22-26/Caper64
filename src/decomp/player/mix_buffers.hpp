@@ -25,7 +25,7 @@ constexpr Word rate=64, blockSize=68, destination=72;
 struct Mixer {
     const Frame& frame;
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     explicit Mixer(const Frame& owner):frame(owner),mem(owner.mem),cpu(owner.cpu) {}
     Address base() const {return mem.u32(driver);}
     Word call(Address function,std::initializer_list<Word> args={}) const {return frame.call(function,args);}

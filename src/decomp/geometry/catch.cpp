@@ -117,7 +117,7 @@ void position_catcher(Scene scene, uint32_t actor, uint32_t settings) {
 
 } // namespace
 
-void catch_target_height(uint8_t* ram, recomp_context* ctx) {
+void catch_target_height(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t actor = ctx->r4;
     ctx->r3 = extend(mem.u32(actor + 356));
@@ -125,11 +125,11 @@ void catch_target_height(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(mem.u32(actor + (lower ? 320 : 316)));
 }
 
-void begin_catch_fade(uint8_t* ram, recomp_context* ctx) {
+void begin_catch_fade(uint8_t* ram, CpuContext* ctx) {
     Scene{{ram, __func__}, *ctx}.fade(ctx->r5 + 184, 9);
 }
 
-void finish_catch_round(uint8_t* ram, recomp_context* ctx) {
+void finish_catch_round(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 2};
     Scene scene{mem,*ctx};
@@ -152,7 +152,7 @@ void finish_catch_round(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void resolve_catch_contact(uint8_t* ram, recomp_context* ctx) {
+void resolve_catch_contact(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 96, 72, 4};
     const Actor actor{uint32_t(ctx->r4)}, falling{uint32_t(ctx->r5)};
@@ -166,7 +166,7 @@ void resolve_catch_contact(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = bounce_piece(scene, actor, falling, points);
 }
 
-void filter_catch_contact(uint8_t* ram, recomp_context* ctx) {
+void filter_catch_contact(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 0};
     ctx->r3 = extend(mem.u32(ctx->r5 + 4));
@@ -174,7 +174,7 @@ void filter_catch_contact(uint8_t* ram, recomp_context* ctx) {
     if (ctx->r3 == 10) invoke(0x8004BDF4, ram, ctx);
 }
 
-void spawn_catcher(uint8_t* ram, recomp_context* ctx) {
+void spawn_catcher(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 48, 32, 3};
     Scene scene{mem,*ctx};
@@ -206,7 +206,7 @@ void spawn_catcher(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(actor);
 }
 
-void start_catch_round(uint8_t* ram, recomp_context* ctx) {
+void start_catch_round(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 136, 104, 7};
     Scene scene{mem,*ctx};

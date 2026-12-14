@@ -16,7 +16,7 @@ bool still_pending(Frame& f,Word timer,Word elapsed) {
 }
 }
 
-void initialize_timers(uint8_t* ram,recomp_context* c) {
+void initialize_timers(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     c->r2=extend(m.u32(timerRoot));
     c->r4=c->r5=0;
@@ -28,7 +28,7 @@ void initialize_timers(uint8_t* ram,recomp_context* c) {
         m.put32(c->r2+offset,offset<8 ? c->r2 : 0);
 }
 
-void read_system_time(uint8_t* ram,recomp_context* c) {
+void read_system_time(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,40,__func__);
     f.push(5);
     f.call(disableIrq);
@@ -49,7 +49,7 @@ void read_system_time(uint8_t* ram,recomp_context* c) {
     f.pop(5);
 }
 
-void arm_timer_compare(uint8_t* ram,recomp_context* c) {
+void arm_timer_compare(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,40,__func__);
     f.save(32,c->r19); f.save(28,c->r18);
     f.save(36,c->r31); f.save(24,c->r16);
@@ -69,7 +69,7 @@ void arm_timer_compare(uint8_t* ram,recomp_context* c) {
     c->r29=extend(f.base+40);
 }
 
-void insert_timer(uint8_t* ram,recomp_context* c) {
+void insert_timer(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,32,__func__);
     f.push(3);
     const Word timer=c->r4;
@@ -104,7 +104,7 @@ void insert_timer(uint8_t* ram,recomp_context* c) {
     f.pop(3);
 }
 
-void schedule_timer(uint8_t* ram,recomp_context* c) {
+void schedule_timer(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,32,__func__);
     const auto repeat=f.pair(f.base+48);
     f.push(3);
@@ -144,7 +144,7 @@ void schedule_timer(uint8_t* ram,recomp_context* c) {
     f.pop(3);
 }
 
-void service_timer_interrupt(uint8_t* ram,recomp_context* c) {
+void service_timer_interrupt(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,24,__func__);
     c->r3=extend(f.u32(timerRoot));
     f.push(1);

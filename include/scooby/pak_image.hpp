@@ -6,6 +6,7 @@
 #include <filesystem>
 #include <span>
 #include <stdexcept>
+#include <vector>
 
 namespace scooby {
 
@@ -23,7 +24,7 @@ private:
 // A missing Pak is created with an empty single-bank filesystem.
 class PakSession final {
 public:
-    explicit PakSession(const std::filesystem::path& path);
+    explicit PakSession(const std::filesystem::path& path, bool create_if_missing=true);
     ~PakSession();
     PakSession(const PakSession&) = delete;
     PakSession& operator=(const PakSession&) = delete;
@@ -61,10 +62,23 @@ public:
     // changes. Errors leave dirty state available for a caller-controlled retry.
     bool flush();
 
+    struct Backup {
+        std::int64_t milliseconds;
+        std::uint32_t crc;
+        bool operator==(const Backup&) const = default;
+    };
+    static constexpr std::size_t backup_limit=10;
+    void set_backups(bool enabled) noexcept { backups_=enabled; }
+    static std::vector<Backup> history(const std::filesystem::path& pak);
+    // Restoring owns the normal session lock and retains an undo copy.
+    // A stale selection can never silently select a different backup.
+    static void restore(const std::filesystem::path& pak, Backup selection);
+
 private:
     std::filesystem::path path_;
     Image bytes_;
     Image original_;
+    bool backups_=false;
 };
 
 } // namespace scooby

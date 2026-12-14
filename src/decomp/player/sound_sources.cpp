@@ -31,7 +31,7 @@ bool updateSource(const Frame& frame,Address body,Address emitter) {
 }
 } // namespace
 
-void release_sound_source(uint8_t* ram,recomp_context* ctx) {
+void release_sound_source(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::s0,Frame::ra});
     const auto mem=frame.mem;
     const Address emitter=Word(ctx->r4);
@@ -54,14 +54,14 @@ void release_sound_source(uint8_t* ram,recomp_context* ctx) {
     frame.call(scene::release,{emitter});
 }
 
-void set_source_pitch(uint8_t* ram,recomp_context* ctx) {
+void set_source_pitch(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const float value=std::bit_cast<float>(Word(ctx->r5));
     const float pitch=limitPitch(mem,*ctx,value,data(0x80092CE8));
     mem.putf(Word(ctx->r4)+source::pitch,pitch);
 }
 
-void set_source_option(uint8_t* ram,recomp_context* ctx) {
+void set_source_option(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     const Address emitter=Word(ctx->r4);
     const Word option=Word(ctx->r5), previous=frame.mem.u32(emitter+source::parameter);
@@ -74,20 +74,20 @@ void set_source_option(uint8_t* ram,recomp_context* ctx) {
     }
 }
 
-void update_sound_source(uint8_t* ram,recomp_context* ctx) {
+void update_sound_source(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x18,{Frame::s1,Frame::s0,Frame::ra});
     FloatingFrame floating(frame,0x28,1);
     ctx->r2=updateSource(frame,Word(ctx->r4),Word(ctx->r5));
 }
 
-void update_sound_sources(uint8_t* ram,recomp_context* ctx) {
+void update_sound_sources(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::s0,Frame::ra});
     const auto mem=frame.mem;
     for(Address item=mem.u32(emitterList); item; item=mem.u32(item+source::next))
         frame.call(0x80039C48,{mem.u32(item+source::body),item});
 }
 
-void suspend_sound_sources(uint8_t* ram,recomp_context* ctx) {
+void suspend_sound_sources(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra,Frame::s0});
     const auto mem=frame.mem;
     frame.call(engine(0x80069FA8),{1,0});
@@ -97,7 +97,7 @@ void suspend_sound_sources(uint8_t* ram,recomp_context* ctx) {
     }
 }
 
-void resume_sound_sources(uint8_t* ram,recomp_context* ctx) {
+void resume_sound_sources(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x18,{Frame::s0,Frame::ra,Frame::s1});
     const auto mem=frame.mem;
     // Fred, we got you OUT of the coffin. Quit knocking.
@@ -110,7 +110,7 @@ void resume_sound_sources(uint8_t* ram,recomp_context* ctx) {
     }
 }
 
-void play_sound_effect(uint8_t* ram,recomp_context* ctx) {
+void play_sound_effect(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x40,0x28,{Frame::s2,Frame::s1,Frame::s3,Frame::s0,Frame::ra});
     const auto mem=frame.mem;
     const Address body=Word(ctx->r4);
@@ -132,7 +132,7 @@ void play_sound_effect(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(voice);
 }
 
-void update_listener_position(uint8_t* ram,recomp_context* ctx) {
+void update_listener_position(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Address src=Word(ctx->r4);
     const Word x=mem.u32(src), y=mem.u32(src+4), z=mem.u32(src+8);
@@ -143,7 +143,7 @@ void update_listener_position(uint8_t* ram,recomp_context* ctx) {
     ctx->r3=extend(y);
 }
 
-void update_listener_orientation(uint8_t* ram,recomp_context* ctx) {
+void update_listener_orientation(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     frame.call(engine(0x800589D0),{Word(ctx->r4),orientation});
 }

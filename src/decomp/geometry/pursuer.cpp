@@ -139,7 +139,7 @@ void start_pursuit(Scene scene, uint32_t state) {
 
 } // namespace
 
-void reset_pursuer(uint8_t* ram, recomp_context* ctx) {
+void reset_pursuer(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 136, 112, 4};
     Scene scene{mem, *ctx};
@@ -182,7 +182,7 @@ void reset_pursuer(uint8_t* ram, recomp_context* ctx) {
     else start_pursuit(scene, state);
 }
 
-void resume_pursuer(uint8_t* ram, recomp_context* ctx) {
+void resume_pursuer(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 0};
     ctx->r3 = extend(mem.u32(ctx->r5 + 4));
@@ -190,7 +190,7 @@ void resume_pursuer(uint8_t* ram, recomp_context* ctx) {
     if (ctx->r3 == 1) Scene{mem,*ctx}.call(0x800524CC, ctx->r4, ctx->r5, 0);
 }
 
-void move_pursuer(uint8_t* ram, recomp_context* ctx) {
+void move_pursuer(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 88, 72, 2};
     Scene scene{mem, *ctx};
@@ -219,7 +219,7 @@ void move_pursuer(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void tick_pursuer(uint8_t* ram, recomp_context* ctx) {
+void tick_pursuer(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 200, 184, 3};
     Scene scene{mem, *ctx};

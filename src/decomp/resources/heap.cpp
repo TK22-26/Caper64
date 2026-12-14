@@ -25,7 +25,7 @@ struct Heap {
         Address previous, block, successor;
         uint32_t remainder;
     };
-    Address take(uint32_t requested, bool high, uint32_t return_pc, recomp_context& cpu) {
+    Address take(uint32_t requested, bool high, uint32_t return_pc, CpuContext& cpu) {
         const uint32_t space = (requested + header + 15u) & ~15u;
         Candidate fit{};
         Address previous = 0;
@@ -62,7 +62,7 @@ struct Heap {
         return block+header;
     }
 
-    void release(Address ptr, recomp_context& cpu) {
+    void release(Address ptr, CpuContext& cpu) {
         mem.put32(count,mem.u32(count)-1);
         Address block = ptr-header;
         Address previous = 0;
@@ -97,7 +97,7 @@ struct Heap {
 };
 }
 
-void heap_initialize(uint8_t* ram, recomp_context* ctx) {
+void heap_initialize(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram,__func__};
     const uint32_t base = uint32_t(ctx->r4);
     const uint32_t length = uint32_t(ctx->r5) & ~7u;
@@ -110,14 +110,14 @@ void heap_initialize(uint8_t* ram, recomp_context* ctx) {
     ctx->r5 = extend(length);
 }
 
-void heap_allocation_count(uint8_t* ram, recomp_context* ctx) {
+void heap_allocation_count(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram,__func__};
     ctx->r2 = extend(mem.u32(Heap::count));
 }
 
 // Returns the address of the first malformed header, or zero when the
 // physical block walk ends exactly at the arena boundary.
-void heap_check_blocks(uint8_t* ram, recomp_context* ctx) {
+void heap_check_blocks(uint8_t* ram, CpuContext* ctx) {
     Heap heap{{ram,__func__}};
     auto block = heap.mem.u32(Heap::start);
     const auto end = block + heap.mem.u32(Heap::length);
@@ -133,7 +133,7 @@ void heap_check_blocks(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
-void heap_free_bytes(uint8_t* ram, recomp_context* ctx) {
+void heap_free_bytes(uint8_t* ram, CpuContext* ctx) {
     Heap heap{{ram,__func__}};
     uint32_t available = 0;
     for (auto block = heap.mem.u32(Heap::first_free); block; block=heap.next(block)) {
@@ -144,21 +144,21 @@ void heap_free_bytes(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(available);
 }
 
-void heap_take_low(uint8_t* ram, recomp_context* ctx) {
+void heap_take_low(uint8_t* ram, CpuContext* ctx) {
     Heap heap{{ram,__func__}};
     ctx->r2 = extend(heap.take(uint32_t(ctx->r4),false,uint32_t(ctx->r31),*ctx));
 }
-void heap_take_high(uint8_t* ram, recomp_context* ctx) {
+void heap_take_high(uint8_t* ram, CpuContext* ctx) {
     Heap heap{{ram,__func__}};
     ctx->r2 = extend(heap.take(uint32_t(ctx->r4),true,uint32_t(ctx->r31),*ctx));
 }
-void heap_return_block(uint8_t* ram, recomp_context* ctx) {
+void heap_return_block(uint8_t* ram, CpuContext* ctx) {
     Heap heap{{ram,__func__}};
     heap.release(uint32_t(ctx->r4),*ctx);
 }
 
 // Argument order is destination, byte count, byte value (unlike memset).
-void heap_fill(uint8_t* ram, recomp_context* ctx) {
+void heap_fill(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram,__func__};
     uint32_t out = uint32_t(ctx->r4);
     uint32_t bytes = uint32_t(ctx->r5);
@@ -200,23 +200,23 @@ void serialized_heap_operation(Frame& frame, Address operation) {
 }
 }
 
-void resource_free_capacity(uint8_t* ram, recomp_context* ctx) {
+void resource_free_capacity(uint8_t* ram, CpuContext* ctx) {
     Frame frame{ram,ctx,__func__,24,16,1};
     serialized_heap_operation(frame,entry::available);
 }
-void resource_allocate(uint8_t* ram, recomp_context* ctx) {
+void resource_allocate(uint8_t* ram, CpuContext* ctx) {
     Frame frame{ram,ctx,__func__,24,16,1};
     serialized_heap_operation(frame,entry::take_low);
 }
-void resource_allocate_high(uint8_t* ram, recomp_context* ctx) {
+void resource_allocate_high(uint8_t* ram, CpuContext* ctx) {
     Frame frame{ram,ctx,__func__,24,16,1};
     serialized_heap_operation(frame,entry::take_high);
 }
-void resource_deallocate(uint8_t* ram, recomp_context* ctx) {
+void resource_deallocate(uint8_t* ram, CpuContext* ctx) {
     Frame frame{ram,ctx,__func__,24,16,1};
     serialized_heap_operation(frame,entry::give_back);
 }
-void resource_allocate_clear(uint8_t* ram, recomp_context* ctx) {
+void resource_allocate_clear(uint8_t* ram, CpuContext* ctx) {
     Frame frame{ram,ctx,__func__,32,16,3};
     const auto size = uint32_t(ctx->r4);
     auto previous = frame.call(entry::set_mask,1u);
@@ -225,7 +225,7 @@ void resource_allocate_clear(uint8_t* ram, recomp_context* ctx) {
     frame.call(entry::set_mask,previous);
     ctx->r2 = extend(block);
 }
-void resource_arena_initialize(uint8_t* ram, recomp_context* ctx) {
+void resource_arena_initialize(uint8_t* ram, CpuContext* ctx) {
     Frame frame{ram,ctx,__func__,32,16,2};
     const auto arena = uint32_t(ctx->r4);
     const auto size = uint32_t(ctx->r5);

@@ -146,30 +146,30 @@ struct DelayLine : Mixer {
 namespace recovered {
 using namespace player;
 
-void set_delay_parameter(uint8_t* ram,recomp_context* ctx) {
+void set_delay_parameter(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     mix::DelayLine(frame).change(Word(ctx->r4),Word(ctx->r5),Word(ctx->r6));
     ctx->r2=0;
 }
-void load_delay_samples(uint8_t* ram,recomp_context* ctx) {
+void load_delay_samples(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x10,{Frame::s4,Frame::s5,Frame::s6,Frame::ra,
                                             Frame::s3,Frame::s2,Frame::s1,Frame::s0});
     ctx->r2=extend(mix::DelayLine(frame).transfer(false,Word(ctx->r4),Word(ctx->r5),Word(ctx->r6),
                                                   Word(ctx->r7),frame.mem.u32(frame.sp+0x40)));
 }
-void save_delay_samples(uint8_t* ram,recomp_context* ctx) {
+void save_delay_samples(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x10,{Frame::s6,Frame::s5,Frame::s4,Frame::ra,
                                             Frame::s3,Frame::s2,Frame::s1,Frame::s0});
     ctx->r2=extend(mix::DelayLine(frame).transfer(true,Word(ctx->r4),Word(ctx->r5),Word(ctx->r6),
                                                   mix::samples,Word(ctx->r7)));
 }
-void resample_delay_tap(uint8_t* ram,recomp_context* ctx) {
+void resample_delay_tap(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x48,0x18,{Frame::s1,Frame::s3,Frame::s5,Frame::ra,
                                             Frame::s4,Frame::s2,Frame::s0});
     FloatingFrame saved(frame,0x38,2);
     ctx->r2=extend(mix::DelayLine(frame).loadTap(Word(ctx->r4),Word(ctx->r5),Word(ctx->r6),Word(ctx->r7)));
 }
-void emit_low_pass_filter(uint8_t* ram,recomp_context* ctx) {
+void emit_low_pass_filter(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s2,Frame::s1,Frame::s0,Frame::ra});
     ctx->r2=extend(mix::DelayLine(frame).lowPass(Word(ctx->r4),Word(ctx->r5),Word(ctx->r6)));
 }

@@ -28,7 +28,7 @@ void write_ramp(Call& f,bool right) {
     f.put16(output+2,c.r2);
 }
 }
-void compute_gain_step(uint8_t* ram,recomp_context* c) {
+void compute_gain_step(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const auto samples=m.s32(c->r29+16);
     c->r5=extend(m.u32(c->r29+20));
@@ -62,7 +62,7 @@ void compute_gain_step(uint8_t* ram,recomp_context* c) {
     c->r2=extend(int16_t(c->r3));
 }
 
-void mix_voice_envelope(uint8_t* ram,recomp_context* c) {
+void mix_voice_envelope(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,56,4,32);
     const Word voice=c->r4;
     c->r17=c->r4; c->r19=c->r5;
@@ -107,7 +107,7 @@ void mix_voice_envelope(uint8_t* ram,recomp_context* c) {
     f.finish();
 }
 
-void create_delay_effect(uint8_t* ram,recomp_context* c) {
+void create_delay_effect(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,56,7,24);
     const Word config=c->r5;
     c->r16=c->r4; c->r22=c->r5; c->r21=c->r6;

@@ -15,9 +15,9 @@ constexpr Word interruptMask=revision(0x80091b70,0x80091bd0);
 // Most mixer calls spill a contiguous set of preserved registers and the
 // return address. Some leave padding or outgoing arguments below the spills.
 struct Call : Memory {
-    recomp_context& cpu;
+    CpuContext& cpu;
     Word base, bytes, first, count;
-    Call(uint8_t* ram,recomp_context* c,const char* fn,Word size,Word regs,Word offset=16)
+    Call(uint8_t* ram,CpuContext* c,const char* fn,Word size,Word regs,Word offset=16)
         :Memory{ram,fn},cpu(*c),base(Word(c->r29)-size),bytes(size),first(offset),count(regs) {
         c->r29=extend(base);
         if (count>=1) put32(base+first,c->r16);

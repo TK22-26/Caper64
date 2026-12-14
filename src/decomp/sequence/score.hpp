@@ -9,9 +9,9 @@ constexpr Word tracks=globals+8, extraTracks=globals+12;
 constexpr Word trackSize=316;
 constexpr Word transposeTable=revision(0x80093f58,0x80093fb8);
 struct Frame : Memory {
-    recomp_context& cpu;
+    CpuContext& cpu;
     const Word frame, size, offset, slots;
-    Frame(uint8_t* ram,recomp_context* c,const char* caller,Word bytes,Word count,Word begin=16)
+    Frame(uint8_t* ram,CpuContext* c,const char* caller,Word bytes,Word count,Word begin=16)
         :Memory{ram,caller}, cpu(*c),frame(Word(c->r29)-bytes),size(bytes),offset(begin),slots(count) {
         c->r29=extend(frame);
         Word at=frame+offset;

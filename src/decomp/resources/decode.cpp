@@ -3,7 +3,7 @@
 namespace recovered {
 // A resource key is a zero-terminated sequence of unsigned bytes. Only
 // the low eight bits select a bucket; the full rolling value feeds the next byte.
-void resource_name_hash(uint8_t* ram, recomp_context* ctx) {
+void resource_name_hash(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram,__func__};
     uint32_t cursor = uint32_t(ctx->r4);
     uint32_t hash = 0xAA;
@@ -39,7 +39,7 @@ struct Yay0Streams {
 
 // Contract of the cartridge routine: nonempty, well-formed stream with a
 // writable destination of exactly the declared size. It never checks the magic.
-void decode_yay0(uint8_t* ram, recomp_context* ctx) {
+void decode_yay0(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram,__func__};
     const uint32_t source = uint32_t(ctx->r4);
     uint32_t out = uint32_t(ctx->r5);

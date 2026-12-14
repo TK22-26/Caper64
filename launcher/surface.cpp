@@ -11,12 +11,13 @@
 #include <algorithm>
 #include "svg_renderer.hpp"
 #include "scene_motion.hpp"
+#include "localize.hpp"
 
 using Microsoft::WRL::ComPtr;
 namespace {
 void check(HRESULT result) {if(FAILED(result))throw std::runtime_error("Launcher graphics error "+std::to_string(uint32_t(result)));}
 std::string utf8(const std::filesystem::path& p){const auto s=p.u8string();return {s.begin(),s.end()};}
-struct LogSystem : SystemInterface_Win32 {
+struct LogSystem : scooby::launcher::LocalizedSystem<SystemInterface_Win32> {
     std::ofstream log;
     explicit LogSystem(const std::filesystem::path& file):log(file,std::ios::app){}
     bool LogMessage(Rml::Log::Type type,const Rml::String& text) override {log<<int(type)<<": "<<text<<'\n';log.flush();return true;}
@@ -66,7 +67,8 @@ Surface::Surface(HWND window,const std::filesystem::path& assets,const std::file
     Rml::LoadFontFace(utf8(fonts/"segoeuib.ttf"));
     if(!Rml::LoadFontFace(utf8(assets/"fonts/Creepster-Regular.ttf")) ||
        !Rml::LoadFontFace(utf8(assets/"fonts/Fredoka[wdth,wght].ttf")) ||
-       !Rml::LoadFontFace(utf8(assets/"fonts/JetBrainsMono[wght].ttf")))
+       !Rml::LoadFontFace(utf8(assets/"fonts/JetBrainsMono[wght].ttf")) ||
+       !Rml::LoadFontFace(utf8(assets/"fonts/CaperUI-Fallback.ttf"),true))
         throw std::runtime_error("Cannot load the bundled launcher fonts");
     }
     s.context=Rml::CreateContext("caper64-"+std::to_string(reinterpret_cast<uintptr_t>(window)),{1,1},s.renderer.get());

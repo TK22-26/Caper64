@@ -15,7 +15,7 @@ void allocate_array(Frame& f,Word heap,Word count,Word bytes) {
     f.call(revision(0x80075340,0x80075390));
 }
 }
-void initialize_mixer_channels(uint8_t* ram,recomp_context* c) {
+void initialize_mixer_channels(uint8_t* ram,CpuContext* c) {
     const Word config=c->r4;
     c->r3=extend(Memory{ram,__func__}.u32(driverSlot));
     const Word driver=c->r3;
@@ -98,7 +98,7 @@ void initialize_mixer_channels(uint8_t* ram,recomp_context* c) {
     c->r2=extend(f.u32(driverSlot)); f.put32(c->r2+40,heap);
     f.finish();
 }
-void allocate_effect_state(uint8_t* ram,recomp_context* c) {
+void allocate_effect_state(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,40,3,24);
     c->r17=c->r4; c->r18=c->r5; c->r16=c->r6;
     const Word heap=c->r6;
@@ -119,7 +119,7 @@ void allocate_effect_state(uint8_t* ram,recomp_context* c) {
     f.call(revision(0x8006d4c0,0x8006d510));
     f.finish();
 }
-void load_delay_preset(uint8_t* ram,recomp_context* c) {
+void load_delay_preset(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const auto driver=m.u32(effectEngine);
     Frame f(ram,c,__func__,48,6);

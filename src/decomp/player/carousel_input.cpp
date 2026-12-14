@@ -159,7 +159,7 @@ struct Carousel {
 };
 } // namespace
 
-void update_inventory_carousel(uint8_t* ram,recomp_context* ctx) {
+void update_inventory_carousel(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x18,{Frame::s1,Frame::s0,Frame::ra});
     const Carousel carousel{frame,frame.mem,Word(ctx->r4),Word(ctx->r5)};
     ctx->r16 = extend(carousel.previous);

@@ -77,7 +77,7 @@ void fitDialogue(const Frame& frame,Word capacity) {
 }
 } // namespace
 
-void prepare_dialogue_box(uint8_t* ram,recomp_context* ctx) {
+void prepare_dialogue_box(uint8_t* ram,CpuContext* ctx) {
     const Address text = Memory{ram,__func__}.u32(message);
     Frame frame(ram,ctx,__func__,0x28,0x10,{Frame::ra,Frame::s3,Frame::s2,Frame::s1,Frame::s0});
     const auto mem = frame.mem;
@@ -318,7 +318,7 @@ void tickDialogue(const Frame& frame,Address pad,Address previous) {
 } // namespace
 } // namespace player::hud
 
-void update_dialogue_input(uint8_t* ram,recomp_context* ctx) {
+void update_dialogue_input(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s0,Frame::s1,Frame::ra});
     const Address pad=Word(ctx->r4), previous=Word(ctx->r5);
     frame.call(0x80042970);

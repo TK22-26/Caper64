@@ -12,7 +12,7 @@ constexpr uint32_t triangle_stride = 132;
 
 struct Calls {
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
 
     // Calls that supply fewer than four integer arguments leave later slots live.
     void call(uint32_t entry) const { invoke(entry, mem.ram, &cpu); }
@@ -87,7 +87,7 @@ inline double read_double(Memory memory, uint32_t address) {
 // saves visible even in leaf cases that never call their math fallback.
 struct SavedFrame {
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     uint32_t base;
     unsigned bytes;
     uint32_t integer_spill, float_spill;
@@ -95,7 +95,7 @@ struct SavedFrame {
     gpr* integers[9];
     fpr* floats[6];
 
-    SavedFrame(Memory memory, recomp_context& context, unsigned size,
+    SavedFrame(Memory memory, CpuContext& context, unsigned size,
                unsigned gpr_offset, unsigned gpr_count, unsigned fp_offset = 0,
                unsigned fp_count = 0)
         : mem(memory), cpu(context), base(cpu.r29 - size), bytes(size),

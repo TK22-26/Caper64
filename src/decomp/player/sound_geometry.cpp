@@ -64,7 +64,7 @@ struct SpatialMix {
 };
 } // namespace
 
-void spatialize_sound(uint8_t* ram,recomp_context* ctx) {
+void spatialize_sound(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x60,0x40,{Frame::s5,Frame::s3,Frame::s4,Frame::ra,
                                           Frame::s2,Frame::s1,Frame::s0});
     SpatialMix mix{frame,frame.mem,Word(ctx->r4),Word(ctx->r5),Word(ctx->r6),Word(ctx->r7),
@@ -72,7 +72,7 @@ void spatialize_sound(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=mix.compute();
 }
 
-void sound_doppler_offset(uint8_t* ram,recomp_context* ctx) {
+void sound_doppler_offset(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Address previous=Word(ctx->r4)+0x34;
     const Word prior=mem.u32(previous), current=Word(ctx->r5);
@@ -84,7 +84,7 @@ void sound_doppler_offset(uint8_t* ram,recomp_context* ctx) {
     ctx->f0.fl=float(ctx->f0.d);
 }
 
-void build_sound_cone(uint8_t* ram,recomp_context* ctx) {
+void build_sound_cone(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x98,0x88,{Frame::ra,Frame::s2,Frame::s1,Frame::s0});
     const auto mem=frame.mem;
     const Address emitter=Word(ctx->r4), position=Word(ctx->r5);
@@ -119,7 +119,7 @@ void build_sound_cone(uint8_t* ram,recomp_context* ctx) {
     endpoint(second,emitter+0x2C);
 }
 
-void sound_cone_half_plane(uint8_t* ram,recomp_context* ctx) {
+void sound_cone_half_plane(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const float x=ctx->f12.fl, z=ctx->f14.fl;
     const float dx=std::bit_cast<float>(Word(ctx->r6))-x;
@@ -128,13 +128,16 @@ void sound_cone_half_plane(uint8_t* ram,recomp_context* ctx) {
     const float px=mem.f32(Word(ctx->r29)+0x10)-x;
     const float left=pz*dx, right=px*dz;
     ctx->f0.d=double(left-right);
-    ctx->f2.u32l=0;
-    if(ctx->mips3_float_mode) ctx->f3.u32l=0;
-    else ctx->f2.u32h=0;
+    if(ctx->mips3_float_mode) {
+        ctx->f2.u32l=0;
+        ctx->f3.u32l=0;
+    } else {
+        ctx->f2.u64=0;
+    }
     ctx->r2=ctx->f0.d<=ctx->f2.d;
 }
 
-void inside_sound_cone(uint8_t* ram,recomp_context* ctx) {
+void inside_sound_cone(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x18,{Frame::s0,Frame::s1,Frame::ra});
     const auto mem=frame.mem;
     const Address corners=Word(ctx->r4)+0x1C, point=Word(ctx->r5);

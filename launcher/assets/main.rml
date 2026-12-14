@@ -8,27 +8,27 @@
     <div id="clouds"><img id="scene-anim-15" src="art/anim-15.svg" style="left:0dp; top: 120dp; width: 480dp; height: 120dp;" data-motion="sd-cloud1" data-delay="0"/><img id="scene-anim-16" src="art/anim-16.svg" style="left:0dp; top: 220dp; width: 320dp; height: 90dp;" data-motion="sd-cloud2" data-delay="-137"/></div>
     <div id="ground"><img id="scene-static-36" src="art/static-36.svg" style="right: 0dp;left:auto; top: -452dp; width: 1280dp; height: 652dp;"/><img id="scene-static-37" src="art/static-37.svg" style="right: 0dp;left:auto; top: -452dp; width: 1280dp; height: 652dp;"/><img class="fog-wide" src="art/ground-fog-38.svg" data-motion="sd-fog1" style="bottom:-38dp;"/><img class="fog-wide" src="art/ground-fog-39.svg" data-motion="sd-fog2" data-delay="0" style="bottom:-68dp;"/><img id="hill" src="art/ground-front.svg"/><div id="bushes"><img id="scene-static-41" src="art/static-41.svg" style="left: 0dp; top: -452dp; width: 1280dp; height: 652dp;"/><img id="scene-anim-42" src="art/anim-42.svg" style="left: 535dp; top: 168dp; width: 25dp; height: 8dp;" data-motion="sd-eyes" data-delay="0"/><img id="scene-anim-43" src="art/anim-43.svg" style="left: 1174dp; top: 172dp; width: 19dp; height: 8dp;" data-motion="sd-eyes2" data-delay="-2.8"/></div></div>
     <div id="content"><div class="home-card">
-      <div class="eyebrow">NATIVE PC RECOMPILATION</div>
+      <div class="eyebrow" data-label="NATIVE PC PORT">NATIVE PC PORT</div>
       <h1 id="game-title">Caper<span>64</span></h1>
       <h2 class="subtitle">Scooby-Doo! Classic Creep Capers</h2>
       <div id="rom-card">
-        <button class="primary launch" id="import" data-action="rom"><span>Select ROM</span></button>
+        <button class="primary launch" id="import" data-action="rom"><span data-label="Select ROM">Select ROM</span></button>
         <p id="rom-status">Checking game files...</p>
       </div>
       <div id="play-card">
         <div class="play-row">
-          <button class="primary launch" id="play" data-action="play"><span class="play-icon"/><span>Play</span></button>
-          <button class="primary launch" id="session-stop" data-action="stop" style="display: none;"><span>Stop game</span></button>
-          <button id="swap-rom" data-action="rom"><span>Change ROM</span></button>
+          <button class="primary launch" id="play" data-action="play"><span class="play-icon"/><span data-label="Play">Play</span></button>
+          <button class="primary launch" id="session-stop" data-action="stop" style="display: none;"><span data-label="Stop game">Stop game</span></button>
+          <button id="swap-rom" data-action="rom"><span data-label="Change ROM">Change ROM</span></button>
         </div>
         <p id="revision"></p>
       </div>
     </div></div>
   </div>
   <div id="bar">
-    <button id="menu-game" data-action="menu-game"><span>Game</span></button><button id="menu-controllers" data-action="menu-controllers"><span>Controllers</span></button><button id="menu-video" data-action="menu-video"><span>Video</span></button><button id="menu-audio" data-action="menu-audio"><span>Audio</span></button><button id="menu-help" data-action="menu-help"><span>Help</span></button>
+    <button id="menu-game" data-action="menu-game"><span data-label="Game">Game</span></button><button id="menu-controllers" data-action="menu-controllers"><span data-label="Controllers">Controllers</span></button><button id="menu-video" data-action="menu-video"><span data-label="Video">Video</span></button><button id="menu-audio" data-action="menu-audio"><span data-label="Audio">Audio</span></button><button id="menu-enhancements" data-action="menu-enhancements"><span data-label="Enhancements">Enhancements</span></button><button id="menu-help" data-action="menu-help"><span data-label="Help">Help</span></button>
   </div>
   <div id="popup"></div>
-  <div id="footer"><span class="status-dot"/><span id="status"></span><button id="footer-play" data-action="play"><span id="footer-pad-a" class="footer-pad-a"><img src="art/footer-a-ring.svg"/><span>A</span></span><span>Play</span></button><button id="footer-menu" data-action="menu-game"><span class="keycap">ESC</span><span>Menu bar</span></button></div>
+  <div id="footer"><span class="status-dot"/><span id="status"></span><button id="footer-play" data-action="play"><span id="footer-pad-a" class="footer-pad-a"><img src="art/footer-a-ring.svg"/><span id="footer-confirm">A</span></span><span data-label="Play">Play</span></button><button id="footer-menu" data-action="menu-game"><span class="keycap">ESC</span><span data-label="Menu bar">Menu bar</span></button></div>
 </body>
 </rml>

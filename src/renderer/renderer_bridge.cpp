@@ -3,6 +3,10 @@
 #include "renderer_bridge.h"
 #include "hle/rt64_application.h"
 #include "game_overlay.hpp"
+#include "display_trial.hpp"
+#include "pad_feedback.hpp"
+#include "presentation.hpp"
+#include "dlssg/session.hpp"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -58,10 +62,14 @@ struct ReleaseGate {
 
 struct Context {
     scooby::frontend::Channel launcher;
-    caper::Window window{launcher};
     Preferences prefs=launcher.preferences();
+    caper::FrameSession generation;
+    caper::Window window{launcher};
+    caper::Presentation presentation;
     caper::Overlay overlay;
     ReleaseGate gate;
+    caper::PadFeedback feedback;
+    caper::DisplayTrial display_trial;
     bool ready=false, menu=false, open_pending=false, toggle_down=false, mute_down=false, fullscreen_down=false;
     bool opened_by_pad=false;
     uint64_t last_input_poll=0, last_redraw=0, save_at=0;
@@ -73,33 +81,54 @@ struct Context {
     std::array<uint32_t,14> vi{},last_vi{};
     uint32_t mi=0;
     std::unique_ptr<RT64::Application> app;
+    explicit Context(bool fallback=false): generation(prefs.game,fallback) {}
     ~Context() {
         save();
         if(app) app->end();
     }
     void save() {
         if(!save_at) return;
-        save_at=0;
         try {
-            launcher.configure(prefs);
+            if(display_trial.active()) {
+                // Never persist an unconfirmed mode, including during exit.
+                auto safe=prefs;
+                display_trial.revert(safe);
+                launcher.configure(safe);
+            } else launcher.configure(prefs);
             scooby::frontend::write(launcher->applied_serial,scooby::frontend::read(launcher->settings_serial));
+            overlay.save_failed=false;
+            save_at=0;
         } catch(const std::exception& e) {
-            std::fprintf(stderr,"Could not save game preferences: %s\n",e.what());
+            // A brief file lock should not lose the user's latest edits.
+            // Retry on resume, on exit or after the backoff if still open.
+            if(!overlay.save_failed.exchange(true))
+                std::fprintf(stderr,"Could not save game preferences: %s\n",e.what());
+            save_at=ticks()+1500;
         }
     }
-    void configure(const Preferences& p,bool initial=false) {
-        const auto& next=p.game;
-        const bool changed=next.resolution!=prefs.game.resolution || next.filtering!=prefs.game.filtering;
-        if(!initial && p.fullscreen!=prefs.fullscreen) window.apply(p,false);
-        auto& user=app->userConfig;
-        user.resolution=next.resolution==0?RT64::UserConfiguration::Resolution::Original:
-            next.resolution==1?RT64::UserConfiguration::Resolution::WindowIntegerScale:RT64::UserConfiguration::Resolution::Manual;
-        user.resolutionMultiplier=double(std::max(next.resolution,1));
-        user.filtering=next.filtering==0?RT64::UserConfiguration::Filtering::AntiAliasedPixelScaling:
-            next.filtering==1?RT64::UserConfiguration::Filtering::Linear:RT64::UserConfiguration::Filtering::Nearest;
+    void configure(const Preferences& p,bool initial=false,bool resized=false) {
+        const bool resize=!resized && !p.fullscreen && (p.width!=prefs.width || p.height!=prefs.height);
+        const bool switch_mode=p.window_mode()!=prefs.window_mode() || (p.window_mode()==2 &&
+            (p.display_width!=prefs.display_width || p.display_height!=prefs.display_height));
         if(!initial) {
+            if(resize || resized || switch_mode || p.game.resolution!=prefs.game.resolution ||
+               p.game.aspect!=prefs.game.aspect || p.game.upscaler!=prefs.game.upscaler)
+                generation.pause();
+            if(p.game.refresh!=prefs.game.refresh) generation.change(p.game);
+        }
+        const int actual=!initial && (resize || switch_mode) ? window.apply(p,resize) : p.window_mode();
+        presentation.configure(*app,p,initial,generation.enabled());
+        if(!initial) {
+            const int prior_width=prefs.display_width,prior_height=prefs.display_height;
             prefs=p;
-            if(changed) app->updateUserConfig(true);
+            if(switch_mode) {
+                window.sync_mode(prefs,actual);
+                if(window.retained_display.exchange(false)) {
+                    prefs.display_width=prior_width;
+                    prefs.display_height=prior_height;
+                    prefs.display_fallback=true;
+                }
+            }
             save_at=ticks()+250;
         }
     }
@@ -134,6 +163,8 @@ struct Context {
         // RT64 filters duplicate VIs. Repeat the last presentation if needed,
         // after both workers have finished using it. Never rerun game tasks.
         drain();
+        generation.pause();
+        presentation.pause(*app);
         const auto previous=app->state->presentId;
         const auto original=vi;
         vi=last_vi;
@@ -149,14 +180,22 @@ struct Context {
     void poll(uint64_t now) {
         using Action=caper::menu::Action;
         last_input_poll=now;
-        Controls input=window.poll(menu && !prefs.game.device ? -1 : prefs.game.device);
+        Controls input=window.poll(prefs.game.device);
+#ifdef _WIN32
+        // Alt+Tab normally restores the chosen mode on return. Notify the
+        // menu only if the window thread could no longer re-enter it.
+        if(window.display_lost.exchange(false) && prefs.window_mode()==2) {
+            window.sync_mode(prefs,1);
+            if(menu)overlay.sync(prefs);
+        }
+#endif
         const bool focus=window.focused();
-        scooby::frontend::write(launcher->gamepad_connected,input.connected);
         if(!focus) {
             // Keyboard and pointer input belong to the foreground app. The
             // selected pad can still drive the game and its controller menu.
             Controls background;
             background.connected=input.connected;
+            background.family=input.family;
             if(input.connected && !prefs.pause_inactive) background.pad=input.pad;
             input=background;
         }
@@ -175,10 +214,12 @@ struct Context {
 
         Preferences next=prefs;
         bool changed=false;
-        bool closing=false;
+        bool closing=false, keep=false, revert=false;
         if(menu) {
             bool modal=false;
-            const auto action=overlay.consume(next,change_menu,changed,modal);
+            const auto action=overlay.consume(next,change_menu && !display_trial.active(),changed,modal);
+            keep=action==Action::keep_display;
+            revert=action==Action::revert_display;
             if(modal) change_mode=change_mute=false;
             if(action==Action::reconnect) {
                 gate.hold(input);
@@ -186,13 +227,42 @@ struct Context {
             }
             closing=action==Action::resume || action==Action::quit;
             if(action==Action::quit) window.close_requested=true;
-        } else if(change_menu) {
+        } else if(change_menu && !display_trial.active()) {
             open_pending=!open_pending;
             // Keep the prompt device even after the release gate consumes the chord.
             opened_by_pad=chord;
         }
+        bool ended_trial=false;
+        if(display_trial.active()) {
+            change_mode=change_mute=false;
+            const bool timed_out=!display_trial.seconds(now);
+            if(keep || revert || timed_out || prefs.display_fallback) {
+                if(prefs.display_fallback) display_trial.deadline=0;
+                else display_trial.finish(next,keep && !timed_out);
+                ended_trial=changed=true;
+                closing=display_trial.opened_menu && menu;
+                overlay.end_display_prompt(closing);
+                gate.hold(input);
+            }
+        }
+        // A slot change takes effect on the next poll. Keep edits to the
+        // previous family with that device until the new sample arrives.
+        // The device may change on the same poll that closes the menu.
+        // Never deliver the old slot's sample to gameplay or vibration.
+        if(next.game.device!=prefs.game.device)input.connected=false;
+        scooby::frontend::write(launcher->gamepad_connected,input.connected);
+        const auto family=input.connected ? input.family : scooby::frontend::PadFamily::none;
+        const auto before=next.game.profiles.active;
+        if(scooby::frontend::select_profile(next.game,family)) {
+            feedback.reset(window);
+            if(menu)overlay.sync_controller(family);
+            if(before!=next.game.profiles.active)changed=true;
+            else prefs.game.profiles.connected=family;
+        }
         const auto size=window.resized.exchange(0);
-        if(size && !prefs.fullscreen) {
+        const bool resized=size && !prefs.fullscreen &&
+            (int(size>>16)!=prefs.width || int(size&0xffff)!=prefs.height);
+        if(resized) {
             next.width=int(size>>16);
             next.height=int(size&0xffff);
             changed=true;
@@ -200,18 +270,24 @@ struct Context {
         if(change_mode) { next.fullscreen=!next.fullscreen; changed=true; }
         if(change_mute) { next.game.muted=!next.game.muted; changed=true; }
         if(changed) {
-            configure(next);
-            if(menu && (size || change_mode || change_mute)) overlay.sync(prefs);
+            const auto previous=prefs;
+            configure(next,false,resized);
+            if(!ended_trial && (prefs.window_mode()!=previous.window_mode() ||
+               caper::DisplayTrial::size(prefs)!=caper::DisplayTrial::size(previous)))
+                display_trial.start(prefs,previous,now,menu);
+            if(menu && (ended_trial || resized || change_mode || change_mute || prefs.display_fallback))
+                overlay.sync(prefs);
         }
         if(closing) {
             gate.hold(input);
             menu=false;
             save();
-        } else if(open_pending && ready && can_control) {
+        } else if(!menu && (open_pending || display_trial.active()) && ready && can_control) {
             gate.hold(input);
             open_pending=false;
+            generation.pause();
             menu=true;
-            overlay.open(prefs,opened_by_pad);
+            overlay.open(prefs,opened_by_pad,scooby::frontend::display_sizes(window.handle));
             last_redraw=0;
         }
         if(save_at && (now>=save_at || window.close_requested)) save();
@@ -220,7 +296,7 @@ struct Context {
         if(mute) filtered.keys['M']=false;
         cached_input={};
         if(menu) {
-            overlay.input(filtered);
+            overlay.input(filtered,display_trial.seconds(now));
         } else if(can_control && !open_pending) {
             const auto mapped=scooby::frontend::map_input(prefs.game,filtered.keys,
                 filtered.connected ? &filtered.pad : nullptr);
@@ -233,60 +309,112 @@ struct Context {
             redraw();
         }
         cached_input.pause_requested=menu || (ready && prefs.pause_inactive && !focus);
+        if(cached_input.pause_requested || window.close_requested) generation.pause();
+        const bool vibrate=ready && input.connected && !cached_input.pause_requested &&
+            !open_pending && !window.close_requested;
+        feedback.sample(window,ram,header[0x3f^3]==1,prefs.game.device,vibrate ? prefs.game.rumble : 0);
         cached_input.settings_valid=1;
         cached_input.volume=prefs.game.volume;
         cached_input.muted=prefs.game.muted;
+        cached_input.language=prefs.game.language;
+        cached_input.backups=prefs.game.backups;
+        cached_input.wide_scale_q16=scooby::view::fixed_width(presentation.width);
     }
 };
 uint32_t beword(const uint8_t* bytes) {
     return uint32_t(bytes[0])<<24|uint32_t(bytes[1])<<16|uint32_t(bytes[2])<<8|bytes[3];
 }
 }
-void* scooby_renderer_create(uint8_t* ram,uint32_t bytes,const uint8_t* header,uint32_t api) {
+namespace {
+void* create_renderer(uint8_t* ram,uint32_t bytes,const uint8_t* header,uint32_t api,uint32_t languages,
+                      bool fallback,bool& attempted) {
+    ensure(ram && header && bytes==8*1024*1024 && !(api&~0x101u),"renderer ABI arguments invalid");
+    ensure((api&1)!=0,"Caper64 requires Vulkan");
+    auto context=std::make_unique<Context>(fallback);
+    attempted=context->generation.attempted_start();
+    context->ram=ram;
+    caper::menu::available_languages=languages|1u;
+    const auto requested_language=context->prefs.game.language;
+    context->prefs.game.language=scooby::frontend::installed_language(requested_language,languages);
+    for(unsigned i=0;i<64;++i) context->header[i^3]=header[i];
+    RT64::Application::Core core{};
+    core.window=context->window.handle; core.HEADER=context->header.data(); core.RDRAM=ram;
+    core.DMEM=context->dmem.data(); core.IMEM=context->imem.data(); core.MI_INTR_REG=&context->mi;
+    core.DPC_START_REG=&context->dpc[0]; core.DPC_END_REG=&context->dpc[1];
+    core.DPC_CURRENT_REG=&context->dpc[2]; core.DPC_STATUS_REG=&context->dpc[3];
+    core.DPC_CLOCK_REG=&context->dpc[4]; core.DPC_BUFBUSY_REG=&context->dpc[5];
+    core.DPC_PIPEBUSY_REG=&context->dpc[6]; core.DPC_TMEM_REG=&context->dpc[7];
+    core.VI_STATUS_REG=&context->vi[0]; core.VI_ORIGIN_REG=&context->vi[1]; core.VI_WIDTH_REG=&context->vi[2];
+    core.VI_INTR_REG=&context->vi[3]; core.VI_V_CURRENT_LINE_REG=&context->vi[4]; core.VI_TIMING_REG=&context->vi[5];
+    core.VI_V_SYNC_REG=&context->vi[6]; core.VI_H_SYNC_REG=&context->vi[7]; core.VI_LEAP_REG=&context->vi[8];
+    core.VI_H_START_REG=&context->vi[9]; core.VI_V_START_REG=&context->vi[10]; core.VI_V_BURST_REG=&context->vi[11];
+    core.VI_X_SCALE_REG=&context->vi[12]; core.VI_Y_SCALE_REG=&context->vi[13]; core.checkInterrupts=interrupt_callback;
+    RT64::ApplicationConfiguration config; config.appId="Caper64";
+    config.detectDataPath=false; config.useConfigurationFile=false;
+    context->app=std::make_unique<RT64::Application>(core,config);
+    auto& app=*context->app;
+    const auto selected=RT64::UserConfiguration::GraphicsAPI::Vulkan;
+    app.userConfig.graphicsAPI=selected; app.userConfig.developerMode=false; app.userConfig.idleWorkActive=false;
+    app.userConfig.resolution=RT64::UserConfiguration::Resolution::Original;
+    app.userConfig.aspectRatio=RT64::UserConfiguration::AspectRatio::Original;
+    app.userConfig.extAspectRatio=RT64::UserConfiguration::AspectRatio::Original;
+    app.userConfig.refreshRate=RT64::UserConfiguration::RefreshRate::Original;
+    app.userConfig.antialiasing=RT64::UserConfiguration::Antialiasing::None;
+    app.emulatorConfig.framebuffer.renderToRAM=true;
+    app.enhancementConfig.presentation.mode=RT64::EnhancementConfiguration::Presentation::Mode::Console;
+    app.enhancementConfig.presentation.removeBlackBorders=false;
+    app.enhancementConfig.rect.fixRectLR=false;
+    app.enhancementConfig.framebuffer.reinterpretFixULS=false;
+    context->configure(context->prefs,true);
+    context->overlay.attach();
+    const auto setup=app.setup(context->window.thread_id);
+    ensure(setup==RT64::Application::SetupResult::Success && app.device && app.swapChain && app.state &&
+           app.interpreter && app.workloadQueue && app.presentQueue && app.shaderLibrary &&
+           app.chosenGraphicsAPI==selected,"renderer device setup incomplete");
+    context->generation.ready();
+    if(context->generation.enabled())
+        context->presentation.configure(app,context->prefs,false,true);
+    context->overlay.init(app);
+    if(api&0x100) {
+        auto& prefs=context->prefs;
+        const int actual=context->window.show(prefs);
+        context->window.sync_mode(prefs,actual);
+        const auto now=ticks();
+        context->display_trial.start(prefs,{},now,false);
+        if(context->display_trial.active() || prefs.display_fallback || requested_language!=prefs.game.language)
+            context->save_at=now+250;
+    }
+    return context.release();
+}
+} // namespace
+
+void* scooby_renderer_create_v2(uint8_t* ram,uint32_t bytes,const uint8_t* header,uint32_t api,uint32_t languages) {
+    bool attempted=false;
     try {
-        ensure(ram && header && bytes==8*1024*1024 && !(api&~0x101u),"renderer ABI arguments invalid");
-        ensure((api&1)!=0,"Caper64 requires Vulkan");
-        auto context=std::make_unique<Context>(); context->ram=ram;
-        for(unsigned i=0;i<64;++i) context->header[i^3]=header[i];
-        RT64::Application::Core core{};
-        core.window=context->window.handle; core.HEADER=context->header.data(); core.RDRAM=ram;
-        core.DMEM=context->dmem.data(); core.IMEM=context->imem.data(); core.MI_INTR_REG=&context->mi;
-        core.DPC_START_REG=&context->dpc[0]; core.DPC_END_REG=&context->dpc[1];
-        core.DPC_CURRENT_REG=&context->dpc[2]; core.DPC_STATUS_REG=&context->dpc[3];
-        core.DPC_CLOCK_REG=&context->dpc[4]; core.DPC_BUFBUSY_REG=&context->dpc[5];
-        core.DPC_PIPEBUSY_REG=&context->dpc[6]; core.DPC_TMEM_REG=&context->dpc[7];
-        core.VI_STATUS_REG=&context->vi[0]; core.VI_ORIGIN_REG=&context->vi[1]; core.VI_WIDTH_REG=&context->vi[2];
-        core.VI_INTR_REG=&context->vi[3]; core.VI_V_CURRENT_LINE_REG=&context->vi[4]; core.VI_TIMING_REG=&context->vi[5];
-        core.VI_V_SYNC_REG=&context->vi[6]; core.VI_H_SYNC_REG=&context->vi[7]; core.VI_LEAP_REG=&context->vi[8];
-        core.VI_H_START_REG=&context->vi[9]; core.VI_V_START_REG=&context->vi[10]; core.VI_V_BURST_REG=&context->vi[11];
-        core.VI_X_SCALE_REG=&context->vi[12]; core.VI_Y_SCALE_REG=&context->vi[13]; core.checkInterrupts=interrupt_callback;
-        RT64::ApplicationConfiguration config; config.appId="Caper64";
-        config.detectDataPath=false; config.useConfigurationFile=false;
-        context->app=std::make_unique<RT64::Application>(core,config);
-        auto& app=*context->app;
-        const auto selected=RT64::UserConfiguration::GraphicsAPI::Vulkan;
-        app.userConfig.graphicsAPI=selected; app.userConfig.developerMode=false; app.userConfig.idleWorkActive=false;
-        app.userConfig.resolution=RT64::UserConfiguration::Resolution::Original;
-        app.userConfig.aspectRatio=RT64::UserConfiguration::AspectRatio::Original;
-        app.userConfig.extAspectRatio=RT64::UserConfiguration::AspectRatio::Original;
-        app.userConfig.refreshRate=RT64::UserConfiguration::RefreshRate::Original;
-        app.userConfig.antialiasing=RT64::UserConfiguration::Antialiasing::None;
-        app.emulatorConfig.framebuffer.renderToRAM=true;
-        app.enhancementConfig.presentation.mode=RT64::EnhancementConfiguration::Presentation::Mode::Console;
-        app.enhancementConfig.presentation.removeBlackBorders=false;
-        app.enhancementConfig.rect.fixRectLR=false;
-        app.enhancementConfig.framebuffer.reinterpretFixULS=false;
-        context->configure(context->prefs,true);
-        context->overlay.attach();
-        const auto setup=app.setup(context->window.thread_id);
-        ensure(setup==RT64::Application::SetupResult::Success && app.device && app.swapChain && app.state &&
-               app.interpreter && app.workloadQueue && app.presentQueue && app.shaderLibrary &&
-               app.chosenGraphicsAPI==selected,"renderer device setup incomplete");
-        context->overlay.init(app);
-        if(api&0x100) context->window.show(context->prefs);
-        return context.release();
+        return create_renderer(ram,bytes,header,api,languages,false,attempted);
+    } catch(const std::exception& error) {
+        last_error=error.what();
+        if(!attempted) return nullptr;
+        // The first context has released its workers, swap chain and Vulkan
+        // loader. A failed optional integration must not prevent startup.
+        std::fprintf(stderr,"Retrying renderer without DLSS Frame Generation (%s)\n",last_error.c_str());
+    }
+    try {
+        return create_renderer(ram,bytes,header,api,languages,true,attempted);
     } catch(const std::exception& error) { last_error=error.what(); return nullptr; }
 }
+
+#ifdef CAPER_HAS_DLSSG
+SCOOBY_RENDER_API void scooby_renderer_frame_event_v1(void* opaque,caper::timing::Event kind,uint32_t list) noexcept {
+    auto& c=*static_cast<Context*>(opaque);
+    if(c.menu || c.display_trial.active() || c.cached_input.pause_requested || c.window.close_requested) {
+        c.generation.pause();
+        return;
+    }
+    c.generation.event(kind,list);
+}
+#endif
+
 int scooby_renderer_task(void* opaque,const uint8_t* rsp,const uint32_t* vi,ScoobyRenderResult* result) {
     try {
         ensure(opaque && rsp && vi && result,"renderer task arguments invalid");
@@ -303,6 +431,8 @@ int scooby_renderer_task(void* opaque,const uint8_t* rsp,const uint32_t* vi,Scoo
         auto* gbi=app.interpreter->hleGBI;
         ensure(gbi && (gbi->ucode==RT64::GBIUCode::F3DEX2 || gbi->ucode==RT64::GBIUCode::L3DEX2),"unsupported graphics microcode");
         auto& state=*app.state;
+        c.presentation.begin(app,c.prefs,c.ram,c.header[0x3f^3]==1);
+        const bool watch_scene=c.prefs.game.refresh!=0 || c.prefs.game.aspect!=0;
         state.displayListAddress=start; ++state.displayListCounter;
         state.checkRDRAM(); state.listProcessBegin();
         auto* dl=reinterpret_cast<RT64::DisplayList*>(c.ram+start);
@@ -319,7 +449,28 @@ int scooby_renderer_task(void* opaque,const uint8_t* rsp,const uint32_t* vi,Scoo
             gbi=app.interpreter->hleGBI;
             ensure(gbi && (gbi->ucode==RT64::GBIUCode::F3DEX2 || gbi->ucode==RT64::GBIUCode::L3DEX2),"unsupported in-list microcode");
             auto function=gbi->map[op]; ensure(function!=nullptr,"unknown graphics opcode");
+            if(watch_scene) {
+                auto& scene=c.presentation.scenes.current;
+                if(dl->w0==0xDB080000 && dl->w1==0x3200CF00) {
+#ifdef CAPER_HAS_DLSSG
+                    if(c.generation.recording() && scene.world && !scene.hud)
+                        caper::dlssg::mark_hud(app);
+#endif
+                    scene.hud=true;
+                }
+                if(op==0xE9) {
+                    c.presentation.finish(app,c.prefs);
+#ifdef CAPER_HAS_DLSSG
+                    if(c.generation.recording()) {
+                        caper::dlssg::simulation_submit(state.workloadId+1,start);
+                        caper::dlssg::capture_scene(app,scene.complete(),scene.shot);
+                    }
+#endif
+                }
+            }
+            const bool camera=watch_scene && dl->w0==0xDA380005;
             function(&state,&dl);
+            if(camera) c.presentation.scenes.matrix(*state.rsp);
             if(dl) ++dl;
         }
         state.listProcessEnd(); state.spInterrupt();
@@ -336,7 +487,11 @@ int scooby_renderer_task(void* opaque,const uint8_t* rsp,const uint32_t* vi,Scoo
             result->width=fb->width; result->height=fb->height; result->pixel_size=fb->siz;
         }
         return 1;
-    } catch(const std::exception& error) { last_error=error.what(); return 0; }
+    } catch(const std::exception& error) {
+        if(opaque) static_cast<Context*>(opaque)->generation.pause();
+        last_error=error.what();
+        return 0;
+    }
 }
 int scooby_renderer_present(void* opaque,const uint32_t* vi) {
     try {
@@ -350,7 +505,7 @@ int scooby_renderer_destroy(void* opaque) {
     catch(const std::exception& error) { last_error=error.what(); return 0; }
 }
 const char* scooby_renderer_error() { return last_error.c_str(); }
-int scooby_renderer_input(void* opaque,ScoobyInputSample* sample) {
+int scooby_renderer_input_v2(void* opaque,ScoobyInputSample* sample) {
     try {
         if(!opaque || !sample) return 0;
         auto& c=*static_cast<Context*>(opaque);

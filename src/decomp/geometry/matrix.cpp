@@ -47,7 +47,7 @@ uint64_t wide_dot(Vec3i row, Vec3i v, bool duplicate_middle_low = false) {
     return x + y + z;
 }
 
-Vec3i wide_transform(const Basis& basis, Vec3i v, recomp_context& cpu,
+Vec3i wide_transform(const Basis& basis, Vec3i v, CpuContext& cpu,
                      const Vec3i* translation = nullptr) {
     const auto x = wide_dot(basis.x, v, translation != nullptr);
     const auto y = wide_dot(basis.y, v);
@@ -63,7 +63,7 @@ Vec3i wide_transform(const Basis& basis, Vec3i v, recomp_context& cpu,
     return result;
 }
 
-void multiply(Memory memory, recomp_context& cpu, bool affine) {
+void multiply(Memory memory, CpuContext& cpu, bool affine) {
     const uint32_t left = cpu.r4, right = cpu.r5, output = cpu.r6;
     const std::array<gpr*,8> saved{&cpu.r16, &cpu.r17, &cpu.r18, &cpu.r19,
                                    &cpu.r20, &cpu.r21, &cpu.r22, &cpu.r23};
@@ -168,7 +168,7 @@ void scale_axis(Memory memory, uint32_t column, int32_t scale) {
     memory.put32(column + 32, int32_t(product(z, scale)) / unit);
 }
 
-void apply_transpose(Memory memory, recomp_context& cpu, uint32_t operation) {
+void apply_transpose(Memory memory, CpuContext& cpu, uint32_t operation) {
     const auto input = cpu.r5, output = cpu.r6;
     const uint32_t frame = uint32_t(cpu.r29) - 96;
     memory.put32(frame + 80, cpu.r16);
@@ -194,43 +194,43 @@ void apply_transpose(Memory memory, recomp_context& cpu, uint32_t operation) {
 
 } // namespace
 
-void square_components(uint8_t* ram, recomp_context* ctx) {
+void square_components(uint8_t* ram, CpuContext* ctx) {
     Memory memory{ram, __func__};
     const auto v = integer_vector(memory, ctx->r4);
     store(memory, ctx->r5, Vec3i{int32_t(product(v.x,v.x)), int32_t(product(v.y,v.y)),
                                   int32_t(product(v.z,v.z))});
 }
 
-void transform_q12(uint8_t* ram, recomp_context* ctx) {
+void transform_q12(uint8_t* ram, CpuContext* ctx) {
     Memory memory{ram, __func__};
     const auto v = integer_vector(memory, ctx->r5);
     store(memory, ctx->r6, transform(load_basis(memory, ctx->r4), v, unit));
 }
 
-void transform_wide_q12(uint8_t* ram, recomp_context* ctx) {
+void transform_wide_q12(uint8_t* ram, CpuContext* ctx) {
     Memory memory{ram, __func__};
     const auto v = integer_vector(memory, ctx->r5);
     store(memory, ctx->r6, wide_transform(load_basis(memory, ctx->r4), v, *ctx));
 }
 
-void transform_unscaled(uint8_t* ram, recomp_context* ctx) {
+void transform_unscaled(uint8_t* ram, CpuContext* ctx) {
     Memory memory{ram, __func__};
     const auto v = integer_vector(memory, ctx->r5);
     store(memory, ctx->r6, transform(load_basis(memory, ctx->r4), v, 1));
 }
 
-void transpose_basis(uint8_t* ram, recomp_context* ctx) {
+void transpose_basis(uint8_t* ram, CpuContext* ctx) {
     Memory memory{ram, __func__};
     store_basis(memory, ctx->r5, transpose(load_basis(memory, ctx->r4)));
 }
 
-void euler_rotation_q12(uint8_t* ram, recomp_context* ctx) {
+void euler_rotation_q12(uint8_t* ram, CpuContext* ctx) {
     Memory memory{ram, __func__};
     const auto angles = integer_vector(memory, ctx->r4);
     store_basis(memory, ctx->r5, euler_basis(memory, angles));
 }
 
-void scaled_rotation_q12(uint8_t* ram, recomp_context* ctx) {
+void scaled_rotation_q12(uint8_t* ram, CpuContext* ctx) {
     Memory memory{ram, __func__};
     const uint32_t matrix = ctx->r6;
     const auto angles = integer_vector(memory, ctx->r4);
@@ -242,36 +242,36 @@ void scaled_rotation_q12(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(ctx->r5);
 }
 
-void multiply_basis_q12(uint8_t* ram, recomp_context* ctx) {
+void multiply_basis_q12(uint8_t* ram, CpuContext* ctx) {
     multiply({ram, __func__}, *ctx, false);
 }
 
-void compose_affine_q12(uint8_t* ram, recomp_context* ctx) {
+void compose_affine_q12(uint8_t* ram, CpuContext* ctx) {
     multiply({ram, __func__}, *ctx, true);
 }
 
-void multiply_transposed_basis(uint8_t* ram, recomp_context* ctx) {
+void multiply_transposed_basis(uint8_t* ram, CpuContext* ctx) {
     apply_transpose({ram, __func__}, *ctx, revision(0x80058620, 0x80058670));
 }
 
-void transform_transposed_unscaled(uint8_t* ram, recomp_context* ctx) {
+void transform_transposed_unscaled(uint8_t* ram, CpuContext* ctx) {
     apply_transpose({ram, __func__}, *ctx, revision(0x80057A90, 0x80057AE0));
 }
 
-void transform_transposed_wide_q12(uint8_t* ram, recomp_context* ctx) {
+void transform_transposed_wide_q12(uint8_t* ram, CpuContext* ctx) {
     apply_transpose({ram, __func__}, *ctx, revision(0x80057930, 0x80057980));
 }
 
-void transform_transposed_q12(uint8_t* ram, recomp_context* ctx) {
+void transform_transposed_q12(uint8_t* ram, CpuContext* ctx) {
     apply_transpose({ram, __func__}, *ctx, revision(0x800577F0, 0x80057840));
 }
 
-void pack_translation(uint8_t* ram, recomp_context* ctx) {
+void pack_translation(uint8_t* ram, CpuContext* ctx) {
     Memory memory{ram, __func__};
     write_row(memory, uint32_t(ctx->r5) + 24, pack(integer_vector(memory, ctx->r4), unit));
 }
 
-void copy_with_translation(uint8_t* ram, recomp_context* ctx) {
+void copy_with_translation(uint8_t* ram, CpuContext* ctx) {
     Memory memory{ram, __func__};
     const uint32_t source = ctx->r5, output = ctx->r6;
     const auto row = pack(integer_vector(memory, ctx->r4), unit);
@@ -289,19 +289,19 @@ void copy_with_translation(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void pack_basis(uint8_t* ram, recomp_context* ctx) {
+void pack_basis(uint8_t* ram, CpuContext* ctx) {
     pack_matrix({ram, __func__}, ctx->r4, ctx->r5, Packing::basis_only);
 }
 
-void pack_affine_matrix(uint8_t* ram, recomp_context* ctx) {
+void pack_affine_matrix(uint8_t* ram, CpuContext* ctx) {
     pack_matrix({ram, __func__}, ctx->r4, ctx->r5, Packing::affine);
 }
 
-void pack_homogeneous_matrix(uint8_t* ram, recomp_context* ctx) {
+void pack_homogeneous_matrix(uint8_t* ram, CpuContext* ctx) {
     pack_matrix({ram, __func__}, ctx->r4, ctx->r5, Packing::homogeneous);
 }
 
-void diagonal_scale_basis(uint8_t* ram, recomp_context* ctx) {
+void diagonal_scale_basis(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     // Scaling changes the 3x3 basis only. Keep the translation and bottom row.
     const auto axes = integer_vector(mem, ctx->r4);

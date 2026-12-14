@@ -4,7 +4,7 @@ namespace recovered {
 using namespace player;
 namespace inv = inventory;
 
-void draw_inventory_caption(uint8_t* ram,recomp_context* ctx) {
+void draw_inventory_caption(uint8_t* ram,CpuContext* ctx) {
     const Word count = Memory{ram,__func__}.u32(inv::menuCount);
     Frame frame(ram,ctx,__func__,0x50,0x40,{Frame::ra,Frame::s1,Frame::s0});
     const auto mem = frame.mem;
@@ -50,7 +50,7 @@ void draw_inventory_caption(uint8_t* ram,recomp_context* ctx) {
     frame.call(0x8003EAF8,{font,caption,1,left,baseline,boxWidth,textRect,196,196,196,255});
 }
 
-void has_inventory_items(uint8_t* ram,recomp_context* ctx) {
+void has_inventory_items(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     Address cursor = mem.u32(inv::flags);
     const Address end = cursor+mem.u32(inv::count);
@@ -95,7 +95,7 @@ void renderInventory(const Frame& frame) {
 }
 } // namespace
 
-void inventory_screen(uint8_t* ram,recomp_context* ctx) {
+void inventory_screen(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x48,0x28,{Frame::s3,Frame::s0,Frame::ra,Frame::s6,
                                          Frame::s5,Frame::s4,Frame::s2,Frame::s1});
     const Address message = frame.sp+0x20;

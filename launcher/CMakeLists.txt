@@ -27,6 +27,12 @@ FetchContent_MakeAvailable(rmlui)
 
 if(WIN32)
     add_executable(Caper64 WIN32 app.cpp surface.cpp app.rc)
+    option(CAPER_ENABLE_DLSSG "Offer DLSS Frame Generation with a compatible renderer" OFF)
+    if(CAPER_ENABLE_DLSSG)
+        target_sources(Caper64 PRIVATE ../src/runtime/windows_frame_generation.cpp)
+        target_compile_definitions(Caper64 PRIVATE CAPER_HAS_DLSSG=1)
+        target_link_libraries(Caper64 PRIVATE gdi32)
+    endif()
     set(sdl_root "${CAPER_ROOT}/external/rt64/src/contrib/mupen64plus-win32-deps/SDL2-2.26.3")
     target_include_directories(Caper64 PRIVATE "${sdl_root}/include")
     target_compile_definitions(Caper64 PRIVATE SDL_MAIN_HANDLED)
@@ -49,6 +55,7 @@ else()
     target_link_libraries(Caper64 PRIVATE PkgConfig::SDL2 PkgConfig::RSVG ${CMAKE_DL_LIBS})
 endif()
 target_compile_features(Caper64 PRIVATE cxx_std_20)
+target_sources(Caper64 PRIVATE "${CAPER_ROOT}/src/runtime/pak_image.cpp" "${CAPER_ROOT}/src/runtime/ui_text.cpp")
 target_compile_definitions(Caper64 PRIVATE CAPER_VERSION="${CAPER_VERSION}")
 target_include_directories(Caper64 PRIVATE "${CAPER_ROOT}/include" "${CAPER_ROOT}/external/rt64/src/contrib/json")
 target_link_libraries(Caper64 PRIVATE RmlUi::RmlUi)
@@ -56,11 +63,7 @@ target_link_libraries(Caper64 PRIVATE RmlUi::RmlUi)
 # Draw the gamepad settings over the main RmlUi surface. Only ImGui's core
 # and one native drawing backend are needed. Input stays in the launcher.
 set(pad_imgui "${CAPER_ROOT}/external/rt64/src/contrib/imgui")
-set(pad_font "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/Fredoka[wdth,wght].ttf")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${pad_font}")
-file(READ "${pad_font}" pad_font_data HEX)
-string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," pad_font_data "${pad_font_data}")
-file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/pad_font.inc" CONTENT "${pad_font_data}" @ONLY)
+include("${CAPER_ROOT}/packaging/ui_fonts.cmake")
 target_include_directories(Caper64 PRIVATE "${pad_imgui}/.." "${pad_imgui}" "${CMAKE_CURRENT_BINARY_DIR}")
 target_sources(Caper64 PRIVATE pad_menu.cpp "${pad_imgui}/imgui.cpp" "${pad_imgui}/imgui_draw.cpp"
     "${pad_imgui}/imgui_tables.cpp" "${pad_imgui}/imgui_widgets.cpp")
@@ -80,5 +83,8 @@ add_custom_target(caper64-resources ALL
     COMMAND ${CMAKE_COMMAND} -E copy "${CAPER_ROOT}/external/freetype/docs/FTL.TXT" "${ui}/FreeType-LICENSE.txt"
     COMMAND ${CMAKE_COMMAND} -E copy "${CAPER_ROOT}/third_party/nlohmann-json/LICENSE" "${ui}/nlohmann-json-LICENSE.txt"
     COMMAND ${CMAKE_COMMAND} -E copy "${CAPER_ROOT}/third_party/jfg/LICENSE" "${ui}/JFG-LICENSE.txt"
-    COMMAND ${CMAKE_COMMAND} -E copy "${CAPER_ROOT}/LICENSE" "${ui}/Caper64-LICENSE.txt")
+    COMMAND ${CMAKE_COMMAND} -E copy "${CAPER_ROOT}/LICENSE" "${ui}/Caper64-LICENSE.txt"
+    COMMAND ${CMAKE_COMMAND} -E make_directory "${ui}/../licenses/launcher-fonts" "${ui}/../licenses/fsr1"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CAPER_ROOT}/third_party/launcher-fonts/Noto-Sans-LICENSE" "${CAPER_ROOT}/third_party/launcher-fonts/Noto-CJK-LICENSE" "${ui}/../licenses/launcher-fonts/"
+    COMMAND ${CMAKE_COMMAND} -E copy "${CAPER_ROOT}/third_party/fsr1/LICENSE" "${ui}/../licenses/fsr1/LICENSE")
 add_dependencies(Caper64 caper64-resources)

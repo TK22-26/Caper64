@@ -53,16 +53,16 @@ void buildCastMember(const Frame& frame,Address director,Address record,bool ani
 }
 }
 
-void create_cutscene_item(uint8_t* ram,recomp_context* ctx) {
+void create_cutscene_item(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x20,{Frame::s2,Frame::ra,Frame::s1,Frame::s0});
     buildCastMember(frame,0,Word(ctx->r4),false);
 }
-void create_cutscene_actor(uint8_t* ram,recomp_context* ctx) {
+void create_cutscene_actor(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x38,0x20,{Frame::s4,Frame::s2,Frame::ra,Frame::s3,Frame::s1,Frame::s0});
     buildCastMember(frame,Word(ctx->r4),Word(ctx->r5),true);
 }
 
-void test_prop_contact(uint8_t* ram,recomp_context* ctx) {
+void test_prop_contact(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x58,0x48,{Frame::s1,Frame::s0,Frame::ra});
     const Address prop=Word(ctx->r4), moving=Word(ctx->r5);
     const Address point=frame.sp+0x18, normal=frame.sp+0x28, zero=frame.sp+0x38;
@@ -71,12 +71,12 @@ void test_prop_contact(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=frame.call(engine(0x8005EA68),{point,moving+actor::velocity,normal,zero,0xFFFF})!=0;
 }
 
-void handle_prop_contact(uint8_t* ram,recomp_context* ctx) {
+void handle_prop_contact(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     frame.call(0x80047650);
 }
 
-void animate_room_prop(uint8_t* ram,recomp_context* ctx) {
+void animate_room_prop(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x18,{Frame::s0,Frame::ra});
     auto mem=frame.mem;
     const Address prop=Word(ctx->r4);
@@ -94,7 +94,7 @@ void animate_room_prop(uint8_t* ram,recomp_context* ctx) {
     if(!ctx->r2) mem.put32(prop+0xA4,0);
 }
 
-void create_room_prop(uint8_t* ram,recomp_context* ctx) {
+void create_room_prop(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x38,0x20,{Frame::s1,Frame::ra,Frame::s3,Frame::s2,Frame::s0});
     auto mem=frame.mem;
     const Address spec=Word(ctx->r4);

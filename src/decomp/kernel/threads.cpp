@@ -22,7 +22,7 @@ void preempt(Frame& f) {
     }
 }
 
-void framebuffer(uint8_t* ram,recomp_context* c,Word slot) {
+void framebuffer(uint8_t* ram,CpuContext* c,Word slot) {
     Frame f(ram,c,24,__func__);
     f.push(1);
     f.call(disableIrq);
@@ -34,10 +34,10 @@ void framebuffer(uint8_t* ram,recomp_context* c,Word slot) {
     f.pop(1);
 }
 } // namespace
-void current_framebuffer(uint8_t* ram,recomp_context* c) { framebuffer(ram,c,viCurrent); }
-void pending_framebuffer(uint8_t* ram,recomp_context* c) { framebuffer(ram,c,viCurrent+4); }
+void current_framebuffer(uint8_t* ram,CpuContext* c) { framebuffer(ram,c,viCurrent); }
+void pending_framebuffer(uint8_t* ram,CpuContext* c) { framebuffer(ram,c,viCurrent+4); }
 
-void initialize_thread(uint8_t* ram,recomp_context* c) {
+void initialize_thread(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,24,__func__);
     f.push(1);
     const Word thread=c->r4;
@@ -68,12 +68,12 @@ void initialize_thread(uint8_t* ram,recomp_context* c) {
     f.call(restoreIrq);
     f.pop(1);
 }
-void get_thread_priority(uint8_t* ram,recomp_context* c) {
+void get_thread_priority(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     if (!c->r4) c->r4=extend(m.u32(running));
     c->r2=extend(m.u32(c->r4+4));
 }
-void detach_thread(uint8_t* ram,recomp_context* c) {
+void detach_thread(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     c->r2=extend(m.u32(c->r4));
     while (c->r2) {
@@ -86,7 +86,7 @@ void detach_thread(uint8_t* ram,recomp_context* c) {
         c->r2=extend(m.u32(c->r4));
     }
 }
-void set_thread_priority(uint8_t* ram,recomp_context* c) {
+void set_thread_priority(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,32,__func__);
     f.push(3);
     c->r16=c->r4; c->r17=c->r5;
@@ -110,7 +110,7 @@ void set_thread_priority(uint8_t* ram,recomp_context* c) {
     f.call(restoreIrq);
     f.pop(3);
 }
-void start_thread(uint8_t* ram,recomp_context* c) {
+void start_thread(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,32,__func__);
     f.push(3);
     const Word thread=c->r4;
@@ -138,7 +138,7 @@ void start_thread(uint8_t* ram,recomp_context* c) {
     f.call(restoreIrq);
     f.pop(3);
 }
-void yield_running_thread(uint8_t* ram,recomp_context* c) {
+void yield_running_thread(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,24,__func__);
     f.push(1);
     f.call(disableIrq);

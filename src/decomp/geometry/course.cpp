@@ -134,7 +134,7 @@ void camera_environment(Scene scene, uint32_t source) {
 
 } // namespace
 
-void spawn_pursuer(uint8_t* ram, recomp_context* ctx) {
+void spawn_pursuer(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 64, 40, 4};
     CourseLoader loader{{mem, *ctx}, frame.base};
@@ -173,13 +173,13 @@ void spawn_pursuer(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(result);
 }
 
-void stop_rider_sound(uint8_t* ram, recomp_context* ctx) {
+void stop_rider_sound(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 0};
     if (const auto emitter = mem.u32(ctx->r4 + 244)) Scene{mem,*ctx}.call(0x80039B3C, emitter);
 }
 
-void spawn_rider(uint8_t* ram, recomp_context* ctx) {
+void spawn_rider(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 96, 72, 4};
     CourseLoader loader{{mem, *ctx}, frame.base};
@@ -229,7 +229,7 @@ void spawn_rider(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(result);
 }
 
-void configure_chase_camera(uint8_t* ram, recomp_context* ctx) {
+void configure_chase_camera(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 56, 40, 2};
     Scene scene{mem, *ctx};
@@ -249,7 +249,7 @@ void configure_chase_camera(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-void start_chase_course(uint8_t* ram, recomp_context* ctx) {
+void start_chase_course(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 2};
     Scene scene{mem, *ctx};

@@ -14,7 +14,7 @@ uint32_t read_value(Memory m,Address& stream) {
     return first&0x80 ? ((first&0x7f)<<8)|m.u8(stream++) : first;
 }
 
-void load_envelope(recomp_context& cpu,Track track,Address shape,bool percussion) {
+void load_envelope(CpuContext& cpu,Track track,Address shape,bool percussion) {
     const auto t=track.base;
     const auto m=track.m;
     auto attack=m.u8(shape);
@@ -133,7 +133,7 @@ void seek_marker(Frame& f,Track track,uint32_t marker) {
 }
 } // namespace
 
-void music_load_envelope(uint8_t* ram,recomp_context* ctx) {
+void music_load_envelope(uint8_t* ram,CpuContext* ctx) {
     Track track{{ram,__func__},uint32_t(ctx->r4)};
     auto stream=uint32_t(ctx->r5);
     const auto index=read_value(track.m,stream);
@@ -142,7 +142,7 @@ void music_load_envelope(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(stream);
 }
 
-void music_initialize(uint8_t* ram,recomp_context* ctx) {
+void music_initialize(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,32,4};
     const auto m=f.mem;
     const Address config=uint32_t(ctx->r4);
@@ -210,7 +210,7 @@ void music_initialize(uint8_t* ram,recomp_context* ctx) {
     f.call(revision(0x8006E1EC,0x8006E23C));
 }
 
-void music_start_song_at_marker(uint8_t* ram,recomp_context* ctx) {
+void music_start_song_at_marker(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,24,6};
     const auto song=uint32_t(ctx->r4), marker=uint32_t(ctx->r5);
     const auto id=f.call(song_start);
@@ -436,7 +436,7 @@ void tick_track(Frame& f,Track track,int index) {
 }
 } // namespace
 
-void music_tick(uint8_t* ram,recomp_context* ctx) {
+void music_tick(uint8_t* ram,CpuContext* ctx) {
     Memory m{ram,__func__};
     auto first=m.u32(queue_head);
     auto end=m.u32(queue_tail);
@@ -465,7 +465,7 @@ void music_tick(uint8_t* ram,recomp_context* ctx) {
     ctx->f20.u64=(uint64_t(high)<<32)|m.u32(f.sp+44);
 }
 
-void music_read_note(uint8_t* ram,recomp_context* ctx) {
+void music_read_note(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,40,16,5};
     advance_stream(f,{f.mem,uint32_t(ctx->r4)},int32_t(ctx->r5));
 }

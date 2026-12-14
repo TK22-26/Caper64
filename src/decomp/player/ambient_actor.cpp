@@ -4,7 +4,7 @@ namespace recovered {
 using namespace player;
 using scene::engine;
 
-void pulse_script_actor(uint8_t* ram,recomp_context* ctx) {
+void pulse_script_actor(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Address state=Word(ctx->r5);
     if(mem.s32(state+0x94)<0xC00) {
@@ -22,7 +22,7 @@ void pulse_script_actor(uint8_t* ram,recomp_context* ctx) {
     ctx->r3=extend(step);
 }
 
-void play_actor_sound(uint8_t* ram,recomp_context* ctx) {
+void play_actor_sound(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     const Address body=Word(ctx->r4);
     Word sound=Word(ctx->r5), gain=4096;
@@ -34,7 +34,7 @@ void play_actor_sound(uint8_t* ram,recomp_context* ctx) {
     frame.call(entry::playSound,{body,sound&0xFFFF,0,gain});
 }
 
-void update_actor_shadow(uint8_t* ram,recomp_context* ctx) {
+void update_actor_shadow(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s0,Frame::ra,Frame::s1});
     auto mem=frame.mem;
     const Address body=Word(ctx->r4), state=Word(ctx->r5);
@@ -61,7 +61,7 @@ void update_actor_shadow(uint8_t* ram,recomp_context* ctx) {
     ctx->r3=extend(translated);
 }
 
-void update_script_actor(uint8_t* ram,recomp_context* ctx) {
+void update_script_actor(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s0,Frame::ra,Frame::s1});
     auto mem=frame.mem;
     const Address body=Word(ctx->r4), state=body+actor::state;
@@ -75,7 +75,7 @@ void update_script_actor(uint8_t* ram,recomp_context* ctx) {
     if(const Address voice=mem.u32(body+0xC4)) frame.call(0x80039C48,{body,voice});
 }
 
-void release_actor_audio(uint8_t* ram,recomp_context* ctx) {
+void release_actor_audio(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::s0,Frame::ra});
     const Address body=Word(ctx->r4);
     if(const Address voice=frame.mem.u32(body+0xC4)) frame.call(0x80039B3C,{voice});
@@ -85,7 +85,7 @@ void release_actor_audio(uint8_t* ram,recomp_context* ctx) {
     }
 }
 
-void create_script_actor(uint8_t* ram,recomp_context* ctx) {
+void create_script_actor(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x38,0x20,{Frame::s2,Frame::ra,Frame::s3,Frame::s1,Frame::s0});
     auto mem=frame.mem;
     const Address spawn=Word(ctx->r4);

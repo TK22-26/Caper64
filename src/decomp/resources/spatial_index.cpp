@@ -88,7 +88,7 @@ struct Sphere {
 };
 
 Address query_columns(Memory m, Address index, Address center, uint32_t range,
-                      Address head, recomp_context& cpu) {
+                      Address head, CpuContext& cpu) {
     const Address end = m.u32(index+4);
     Address column = index+index_header;
     cpu.r3 = extend(column);
@@ -121,7 +121,7 @@ Address query_columns(Memory m, Address index, Address center, uint32_t range,
 }
 } // namespace
 
-void object_compare_positions(uint8_t* ram, recomp_context* ctx) {
+void object_compare_positions(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     const Address left = m.u32(uint32_t(ctx->r4)+4);
     const Address right = m.u32(uint32_t(ctx->r5)+4);
@@ -135,7 +135,7 @@ void object_compare_positions(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = extend(uint32_t(b));
 }
 
-void object_create_index(uint8_t* ram, recomp_context* ctx) {
+void object_create_index(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,40,16,5};
     const auto m = f.mem;
     const Address head = uint32_t(ctx->r4);
@@ -172,14 +172,14 @@ void object_create_index(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(index);
 }
 
-void object_release_index(uint8_t* ram, recomp_context* ctx) {
+void object_release_index(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const Address index = uint32_t(ctx->r4);
     f.call(entry::release,f.mem.u32(index+8));
     f.call(entry::release,index);
 }
 
-static void query_linked_list(Memory m, recomp_context* ctx, unsigned next_link) {
+static void query_linked_list(Memory m, CpuContext* ctx, unsigned next_link) {
     Address item = uint32_t(ctx->r4), head = uint32_t(ctx->r7);
     ctx->r2 = extend(head);
     if (!item) return;
@@ -207,15 +207,15 @@ static void query_linked_list(Memory m, recomp_context* ctx, unsigned next_link)
     ctx->r2 = extend(head);
 }
 
-void object_query_list(uint8_t* ram, recomp_context* ctx) {
+void object_query_list(uint8_t* ram, CpuContext* ctx) {
     query_linked_list({ram,__func__},ctx,Object::next);
 }
 
-void object_query_secondary_list(uint8_t* ram, recomp_context* ctx) {
+void object_query_secondary_list(uint8_t* ram, CpuContext* ctx) {
     query_linked_list({ram,__func__},ctx,0x68);
 }
 
-void object_query_index(uint8_t* ram, recomp_context* ctx) {
+void object_query_index(uint8_t* ram, CpuContext* ctx) {
     // The optimized leaf saves s0..s6 in a 28-byte frame with no RA slot.
     Frame f{ram,ctx,__func__,28,0,7,false};
     const Address head = query_columns(f.mem,uint32_t(ctx->r4),uint32_t(ctx->r5),

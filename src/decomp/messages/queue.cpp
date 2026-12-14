@@ -19,10 +19,10 @@ constexpr auto serialReady = revision(0x80090960,0x800909c0);
 // to another host fiber. The queue storage and cursor stay in guest RAM.
 struct Frame {
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     uint32_t base, size;
     const std::array<gpr*,6> saved;
-    Frame(uint8_t* ram,recomp_context* c,uint32_t bytes,const char* source)
+    Frame(uint8_t* ram,CpuContext* c,uint32_t bytes,const char* source)
       :mem{ram,source},cpu(*c),base(uint32_t(c->r29)-bytes),size(bytes),
        saved{&c->r16,&c->r17,&c->r18,&c->r19,&c->r20,&c->r21} {
         c->r29=extend(base);
@@ -66,7 +66,7 @@ struct Queue {
     }
 };
 
-void post(uint8_t* ram,recomp_context* c,bool front) {
+void post(uint8_t* ram,CpuContext* c,bool front) {
     Frame frame(ram,c,48,__func__);
     frame.save(0); frame.save(5); frame.save(2);
     frame.saveReturn(40); frame.save(4); frame.save(3); frame.save(1);
@@ -113,10 +113,10 @@ void post(uint8_t* ram,recomp_context* c,bool front) {
 }
 } // namespace
 
-void send_message(uint8_t* ram,recomp_context* c) { post(ram,c,false); }
-void jam_message(uint8_t* ram,recomp_context* c) { post(ram,c,true); }
+void send_message(uint8_t* ram,CpuContext* c) { post(ram,c,false); }
+void jam_message(uint8_t* ram,CpuContext* c) { post(ram,c,true); }
 
-void receive_message(uint8_t* ram,recomp_context* c) {
+void receive_message(uint8_t* ram,CpuContext* c) {
     Frame frame(ram,c,40,__func__);
     frame.save(0); frame.save(4); frame.save(1); frame.saveReturn(36); frame.save(3); frame.save(2);
     const Queue q{frame,uint32_t(c->r4)};
@@ -153,7 +153,7 @@ void receive_message(uint8_t* ram,recomp_context* c) {
     frame.restore(5,36);
 }
 
-void register_event(uint8_t* ram,recomp_context* c) {
+void register_event(uint8_t* ram,CpuContext* c) {
     Frame frame(ram,c,40,__func__);
     frame.save(0); frame.save(1); frame.save(2); frame.saveReturn(32); frame.save(3);
     const uint32_t event=c->r4, queue=c->r5, message=c->r6;
@@ -177,14 +177,14 @@ static void init_serial_queue(Frame& f) {
     f.call(createQueue,serialLock,serialSlot,1);
     f.call(send,serialLock,0,0);
 }
-void create_serial_lock(uint8_t* ram,recomp_context* c) {
+void create_serial_lock(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,24,__func__);
     f.save(0); f.saveReturn(20);
     c->r16=extend(serialLock);
     init_serial_queue(f);
     f.restore(1,20);
 }
-void acquire_serial_lock(uint8_t* ram,recomp_context* c) {
+void acquire_serial_lock(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,32,__func__);
     const bool ready=f.mem.u32(serialReady)!=0;
     f.saveReturn(24);
@@ -192,7 +192,7 @@ void acquire_serial_lock(uint8_t* ram,recomp_context* c) {
     f.call(receive,serialLock,f.base+16,1);
     f.restore(0,24);
 }
-void release_serial_lock(uint8_t* ram,recomp_context* c) {
+void release_serial_lock(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,24,__func__);
     f.saveReturn(16);
     f.call(send,serialLock,0,0);

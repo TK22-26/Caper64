@@ -16,7 +16,7 @@ struct Font {
 
 } // namespace
 
-void glyph_width(uint8_t* ram, recomp_context* ctx) {
+void glyph_width(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const Font font{mem, uint32_t(ctx->r4)};
     const auto first = font.first();
@@ -28,7 +28,7 @@ void glyph_width(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(mem.u32(ctx->r3 + 8));
 }
 
-void text_span_width(uint8_t* ram, recomp_context* ctx) {
+void text_span_width(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const Font font{mem, uint32_t(ctx->r4)};
     const uint32_t text = ctx->r5, length = ctx->r6;
@@ -46,7 +46,7 @@ void text_span_width(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(width);
 }
 
-void text_line_width(uint8_t* ram, recomp_context* ctx) {
+void text_line_width(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const Font font{mem, uint32_t(ctx->r4)};
     auto text = uint32_t(ctx->r5);
@@ -63,7 +63,7 @@ void text_line_width(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = 0;
 }
 
-void draw_font_line(uint8_t* ram, recomp_context* ctx) {
+void draw_font_line(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 80, 40, 8};
     const auto font = ctx->r4, x = ctx->r5, y = ctx->r6, text = ctx->r7;
@@ -80,7 +80,7 @@ void draw_font_line(uint8_t* ram, recomp_context* ctx) {
     invoke(revision(0x80067ED0,0x80067F20), ram, ctx);
 }
 
-void load_rom_block(uint8_t* ram, recomp_context* ctx) {
+void load_rom_block(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 3};
     const auto source = ctx->r4, bytes = ctx->r5;
@@ -96,7 +96,7 @@ void load_rom_block(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = buffer;
 }
 
-void load_glyph_tile(uint8_t* ram, recomp_context* ctx) {
+void load_glyph_tile(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const Font font{mem, uint32_t(ctx->r4)};
     const auto index = uint8_t(ctx->r5);
@@ -146,7 +146,7 @@ constexpr auto last_atlas = global(0x800BB9E0);
 constexpr auto last_command = global(0x800C06AC);
 constexpr auto drawn = global(0x800C02F8);
 
-bool bind_font(Font font, recomp_context& cpu) {
+bool bind_font(Font font, CpuContext& cpu) {
     Memory mem = font.mem;
     const auto atlas = font.atlas();
     const auto descriptor = mem.u8(atlas + 6);
@@ -206,7 +206,7 @@ bool bind_font(Font font, recomp_context& cpu) {
     return fits;
 }
 
-void draw_glyph(Font font, recomp_context& cpu, uint8_t index, uint32_t x, uint32_t y) {
+void draw_glyph(Font font, CpuContext& cpu, uint8_t index, uint32_t x, uint32_t y) {
     Memory mem = font.mem;
     const auto metrics = font.glyph(index);
     DisplayList dl{mem};
@@ -227,7 +227,7 @@ void draw_glyph(Font font, recomp_context& cpu, uint8_t index, uint32_t x, uint3
 
 } // namespace
 
-void draw_font_span(uint8_t* ram, recomp_context* ctx) {
+void draw_font_span(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 80, 40, 9};
     const Font font{mem, uint32_t(ctx->r4)};

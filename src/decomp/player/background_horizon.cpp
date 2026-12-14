@@ -2,7 +2,7 @@
 #include <cmath>
 
 namespace recovered {
-void draw_horizon(uint8_t* ram,recomp_context* ctx) {
+void draw_horizon(uint8_t* ram,CpuContext* ctx) {
     using namespace player;
     using scene::data;
     Frame frame(ram,ctx,__func__,0x70,0x48,{Frame::s7,Frame::s3,Frame::ra,Frame::s6,

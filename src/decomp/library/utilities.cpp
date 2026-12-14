@@ -2,7 +2,7 @@
 #include <cmath>
 
 namespace recovered {
-void guest_physical_address(uint8_t* ram,recomp_context* c) {
+void guest_physical_address(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t frame=uint32_t(c->r29)-24;
     c->r29=extend(frame);
@@ -15,12 +15,12 @@ void guest_physical_address(uint8_t* ram,recomp_context* c) {
     c->r31=extend(mem.u32(frame+16));
     c->r29=extend(frame+24);
 }
-void square_root(uint8_t*,recomp_context* c) {
+void square_root(uint8_t*,CpuContext* c) {
     c->f0.fl=std::sqrt(c->f12.fl);
 }
 
 // Retain the signed comparison and independent unsigned terminator read.
-void find_string_byte(uint8_t* ram,recomp_context* c) {
+void find_string_byte(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     const int8_t wanted=int8_t(c->r5);
     uint32_t cursor=c->r4;
@@ -32,14 +32,14 @@ void find_string_byte(uint8_t* ram,recomp_context* c) {
     }
     c->r2=byte==wanted ? extend(cursor) : 0;
 }
-void string_length(uint8_t* ram,recomp_context* c) {
+void string_length(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     uint32_t cursor=c->r4;
     while (mem.u8(cursor)) ++cursor;
     c->r3=extend(cursor);
     c->r2=extend(cursor-uint32_t(c->r4));
 }
-void copy_bytes(uint8_t* ram,recomp_context* c) {
+void copy_bytes(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t dst=c->r4, src=c->r5, size=c->r6;
     for (uint32_t i=0;i<size;i++) mem.put8(dst+i,mem.u8(src+i));
@@ -47,7 +47,7 @@ void copy_bytes(uint8_t* ram,recomp_context* c) {
     c->r3=extend(dst+size);
     if (size) { c->r5=extend(src+size); c->r6=0; }
 }
-void format_string_write(uint8_t* ram,recomp_context* c) {
+void format_string_write(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t frame=uint32_t(c->r29)-32;
     c->r29=extend(frame);
@@ -63,7 +63,7 @@ void format_string_write(uint8_t* ram,recomp_context* c) {
     c->r16=extend(mem.u32(frame+16));
     c->r29=extend(frame+32);
 }
-void create_message_queue(uint8_t* ram,recomp_context* c) {
+void create_message_queue(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t queue=c->r4;
     mem.put32(queue,BOOT_THREAD_TAIL);

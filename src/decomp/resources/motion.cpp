@@ -16,7 +16,7 @@ constexpr Address square_root = revision(0x800761F0,0x80076240);
 
 uint32_t signed_half(uint32_t value) { return uint32_t(int32_t(int16_t(value))); }
 
-void return_heading(recomp_context& cpu, uint32_t angle) {
+void return_heading(CpuContext& cpu, uint32_t angle) {
     cpu.r3 = extend(angle);
     cpu.r2 = extend(signed_half(angle));
 }
@@ -43,7 +43,7 @@ struct RelativeMotion {
     uint32_t normal[3]{}, velocity[3]{};
     uint32_t dot = 0;
 
-    RelativeMotion(Memory m, recomp_context& cpu, Address scratch, bool ground) {
+    RelativeMotion(Memory m, CpuContext& cpu, Address scratch, bool ground) {
         for (unsigned i=0; i<3; ++i) {
             if (i!=1 || !ground) {
                 const auto b = m.u32(uint32_t(cpu.r6)+4*i);
@@ -108,7 +108,7 @@ void resolve_motion(Frame& f, bool ground) {
 }
 } // namespace
 
-void heading_integer(uint8_t* ram, recomp_context* ctx) {
+void heading_integer(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,16,8};
     const int32_t x0 = int32_t(ctx->r4), y0 = int32_t(ctx->r5);
     const int32_t x1 = int32_t(ctx->r6), y1 = int32_t(ctx->r7);
@@ -128,7 +128,7 @@ void heading_integer(uint8_t* ram, recomp_context* ctx) {
     finish_heading(f,x0,y0,x1,y1,vertical,((vertical ? dx : dy)*4096)/distance);
 }
 
-void heading_float(uint8_t* ram, recomp_context* ctx) {
+void heading_float(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,80,16,2};
     // Save full pairs, including each preserved register's odd half.
     const std::array saved{&ctx->f20,&ctx->f22,&ctx->f24,&ctx->f26,&ctx->f28,&ctx->f30};
@@ -154,7 +154,7 @@ void heading_float(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void heading_difference(uint8_t*, recomp_context* ctx) {
+void heading_difference(uint8_t*, CpuContext* ctx) {
     const int from = int(ctx->r4&4095), to = int(ctx->r5&4095);
     int difference = to-from;
     if (difference>2048) difference -= 4096;
@@ -163,7 +163,7 @@ void heading_difference(uint8_t*, recomp_context* ctx) {
     ctx->r3 = uint32_t(std::abs(difference));
 }
 
-void rotation_about_axis(uint8_t* ram, recomp_context* ctx) {
+void rotation_about_axis(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,136,112,5};
     const auto m = f.mem;
     const Address axis = uint32_t(ctx->r4), out = uint32_t(ctx->r6);
@@ -190,20 +190,20 @@ void rotation_about_axis(uint8_t* ram, recomp_context* ctx) {
     f.call(multiply,out,basis,out);
 }
 
-void contact_resolve_motion(uint8_t* ram, recomp_context* ctx) {
+void contact_resolve_motion(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,152,128,4};
     resolve_motion(f,false);
 }
-void contact_resolve_ground_motion(uint8_t* ram, recomp_context* ctx) {
+void contact_resolve_ground_motion(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,152,128,4};
     resolve_motion(f,true);
 }
-void contact_is_approaching(uint8_t* ram, recomp_context* ctx) {
+void contact_is_approaching(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     const RelativeMotion relative{m,*ctx,uint32_t(ctx->r29)-32,false};
     ctx->r2 = relative.approaching();
 }
-void node_reset_pose(uint8_t* ram, recomp_context* ctx) {
+void node_reset_pose(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     Address nodes = uint32_t(ctx->r4);
     const uint32_t count = uint32_t(ctx->r5);

@@ -41,7 +41,7 @@ void normalizePreview(const Frame& frame,Address actorPtr) {
 }
 } // namespace
 
-void spin_selected_item(uint8_t* ram,recomp_context* ctx) {
+void spin_selected_item(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x18,{Frame::s0,Frame::ra});
     const auto mem = frame.mem;
     const Address preview = Word(ctx->r4);
@@ -79,7 +79,7 @@ void spin_selected_item(uint8_t* ram,recomp_context* ctx) {
     normalizePreview(frame,preview);
 }
 
-void create_item_preview(uint8_t* ram,recomp_context* ctx) {
+void create_item_preview(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x20,{Frame::ra});
     const Address preview = frame.call(entry::newActor,{previewList,13,0x800478E0,0,0,0,0x194});
     ctx->r3 = extend(-1u);
@@ -92,14 +92,14 @@ void create_item_preview(uint8_t* ram,recomp_context* ctx) {
     ctx->r3 = 19;
 }
 
-void release_inventory_art(uint8_t* ram,recomp_context* ctx) {
+void release_inventory_art(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     inv::freePointer(frame,inventoryPanel);
     inv::freePointer(frame,detailPanel);
     inv::freePointer(frame,cursorPanel);
 }
 
-void load_inventory_art(uint8_t* ram,recomp_context* ctx) {
+void load_inventory_art(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     constexpr Address panel = revision(0x00A49950,0x00A499B0);
     constexpr Address detail = revision(0x00A50A20,0x00A50A80);
@@ -119,7 +119,7 @@ void load_inventory_art(uint8_t* ram,recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-void create_inventory_model(uint8_t* ram,recomp_context* ctx) {
+void create_inventory_model(uint8_t* ram,CpuContext* ctx) {
     const Address name = Word(ctx->r4);
     Frame frame(ram,ctx,__func__,0x30,0x20,{Frame::s0,Frame::ra,Frame::s1});
     const auto mem = frame.mem;
@@ -149,7 +149,7 @@ void create_inventory_model(uint8_t* ram,recomp_context* ctx) {
     ctx->r2 = extend(item);
 }
 
-void release_inventory_models(uint8_t* ram,recomp_context* ctx) {
+void release_inventory_models(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     frame.call(revision(0x8005B2D0,0x8005B320),{inv::itemModels});
     ctx->r2 = extend(frame.mem.u32(inv::menuCount));

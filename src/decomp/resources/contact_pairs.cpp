@@ -203,23 +203,23 @@ struct NodeContacts {
 };
 } // namespace
 
-void contact_test_nodes(uint8_t* ram, recomp_context* ctx) {
+void contact_test_nodes(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,160,120,9};
     ctx->r2 = extend(NodeContacts(f).resolve());
 }
 
-void contact_test_objects(uint8_t* ram, recomp_context* ctx) {
+void contact_test_objects(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,112,72,8};
     test_objects(f,{f.sp+64,uint32_t(ctx->r6),uint32_t(ctx->r7),f.sp+32,f.sp+48},false);
 }
 
-void contact_test_objects_moving(uint8_t* ram, recomp_context* ctx) {
+void contact_test_objects_moving(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,80,40,8};
     test_objects(f,{f.sp+32,uint32_t(ctx->r6),uint32_t(ctx->r7),
                     f.mem.u32(f.sp+96),f.mem.u32(f.sp+100)},true);
 }
 
-void contact_test_object_node(uint8_t* ram, recomp_context* ctx) {
+void contact_test_object_node(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,104,72,7};
     const auto m = f.mem;
     const Address owner = uint32_t(ctx->r4), fixed = uint32_t(ctx->r5);

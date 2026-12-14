@@ -9,7 +9,7 @@ import tarfile
 import tempfile
 import zipfile
 
-from scripts.build import CPU_MODES, ROOT, VERSION, game_build
+from scripts.build import ROOT, VERSION, game_build
 
 RUNTIME_SHA = "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46"
 
@@ -22,7 +22,7 @@ def digest(path):
         return h.hexdigest()
 
 
-def files_for(platform, cpu="recomp"):
+def files_for(platform):
     win = platform == "windows"
     build = ROOT/"build"
     suffix = "Release" if win else ""
@@ -36,7 +36,7 @@ def files_for(platform, cpu="recomp"):
     yield "Caper64"+ext, ui/("Caper64"+ext)
     yield "bin/CaperService"+ext, service/("CaperService"+ext)
     for revision in ["1.0","1.1"]:
-        yield f"bin/{revision}/caper-game"+ext, build/game_build(platform, revision, cpu)/suffix/("caper-game"+ext)
+        yield f"bin/{revision}/caper-game"+ext, build/game_build(platform, revision)/suffix/("caper-game"+ext)
     if win:
         if digest(renderer/"dxcompiler.dll") != "15304a82c8a61db615a83961d8967a5c468ae7ce77b86d8e9b3dec60f7ae2166":
             raise ValueError("Unexpected shader compiler")
@@ -63,8 +63,8 @@ def mode(name):
     return 0o755 if Path(name).name in ("AppRun","Caper64","CaperService","caper-game") else 0o644
 
 
-def bundle(platform, out, cpu="recomp"):
-    entries = list(files_for(platform, cpu))
+def bundle(platform, out):
+    entries = list(files_for(platform))
     members = dict(entries)
     if len(entries) != len(members):
         raise ValueError("Duplicate package entry")
@@ -133,7 +133,7 @@ def bundle(platform, out, cpu="recomp"):
         archive.replace(final)
         write_checksum(final)
         (out/(stem+".inventory.json")).write_text(json.dumps(
-            {"version":VERSION, "cpu":cpu, "sha256":digest(final), "members":hashes},indent=2)+"\n")
+            {"version":VERSION, "cpu":"decomp", "sha256":digest(final), "members":hashes},indent=2)+"\n")
     print(slot)
 
 
@@ -145,8 +145,13 @@ def appimage(out):
     runtime = ROOT/"build"/"runtime-x86_64"
     if digest(runtime) != RUNTIME_SHA:
         raise ValueError("AppImage runtime SHA-256 differs")
-    archive = out/f"Caper64-{VERSION}-Linux-x64.tar.gz"
-    image = out/f"Caper64-{VERSION}-Linux-x64.AppImage"
+    stem = f"Caper64-{VERSION}-Linux-x64"
+    archive = out/(stem+".tar.gz")
+    inventory = json.loads((out/(stem+".inventory.json")).read_text(encoding="utf-8"))
+    if (inventory.get("cpu") != "decomp" or inventory.get("version") != VERSION
+            or inventory.get("sha256") != digest(archive)):
+        raise ValueError("Build a matching Linux archive with scripts.package linux first")
+    image = out/(stem+".AppImage")
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         subprocess.run(["tar","-xzf",archive,"-C",tmp],check=True)
@@ -164,13 +169,9 @@ def appimage(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("platform",choices=["windows","linux","appimage"])
-    parser.add_argument("--cpu", choices=CPU_MODES, default="recomp",
-                        help="Package the selected CPU build. Decomp packages go under dist/decomp.")
     args = parser.parse_args()
     out = ROOT/"dist"
-    if args.cpu == "decomp":
-        out = out/"decomp"
     if args.platform=="appimage":
         appimage(out)
     else:
-        bundle(args.platform, out, args.cpu)
+        bundle(args.platform, out)

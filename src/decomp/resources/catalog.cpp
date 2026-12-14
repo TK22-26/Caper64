@@ -3,7 +3,7 @@
 namespace recovered {
 using namespace resources;
 
-void resource_open_catalog(uint8_t* ram, recomp_context* ctx) {
+void resource_open_catalog(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,64,32,7};
     const auto m = f.mem;
     const Address catalog = uint32_t(ctx->r4);
@@ -115,29 +115,29 @@ void fetch_named(Frame& f, Bank bank) {
 }
 } // namespace
 
-void resource_load_secondary_record(uint8_t* ram, recomp_context* ctx) {
+void resource_load_secondary_record(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,40,16,5};
     const Catalog catalog{f.mem,uint32_t(ctx->r4)};
     const Record record{f.mem,uint32_t(ctx->r5)};
     ctx->r2 = extend(fetch_record(f,catalog,Bank::secondary,record));
 }
 
-void resource_load_secondary(uint8_t* ram, recomp_context* ctx) {
+void resource_load_secondary(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,48,16,6};
     fetch_named(f,Bank::secondary);
 }
 
-void resource_load_models(uint8_t* ram, recomp_context* ctx) {
+void resource_load_models(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,16,8};
     fetch_named(f,Bank::models);
 }
 
-void resource_load_commands(uint8_t* ram, recomp_context* ctx) {
+void resource_load_commands(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,16,8};
     fetch_named(f,Bank::commands);
 }
 
-void resource_evict_secondary(uint8_t* ram, recomp_context* ctx) {
+void resource_evict_secondary(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,40,16,4};
     const Catalog catalog{f.mem,uint32_t(ctx->r4)};
     const Address data = uint32_t(ctx->r5);
@@ -154,7 +154,7 @@ void resource_evict_secondary(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
-void resource_flush_catalog(uint8_t* ram, recomp_context* ctx) {
+void resource_flush_catalog(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,64,40,5};
     const Catalog catalog{f.mem,uint32_t(ctx->r4)};
     const std::array tables{catalog.table(Bank::models),catalog.table(Bank::commands),
@@ -181,7 +181,7 @@ void resource_flush_catalog(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
-void resource_close_catalog(uint8_t* ram, recomp_context* ctx) {
+void resource_close_catalog(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const Catalog catalog{f.mem,uint32_t(ctx->r4)};
     f.call(entry::flush);

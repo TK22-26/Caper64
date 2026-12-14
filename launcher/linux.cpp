@@ -35,12 +35,24 @@ fs::path data_directory() {
     throw std::runtime_error("No user data folder available");
 }
 
+// AppImage mounts the program read-only in a temporary directory. Keep
+// portable data and its location record beside the actual AppImage.
+fs::path installation(const fs::path& root) {
+    const auto* appdir=std::getenv("APPDIR");
+    const auto* image=std::getenv("APPIMAGE");
+    std::error_code error;
+    if(appdir && image && fs::path(image).is_absolute() && fs::equivalent(appdir,root,error))
+        return fs::path(image).parent_path();
+    return root;
+}
+
 constexpr const char* game_hint="In game, press Esc or Back+Start for settings and Quit.";
 constexpr const char* active_status="Closing the launcher leaves the game running.";
 
 struct Session {
     const fs::path root=fs::canonical("/proc/self/exe").parent_path();
     fs::path profile,rom;
+    desktop::DataFolder data;
     Preferences prefs;
     json catalog;
     bool quick=false,reset_settings=false;
@@ -49,21 +61,25 @@ struct Session {
     std::string status="Checking game files...";
 
     Session(int argc,char** argv) {
+        bool portable=false;
         for(int i=1;i<argc;++i) {
             const std::string arg=argv[i];
             if(arg=="--profile" && i+1<argc)profile=argv[++i];
             else if(arg=="--play")quick=true;
+            else if(arg=="--portable")portable=true;
             else if(arg=="--rom" && i+1<argc)rom=fs::absolute(argv[++i]);
             else if(arg.starts_with("--rom=") && arg.size()>6)rom=fs::absolute(arg.substr(6));
             else throw std::runtime_error("Unknown launcher argument");
         }
         if(const auto* dir=std::getenv("RECOMPLAUNCHER_DATA");dir && *dir)profile=dir;
-        if(profile.empty())profile=data_directory();
-        profile=fs::absolute(profile);
+        data.start(installation(root),profile.empty() && !portable ? data_directory() : fs::path{},
+                   profile,portable);
+        profile=data.current;
         fs::create_directories(profile/"operations");
         launcher_lock=claim("launcher.lock");
         if(launcher_lock<0)throw std::runtime_error("Caper64 is already open in this profile");
         game_lock=claim("game.lock");
+        available_language_mask=frontend::language_mask(root);
         reload();
         if(playing()){
             // Reconnect without starting another import, verification or game.
@@ -92,9 +108,9 @@ struct Session {
         const auto file=profile/"settings.json";
         prefs=Preferences{};
         reset_settings=false;
-        if(!fs::exists(file))return;
         try {
-            prefs=deserialize(read_json(file));
+            prefs=read_preferences(profile);
+            prefs.game.language=frontend::installed_language(prefs.game.language,available_language_mask);
             prefs.renderer=0;
         }catch(const std::exception&){
             if(playing())return;
@@ -248,6 +264,12 @@ struct Panel {
     Rml::ElementDocument* document=nullptr;
     Rml::Element* body=nullptr;
     Preferences draft;
+    desktop::BackupPanel backups;
+    desktop::FolderPanel location;
+    fs::path browsing;
+    std::vector<fs::path> directories;
+    bool confirm_reset=false;
+    std::vector<int> resolutions{0};
     int width=0,height=0;
     bool open=false,dirty=true,building=false;
     bool keyboard_tab=false,controller_diagram=false,licenses=false;
@@ -319,7 +341,7 @@ struct App final : Rml::EventListener {
     Session& session;
     SDL_Window* window;
     SDL_GLContext gl;
-    SystemInterface_SDL system;
+    LocalizedSystem<SystemInterface_SDL> system;
     SvgRenderer renderer;
     Rml::Context* context;
     Rml::ElementDocument* document;
@@ -328,20 +350,24 @@ struct App final : Rml::EventListener {
     std::string menu;
     fs::path folder;
     std::vector<fs::path> choices;
-    std::unique_ptr<SDL_GameController,decltype(&SDL_GameControllerClose)> pad{nullptr,SDL_GameControllerClose};
+    frontend::SdlPad pad;
     std::unique_ptr<PadMenu> pad_menu;
     float menu_wheel=0;
-    bool running=true,binding_pad=false,binding_armed=false,arm_pad=false,arm_menu=false,awaiting_frame=false;
+    bool running=true,restart=false,binding_pad=false,binding_armed=false,arm_pad=false,arm_menu=false,awaiting_frame=false;
     int binding=-1;
-    Uint32 binding_time=0,started=0,last_poll=0;
+    Uint32 binding_time=0,started=0,last_poll=0,last_language_check=0;
+    fs::file_time_type last_write{};
 
     explicit App(Session& session,Window& host):session(session),window(host.window),gl(host.context),system(window) {
         if(!renderer)throw std::runtime_error("Cannot create OpenGL launcher renderer");
         Rml::SetSystemInterface(&system);Rml::SetRenderInterface(&renderer);
         if(!Rml::Initialise())throw std::runtime_error("Cannot initialize RmlUi");
+        ui::set_language(session.prefs.game.language);
         const auto ui=session.root/"ui";
         for(const auto* file:{"Creepster-Regular.ttf","Fredoka[wdth,wght].ttf","JetBrainsMono[wght].ttf"})
             if(!Rml::LoadFontFace((ui/"fonts"/file).string()))throw std::runtime_error("Missing launcher font");
+        if(!Rml::LoadFontFace((ui/"fonts/CaperUI-Fallback.ttf").string(),true))
+            throw std::runtime_error("Missing multilingual launcher font");
         context=Rml::CreateContext("caper64",{1,1});
         if(!context)throw std::runtime_error("Cannot create RmlUi context");
         resize();
@@ -349,8 +375,8 @@ struct App final : Rml::EventListener {
         if(!document)throw std::runtime_error("Missing launcher interface");
         for(const auto* event:{"click","change","mouseover"})document->AddEventListener(event,this);
         document->Show();
-        refresh();
         connect_pad();
+        refresh();
     }
     ~App(){
         SDL_GL_MakeCurrent(window,gl);
@@ -373,21 +399,31 @@ struct App final : Rml::EventListener {
         for(const auto& p:panels)if(p->name==name)return p.get();
         return nullptr;
     }
-    void connect_pad(){
-        pad.reset();
+    void connect_pad(Preferences* pending=nullptr){
         arm_pad=arm_menu=false;
-        if(session.playing())return;
-        int connected=0;
-        for(int i=0;i<SDL_NumJoysticks();i++){
-            if(!SDL_IsGameController(i))continue;
-            if(session.prefs.game.device>0 && ++connected!=session.prefs.game.device)continue;
-            pad.reset(SDL_GameControllerOpen(i));
-            if(pad)return;
+        if(session.playing()){pad.reset();return;}
+        auto& game=(pending?*pending:session.prefs).game;
+        pad.connect(game.device);
+        frontend::select_profile(game,pad.family());
+    }
+    void select_controller_profile(Preferences& next){
+        if(next.game.device!=session.prefs.game.device)connect_pad(&next);
+        else frontend::select_profile(next.game,pad.family());
+    }
+    void refresh_controller_panels(Panel* sender=nullptr){
+        update_confirm_button(*document,session.prefs.game);
+        for(auto& p:panels){
+            if(p.get()==sender || !p->open || (p->name!="controls" && p->name!="enhancements"))continue;
+            p->draft=session.prefs;
+            if(p->name=="controls" && binding>=0)cancel_binding(*p);
+            populate(*p);
         }
     }
     void refresh(){
         const bool active=session.playing();
+        ui::set_language(session.prefs.game.language);
         update_home(*document,session.catalog,session.prefs.revision,active);
+        update_confirm_button(*document,session.prefs.game);
         document->GetElementById("status")->SetInnerRML(escaped(session.status));
         for(auto id:{"swap-rom","footer-play"}){
             auto* element=document->GetElementById(id);
@@ -425,22 +461,27 @@ struct App final : Rml::EventListener {
         menu_wheel=0;
         if(SDL_GL_MakeCurrent(window,gl)!=0)throw std::runtime_error(SDL_GetError());
         if(!pad_menu)pad_menu=std::make_unique<PadMenu>();
-        pad_menu->show();
+        pad_menu->show(available_language_mask,frontend::display_sizes(window));
     }
-    void menu_change(const Preferences& next){
+    void menu_change(Preferences next){
         // Propagate just the changed values, preserving unrelated drafts.
+        select_controller_profile(next);
         const auto changes=json::diff(serialize(session.prefs),serialize(next));
         if(changes.empty())return;
-        const bool device_changed=next.game.device!=session.prefs.game.device;
+        const bool changed_language=session.prefs.game.language!=next.game.language;
+        const auto previous=frontend::profile_json(session.prefs.game);
         session.save(next);
-        if(device_changed)connect_pad();
+        refresh_controller_panels();
         for(auto& p:panels){
-            if(!p->open || (p->name!="video" && p->name!="audio" && p->name!="controls"))continue;
-            p->draft=deserialize(serialize(p->draft).patch(changes));
+            if(!p->open || (p->name!="video" && p->name!="audio"))continue;
+            auto draft=serialize(p->draft);
+            draft["controller_profiles"]=previous;
+            p->draft=deserialize(draft.patch(changes));
             populate(*p);
         }
-        session.status="Settings saved. Changes apply the next time you play.";
-        refresh();
+        session.status="Settings saved.";
+        if(changed_language)refresh_language();
+        else refresh();
     }
     void render_pad(){
         if(!pad_visible())return;
@@ -456,7 +497,8 @@ struct App final : Rml::EventListener {
         int x,y,w,h;
         const bool down=SDL_GetMouseState(&x,&y)&SDL_BUTTON_LMASK;
         SDL_GetWindowSize(window,&w,&h);
-        pad_menu->input(keys,frontend::poll_pad(pad.get()),pad && SDL_GameControllerGetAttached(pad.get()),x,y,down,menu_wheel);
+        const auto sample=pad.sample();
+        pad_menu->input(keys,sample.pad,sample.selected_connected,x,y,down,menu_wheel);
         menu_wheel=0;
         auto next=session.prefs;
         switch(pad_menu->render(next,w,h)){
@@ -503,7 +545,7 @@ struct App final : Rml::EventListener {
     }
     void popup(const std::string& next={}) {
         auto* list=document->GetElementById("popup");
-        for(auto name:{"menu-game","menu-video","menu-audio","menu-controllers","menu-help"})
+        for(auto name:{"menu-game","menu-video","menu-audio","menu-controllers","menu-enhancements","menu-help"})
             document->GetElementById(name)->SetClass("selected",next==name);
         list->SetProperty("display","none");
         list->SetInnerRML("");
@@ -512,8 +554,9 @@ struct App final : Rml::EventListener {
         std::string items;
         const bool active=session.playing();
         if(menu=="menu-game")
-            items=button("play","Play",!session.ready())+language_menu(session.root)+button("rom","Select ROM...",active)+
+            items=button("play","Play",!session.ready())+(active?std::string{}:language_menu())+button("rom","Select ROM...",active)+
                   button("verify","Verify game files",active)+button("saves","Open save folder",active)+
+                  button("storage","Settings...",active)+
                   button("quit",active?"Close launcher":"Quit");
         if(menu=="menu-video")items=button("video","Video settings...")+
             (active?"":menu_shortcut("fullscreen",session.prefs.fullscreen?"Windowed":"Fullscreen","F11"));
@@ -521,10 +564,15 @@ struct App final : Rml::EventListener {
             (active?"":menu_shortcut("mute",session.prefs.game.muted?"Unmute":"Mute","Ctrl+M"));
         if(menu=="menu-controllers")items=button("controls","Controller mapping...")+
             (active?"":menu_shortcut("pad-menu","Controller menu","Back+Start"));
+        if(menu=="menu-enhancements")items=button("enhancements","Enhancements...",active)+
+            (active?"":language_menu()+button("backups","Restore a save backup"));
         if(menu=="menu-help")items=button("logs","Open session logs")+button("support","Support report...",active)+button("about","About Caper64...");
         list->SetInnerRML(items);
-        list->SetProperty("left",std::to_string(document->GetElementById(menu)->GetAbsoluteOffset(Rml::BoxArea::Border).x)+"px");
         list->SetProperty("display","block");
+        context->Update();
+        const auto anchor=document->GetElementById(menu)->GetAbsoluteOffset(Rml::BoxArea::Border).x;
+        const auto limit=std::max(0.f,float(context->GetDimensions().x)-list->GetBox().GetSize().x);
+        list->SetProperty("left",std::to_string(std::clamp(anchor,0.f,limit))+"px");
     }
     void show(const std::string& name){
         popup();
@@ -537,6 +585,14 @@ struct App final : Rml::EventListener {
         }
         if(!p->open){
             p->draft=session.prefs;
+            if(name=="backups")p->backups.open(session.profile,session.prefs.revision);
+            if(name=="storage") {
+                p->location=desktop::FolderPanel{session.data};
+                p->browsing.clear();
+                p->directories.clear();
+            }
+            p->confirm_reset=false;
+            if(name=="video")p->resolutions=frontend::display_sizes(window);
             p->licenses=false;
             populate(*p);
             p->open=true;
@@ -559,12 +615,12 @@ struct App final : Rml::EventListener {
             ++connected;
             devices.emplace_back(connected,std::to_string(connected)+" - "+(name?name:"Gamepad"));
         }
-        if(wanted>connected)devices.emplace_back(wanted,"Controller "+std::to_string(wanted)+" (offline)");
+        if(wanted>connected)devices.emplace_back(wanted,ui::format("Controller {0}",std::to_string(wanted))+" ("+ui::tr("Disconnected")+")");
         return select("device",wanted,devices);
     }
     void controller_status(Panel& p)const {
         const bool disabled=p.draft.game.device==0;
-        const bool connected=!disabled && pad && SDL_GameControllerGetAttached(pad.get());
+        const bool connected=!disabled && pad.selected_connected();
         p.label("controller-status",p.keyboard_tab?"Keys stand in for the N64 controller":
             disabled?"Controller input disabled":connected?"Controller ready. Back+Start opens the menu.":
             "Connect a gamepad or use the keyboard.");
@@ -578,10 +634,16 @@ struct App final : Rml::EventListener {
         const auto& draft=p.draft;
         if(p.name=="video"){
             next.fullscreen=draft.fullscreen;
+            next.display_fullscreen=draft.display_fullscreen;
+            next.display_width=draft.display_width;next.display_height=draft.display_height;
             next.width=draft.width;next.height=draft.height;
             next.pause_inactive=draft.pause_inactive;
             next.game.resolution=draft.game.resolution;
             next.game.filtering=draft.game.filtering;
+        }else if(p.name=="enhancements") {
+            desktop::merge_enhancements(next.game,draft.game);
+        }else if(p.name=="language") {
+            next.game.language=draft.game.language;
         }else if(p.name=="audio"){
             next.game.volume=draft.game.volume;
             next.game.muted=draft.game.muted;
@@ -591,6 +653,7 @@ struct App final : Rml::EventListener {
             next.game.reverse_ab=draft.game.reverse_ab;
             next.game.device=draft.game.device;
             next.game.deadzone=draft.game.deadzone;
+            next.game.sensitivity=draft.game.sensitivity;
         }
         return next;
     }
@@ -609,14 +672,16 @@ struct App final : Rml::EventListener {
         const bool locked=session.playing() && page!="about";
         const bool apply=!locked && (page=="video" || page=="audio");
         const auto style=locked?"":page=="controls"?"controllers":page=="about" && p.licenses?"about-licenses":page;
-        for(auto name:{"audio","video","controllers","language","about","about-licenses","rom","support"})
+        for(auto name:{"audio","video","controllers","language","about","about-licenses","rom","support","backups","enhancements","storage"})
             p.document->SetClass(std::string("page-")+name,style==name);
         p.document->SetClass("capturing",false);
         std::string content,note;
         auto footer=button("close","Close");
         const char* title=page=="video"?"Video settings":page=="audio"?"Audio settings":page=="controls"?"Controls":
-            page=="about"?"About":page=="language"?"Text language":page=="support"?"Support report":"Select your USA ROM";
-        SDL_SetWindowTitle(p.window.get(),(std::string(title)+" - Caper64").c_str());
+            page=="about"?"About":page=="language"?"Language":page=="backups"?"Restore a save backup":
+            page=="enhancements"?"Enhancements":page=="storage"?"Settings":page=="support"?"Support report":"Select your USA ROM";
+        refresh_labels(*p.document);
+        SDL_SetWindowTitle(p.window.get(),(ui::tr(title)+" - Caper64").c_str());
         if(locked){
             content="<div class=\"panel\"><div class=\"section-title\">GAME IN PROGRESS</div><p>"+std::string(game_hint)+"</p></div>";
             note="Settings refresh when the game closes.";
@@ -624,9 +689,24 @@ struct App final : Rml::EventListener {
             content=browser();
             note="Use your own USA 1.0 or 1.1 cartridge dump.";
         }else if(page=="language"){
-            content=language_panel(session.root,session.profile);
-            note="Saved automatically. Changes apply next time you play.";
-        }else if(page=="video")content=desktop::video(draft);
+            content=language_panel(game.language);
+            note="Preferences are saved automatically.";
+        }else if(page=="enhancements") {
+            content=desktop::enhancements(game,p.confirm_reset);
+            note=desktop::enhancement_note(game);
+        }else if(page=="backups") {
+            content=p.backups.render();
+            note=p.backups.message.empty()?"Ready":p.backups.message;
+        }else if(page=="storage") {
+            if(p.browsing.empty()) {
+                content=p.location.render();
+                note=p.location.message.empty()?"Ready":p.location.message;
+            } else {
+                content=folder_browser(p);
+                note="Choose a data folder";
+                footer=button("folder-back","Cancel")+button("folder-use","Use this folder");
+            }
+        }else if(page=="video")content=desktop::video(draft,p.resolutions);
         else if(page=="audio")content=desktop::audio(game);
         else if(page=="controls"){
             const auto device=p.keyboard_tab?std::string("<strong>Keyboard</strong>"):controller_choices(game.device);
@@ -655,14 +735,11 @@ struct App final : Rml::EventListener {
             update_draft(p);
         }
         if(page=="video"){
-            p.element("action-windowed")->SetClass("selected",!draft.fullscreen);
-            p.element("action-borderless")->SetClass("selected",draft.fullscreen);
             p.element("action-pause-inactive")->SetClass("selected",draft.pause_inactive);
-            if(draft.fullscreen)p.element("setting-window-size")->SetAttribute("disabled","");
         }else if(page=="audio"){
             p.element("action-mute")->SetClass("selected",game.muted!=0);
             p.element("volume-value")->SetClass("muted",game.muted!=0);
-            if(game.muted)p.label("volume-note","Volume stays at "+std::to_string(game.volume)+"% for when you unmute.");
+            if(game.muted)p.label("volume-note",ui::format("Volume stays at {0} for when you unmute.",std::to_string(game.volume)+"%"));
         }else if(page=="controls"){
             p.element(p.keyboard_tab?"action-controls-keyboard":"action-controls-controller")->SetClass("selected",true);
             if(!p.keyboard_tab)p.element(p.controller_diagram?"action-controls-diagram":"action-controls-list")->SetClass("selected",true);
@@ -672,6 +749,48 @@ struct App final : Rml::EventListener {
             p.element(p.licenses?"action-about-licenses":"action-about")->SetClass("selected",true);
             if(p.licenses)p.element("action-license-"+std::to_string(p.selected_license))->SetClass("selected",true);
         }
+    }
+    std::string folder_browser(Panel& p) {
+        // Keep this list separate from a ROM browser open at the same time.
+        auto& dirs=p.directories;
+        dirs.clear();
+        std::error_code error;
+        for(fs::directory_iterator it(p.browsing,error),end; !error && it!=end;it.increment(error)) {
+            std::error_code ec;
+            if(it->is_directory(ec))dirs.push_back(it->path());
+        }
+        std::sort(dirs.begin(),dirs.end());
+        std::string html=R"(<div class="linux-files"><div class="panel"><div class="linux-path">)";
+        html+=button("folder-up","Up",p.browsing==p.browsing.root_path())+button("folder-home","Home")+
+            "<span>"+desktop::FolderPanel::path_text(p.browsing)+"</span></div></div>";
+        if(error)html+="<p>Cannot read this folder.</p>";
+        for(size_t i=0;i<dirs.size();++i) {
+            html+="<button data-action=\"folder-visit-"+std::to_string(i)+"\"><span class=\"type\">FOLDER</span>";
+            html+="<span class=\"entry\">"+desktop::FolderPanel::path_text(dirs[i].filename())+"/</span></button>";
+        }
+        return html+"</div>";
+    }
+    void folder_action(Panel& p,const std::string& action) {
+        if(session.playing() || p.location.paths.pinned)return;
+        if(action=="folder-choose")p.browsing=session.profile;
+        else if(!p.browsing.empty()) {
+            if(action=="folder-up")p.browsing=p.browsing.parent_path();
+            else if(action=="folder-home") {
+                const auto* home=std::getenv("HOME");
+                p.browsing=home && *home ? home : "/";
+            } else if(action.starts_with("folder-visit-")) {
+                const auto index=std::stoul(action.substr(13));
+                if(index<p.directories.size())p.browsing=p.directories[index];
+            } else if(action=="folder-use" || action=="folder-back") {
+                if(action=="folder-use")p.location.select(p.browsing);
+                p.browsing.clear();
+            }
+        } else if(p.location.act(action)) {
+            running=false;
+            restart=true;
+            return;
+        }
+        populate(p);
     }
     std::string browser(){
         choices.clear();
@@ -703,20 +822,31 @@ struct App final : Rml::EventListener {
         for(auto* list : {&files,&dirs}) for(const auto& path:*list){
             html+="<button data-action=\"file-"+std::to_string(choices.size())+"\">";
             html+=list==&dirs?"<span class=\"type\">FOLDER</span>":"<span class=\"type cartridge\">ROM</span>";
-            html+="<span class=\"entry\">"+escaped(path.filename().string())+"</span></button>";
+            html+="<span class=\"entry\">"+escaped(path.filename().string()+(list==&dirs?"/":""))+"</span></button>";
             choices.push_back(path);
         }
         return "<div class=\"linux-files\">"+html+"</div>";
     }
-    void apply(Panel& p){
-        const auto next=merged(p);
+    void apply(Panel& p,bool classic=false){
+        auto next=merged(p);
+        if(classic)frontend::restore_classic(next.game);
+        select_controller_profile(next);
         if(serialize(next)==serialize(session.prefs))return;
-        const bool device_changed=next.game.device!=session.prefs.game.device;
+        const bool changed_language=next.game.language!=session.prefs.game.language;
         session.save(next);
         p.draft=next;
-        if(device_changed)connect_pad();
-        if(p.name!="controls")update_draft(p,true);
-        session.status="Settings saved. Changes apply the next time you play.";
+        if(p.name=="controls" || p.name=="enhancements" || p.name=="language")refresh_controller_panels(&p);
+        else update_draft(p,true);
+        session.status="Settings saved.";
+        if(changed_language)refresh_language();
+    }
+    void refresh_language() {
+        refresh();
+        for(auto& p:panels)if(p->open){
+            p->draft.game.language=session.prefs.game.language;
+            populate(*p);
+            p->dirty=true;
+        }
     }
     void set(Panel& p,const std::string& key,int value){
         auto& draft=p.draft;
@@ -724,18 +854,27 @@ struct App final : Rml::EventListener {
         if(p.name=="controls"){
             if(key=="device")game.device=value;
             else if(key=="deadzone")game.deadzone=value;
+            else if(key=="sensitivity")game.sensitivity=value;
             else return;
             apply(p);
-            if(key=="device")controller_status(p);
+            if(key=="device")populate(p);
+            else if(key=="sensitivity")p.label("sensitivity-value",std::to_string(value)+"%");
             else p.label("deadzone-value",std::to_string(value)+"%");
             return;
         }
-        if(key=="window-size"){draft.width=value;draft.height=value*9/16;}
-        else if(key=="resolution")game.resolution=value;
+        if(p.name=="enhancements" && desktop::edit_enhancement(game,key,value)){
+            apply(p);
+            if(key=="refresh")populate(p);
+            if(key=="rumble")p.label("rumble-value",std::to_string(game.rumble)+"%");
+            return;
+        }
+        if(p.name=="video" && desktop::set_mode(draft,key,value)) {
+            if(key=="mode")populate(p);
+        } else if(key=="resolution")game.resolution=value;
         else if(key=="filtering")game.filtering=value;
         else if(key=="volume"){
             game.volume=value;
-            if(game.muted)p.label("volume-note","Volume stays at "+std::to_string(value)+"% for when you unmute.");
+            if(game.muted)p.label("volume-note",ui::format("Volume stays at {0} for when you unmute.",std::to_string(value)+"%"));
             else p.label("volume-value",std::to_string(value)+"%");
         }else return;
         update_draft(p);
@@ -748,14 +887,14 @@ struct App final : Rml::EventListener {
     }
     void begin_binding(Panel& p,int index,bool controller){
         const auto& game=p.draft.game;
-        const auto name=controller?pad_name(game.face_button(game.pad.at(index))):key_name(game.keys.at(index));
+        const auto name=controller?pad_name(game,game.face_button(game.pad.at(index))):key_name(game.keys.at(index));
         p.selected_control=binding=index;
         binding_pad=controller;
         binding_armed=false;
         binding_time=SDL_GetTicks();
         p.document->SetClass("capturing",true);
-        p.label("capture-title","Bind N64 "+std::string(frontend::action_names.at(index)));
-        p.label("capture-current","Current binding: "+name);
+        p.label("capture-title",ui::format("Bind N64 {0}",ui::tr(frontend::action_names.at(index))));
+        p.label("capture-current",ui::format("Current binding: {0}",ui::tr(name)));
         p.label("capture-phase","RELEASE ALL INPUTS");
         p.label("capture-count","");
         p.element("capture-progress")->SetProperty("width","100%");
@@ -813,7 +952,7 @@ struct App final : Rml::EventListener {
         connect_pad();
         session.status="Starting the game in a separate window...";
         for(auto& p:panels)if(p->open){
-            if(p->name=="rom")p->hide();
+            if(p->name=="rom" || p->name=="storage")p->hide();
             else populate(*p);
         }
         refresh();
@@ -825,6 +964,8 @@ struct App final : Rml::EventListener {
         last_poll=now;
         if(session.finished()){
             awaiting_frame=false;
+            last_write={};
+            ui::set_language(session.prefs.game.language);
             actions.clear();
             popup();
             connect_pad();
@@ -837,6 +978,19 @@ struct App final : Rml::EventListener {
             sync_windows(true);
             SDL_RaiseWindow(window);
             return;
+        }
+        if(now-last_language_check>=240){
+            last_language_check=now;
+            std::error_code error;
+            const auto stamp=fs::last_write_time(session.profile/"settings.json",error);
+            if(!error && stamp!=last_write){
+                const auto result=mirror_language(session.prefs,session.profile);
+                if(result!=LanguageUpdate::retry)last_write=stamp;
+                if(result==LanguageUpdate::changed){
+                    refresh_language();
+                    if(!menu.empty())popup(menu);
+                }
+            }
         }
         if(!awaiting_frame)return;
         if(fs::is_regular_file(session.profile/"operations"/"game-ready")){
@@ -872,12 +1026,12 @@ struct App final : Rml::EventListener {
             else if(action=="notices")open_path(session.root/"THIRD_PARTY_NOTICES.md");
             else{
                 panel->licenses=action!="about";
-                if(action.starts_with("license-"))panel->selected_license=std::clamp(std::stoi(action.substr(8)),0,7);
+                if(action.starts_with("license-"))panel->selected_license=std::clamp(std::stoi(action.substr(8)),0,desktop::last_notice);
                 populate(*panel);
             }
             return;
         }
-        if(action=="video" || action=="audio" || action=="controls" || action=="about" || action=="language" || action=="support"){
+        if(action=="video" || action=="audio" || action=="controls" || action=="about" || action=="language" || action=="support" || action=="enhancements" || action=="backups" || action=="storage"){
             show(action);return;
         }
         if(session.playing())return;
@@ -887,10 +1041,25 @@ struct App final : Rml::EventListener {
             set(*panel,action.substr(4),std::stoi(value));
             return;
         }
+        if(panel && panel->name=="storage" && action.starts_with("folder-")) {
+            folder_action(*panel,action);
+            return;
+        }
+        if(panel && panel->name=="enhancements" && action.starts_with("classic-")) {
+            const bool reset=panel->confirm_reset && action=="classic-confirm";
+            panel->confirm_reset=action=="classic-prompt";
+            if(reset)apply(*panel,true);
+            populate(*panel);
+            return;
+        }
         if(panel && panel->name=="controls")controls(*panel,action);
         else if(panel && action.starts_with("language-")){
-            save_language(session.root,session.profile,action.substr(9));
-            populate(*panel);
+            panel->draft.game.language=frontend::installed_language(frontend::language_index(action.substr(9)),available_language_mask);
+            apply(*panel);populate(*panel);
+        }else if(panel && panel->name=="enhancements" && desktop::edit_enhancement(panel->draft.game,action)){
+            apply(*panel);populate(*panel);
+        }else if(panel && panel->name=="backups" && action.starts_with("backup-")){
+            panel->backups.handle(action);populate(*panel);
         }else if(action=="rom" || action=="home"){
             const auto* home=std::getenv("HOME");
             auto* browser_panel=find("rom");
@@ -903,7 +1072,6 @@ struct App final : Rml::EventListener {
         }else if(action=="play")play();
         else if(panel && action=="apply")apply(*panel);
         else if(panel && panel->name=="video"){
-            if(action=="windowed" || action=="borderless")panel->draft.fullscreen=action=="borderless";
             if(action=="pause-inactive")panel->draft.pause_inactive=!panel->draft.pause_inactive;
             populate(*panel);
         }else if(panel && panel->name=="audio"){
@@ -943,6 +1111,8 @@ struct App final : Rml::EventListener {
         }
         if(key==SDLK_ESCAPE || key==SDLK_F10){
             if(panel){
+                if(!panel->browsing.empty()){folder_action(*panel,"folder-back");return true;}
+                if(!panel->location.destination.empty()){folder_action(*panel,"folder-cancel");return true;}
                 Rml::ElementList selects;
                 panel->body->QuerySelectorAll(selects,"select");
                 for(auto* e:selects){
@@ -967,8 +1137,9 @@ struct App final : Rml::EventListener {
         if(SDL_GetKeyboardFocus()!=p.window.get() || session.playing()){cancel_binding(p);return;}
         int code=0;
         if(binding_pad){
-            const auto state=frontend::poll_pad(pad.get());
-            for(int i=1;i<=22;++i)if(frontend::pad_pressed(state,i)){code=i;break;}
+            const auto sample=pad.sample();
+            if(!sample.selected_connected){cancel_binding(p);return;}
+            for(int i=1;i<=22;++i)if(frontend::pad_pressed(sample.pad,i)){code=i;break;}
         }else{
             int count=0;
             const auto keys=SDL_GetKeyboardState(&count);
@@ -985,7 +1156,7 @@ struct App final : Rml::EventListener {
         }else if(elapsed>=10000)cancel_binding(p);
         else if(binding_pad && code)set_binding(p,code);
         else{
-            p.label("capture-count","Cancels in "+std::to_string((10000-elapsed+999)/1000)+" s");
+            p.label("capture-count",ui::format("Cancels in {0} s",std::to_string((10000-elapsed+999)/1000)));
             p.element("capture-progress")->SetProperty("width",std::to_string(100.-elapsed/100.)+"%");
         }
     }
@@ -994,13 +1165,15 @@ struct App final : Rml::EventListener {
             poll_binding(*controls);
             return;
         }
-        if(!pad || session.playing() || pad_visible())return;
+        if(!pad.attached() || session.playing() || pad_visible())return;
         auto focus=SDL_GetKeyboardFocus();
-        auto state=frontend::poll_pad(pad.get());
-        if(focus==window && menu.empty() && session.prefs.game.device!=0){
-            const bool chord=frontend::pad_pressed(state,5) && frontend::pad_pressed(state,6);
-            if(!chord)arm_menu=true;
-            else if(arm_menu){show_pad();return;}
+        const auto sample=pad.sample();
+        const auto& state=sample.pad;
+        if(focus==window && menu.empty()){
+            const auto held=state.wButtons&0x30;
+            if(!held)arm_menu=true;
+            else if(held==0x30 && arm_menu){show_pad();return;}
+            if(!sample.selected_connected || held){arm_pad=false;return;}
             if(!frontend::pad_pressed(state,session.prefs.game.face_button(13)))arm_pad=true;
             else if(arm_pad){arm_pad=false;play();}
         }else arm_menu=arm_pad=false;
@@ -1014,9 +1187,10 @@ struct App final : Rml::EventListener {
                 if(path && !pad_visible() && event.type==SDL_DROPFILE)import_rom(path.get());
                 continue;
             }
-            if(event.type==SDL_CONTROLLERDEVICEADDED || event.type==SDL_CONTROLLERDEVICEREMOVED){
+            if(event.type==SDL_CONTROLLERDEVICEADDED || event.type==SDL_CONTROLLERDEVICEREMOVED ||
+               event.type==SDL_CONTROLLERDEVICEREMAPPED){
                 connect_pad();
-                if(auto* p=find("controls");p && p->open){binding=-1;populate(*p);}
+                refresh_controller_panels();
                 continue;
             }
             // Window, keyboard, text, and mouse events share the window ID
@@ -1084,6 +1258,13 @@ int main(int argc,char** argv) try {
         }
         if(app.running)app.render();
         SDL_Delay(app.minimized()?50:session.playing()?32:12);
+    }
+    if(app.restart) {
+        // The current AppImage mount stays alive across exec. Profile locks
+        // close on exec and the new process reads the saved directory.
+        auto program=(session.root/"Caper64").string();
+        execl(program.c_str(),program.c_str(),static_cast<char*>(nullptr));
+        throw std::runtime_error(ui::tr("Restart Caper64 to use the new folder."));
     }
     return 0;
 }catch(const std::exception& e){

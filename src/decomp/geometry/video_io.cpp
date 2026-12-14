@@ -26,7 +26,7 @@ void select_domain(Memory mem, uint32_t handle) {
     for (unsigned i = 4; i <= 8; ++i) mem.put8(cached + i, mem.u8(handle + i));
 }
 
-uint32_t peripheral_address(Memory mem, recomp_context& cpu) {
+uint32_t peripheral_address(Memory mem, CpuContext& cpu) {
     select_domain(mem, cpu.r4);
     const auto base = mem.u32(cpu.r4 + 12);
     cpu.r3 = extend(0xA0000000);
@@ -35,7 +35,7 @@ uint32_t peripheral_address(Memory mem, recomp_context& cpu) {
 
 } // namespace
 
-void vi_schedule_retrace(uint8_t* ram, recomp_context* ctx) {
+void vi_schedule_retrace(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 3};
     Calls os{mem,*ctx};
@@ -50,7 +50,7 @@ void vi_schedule_retrace(uint8_t* ram, recomp_context* ctx) {
     os.call(restore_interrupts, ctx->r2);
 }
 
-void vi_select_mode(uint8_t* ram, recomp_context* ctx) {
+void vi_select_mode(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 1};
     Calls os{mem,*ctx};
@@ -65,7 +65,7 @@ void vi_select_mode(uint8_t* ram, recomp_context* ctx) {
     os.call(restore_interrupts, ctx->r2);
 }
 
-void vi_set_features(uint8_t* ram, recomp_context* ctx) {
+void vi_set_features(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 1};
     Calls os{mem,*ctx};
@@ -106,7 +106,7 @@ void vi_set_features(uint8_t* ram, recomp_context* ctx) {
     os.call(restore_interrupts, ctx->r6);
 }
 
-void vi_set_vertical_scale(uint8_t* ram, recomp_context* ctx) {
+void vi_set_vertical_scale(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 0, 24, 1};
     Calls os{mem,*ctx};
@@ -120,7 +120,7 @@ void vi_set_vertical_scale(uint8_t* ram, recomp_context* ctx) {
     os.call(restore_interrupts, ctx->r2);
 }
 
-void vi_queue_framebuffer(uint8_t* ram, recomp_context* ctx) {
+void vi_queue_framebuffer(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 1};
     Calls os{mem,*ctx};
@@ -134,14 +134,14 @@ void vi_queue_framebuffer(uint8_t* ram, recomp_context* ctx) {
     os.call(restore_interrupts, ctx->r2);
 }
 
-void pi_handle_read_word(uint8_t* ram, recomp_context* ctx) {
+void pi_handle_read_word(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const auto at = peripheral_address(mem,*ctx);
     mem.put32(ctx->r6, mem.u32(at));
     ctx->r2 = 0;
 }
 
-void pi_handle_write_word(uint8_t* ram, recomp_context* ctx) {
+void pi_handle_write_word(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const auto at = peripheral_address(mem,*ctx);
     mem.put32(at, ctx->r6);

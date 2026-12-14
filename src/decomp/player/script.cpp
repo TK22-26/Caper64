@@ -155,7 +155,7 @@ void Machine::actorAction(Word op) {
 } // namespace recovered::player::script
 
 namespace recovered {
-void execute_event_script(uint8_t* ram,recomp_context* ctx) {
+void execute_event_script(uint8_t* ram,CpuContext* ctx) {
     using namespace player;
     Frame frame(ram,ctx,__func__,0x470,0x438,{Frame::s3,Frame::s5,Frame::s4,Frame::ra,Frame::fp,
                                              Frame::s7,Frame::s6,Frame::s2,Frame::s1,Frame::s0});

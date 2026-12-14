@@ -13,7 +13,7 @@ Word positive(Word value) { return int32_t(value)<0 ? 0 : value; }
 // frame in DMEM, so the next read starts partway through that frame.
 struct Decoder {
     Call& f;
-    recomp_context& c;
+    CpuContext& c;
     Word voice, offset, commands;
     void emit(Word count,Word bytes,Word out,Word flags) {
         c.r4=extend(commands); c.r5=extend(voice);
@@ -116,7 +116,7 @@ struct Decoder {
     }
 };
 }
-void pull_adpcm_samples(uint8_t* ram,recomp_context* c) {
+void pull_adpcm_samples(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,88,9,48);
     const Word voice=c->r4;
     Decoder reader{f,*c,voice,Word(c->r5),Word(c->r7)};

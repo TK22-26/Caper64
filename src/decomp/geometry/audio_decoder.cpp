@@ -198,7 +198,7 @@ struct SampleSource : Calls {
 };
 } // namespace
 
-void pull_legacy_adpcm_samples(uint8_t* ram,recomp_context* ctx) {
+void pull_legacy_adpcm_samples(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,88,48,9};
     SampleSource source{{mem,*ctx},uint32_t(ctx->r4),uint32_t(ctx->r5),frame.base,
@@ -207,7 +207,7 @@ void pull_legacy_adpcm_samples(uint8_t* ram,recomp_context* ctx) {
     ctx->r2 = extend(source.list.next);
 }
 
-void pull_legacy_pcm_samples(uint8_t* ram,recomp_context* ctx) {
+void pull_legacy_pcm_samples(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,48,16,7};
     SampleSource source{{mem,*ctx},uint32_t(ctx->r4),uint32_t(ctx->r5),frame.base,
@@ -216,7 +216,7 @@ void pull_legacy_pcm_samples(uint8_t* ram,recomp_context* ctx) {
     ctx->r2 = extend(source.list.next);
 }
 
-void configure_sample_decoder(uint8_t* ram,recomp_context* ctx) {
+void configure_sample_decoder(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,24,16,0};
     const uint32_t filter = ctx->r4, command = ctx->r5;
@@ -287,7 +287,7 @@ void configure_sample_decoder(uint8_t* ram,recomp_context* ctx) {
     }
 }
 
-void decode_adpcm_block(uint8_t* ram,recomp_context* ctx) {
+void decode_adpcm_block(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,56,16,8};
     const uint32_t compressed = mem.u32(frame.base+76);
@@ -312,7 +312,7 @@ void decode_adpcm_block(uint8_t* ram,recomp_context* ctx) {
     ctx->r2 = extend(list.next+8);
 }
 
-void pull_audio_bus(uint8_t* ram,recomp_context* ctx) {
+void pull_audio_bus(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,64,32,6};
     const uint32_t bus = ctx->r4, output = ctx->r5, samples = ctx->r6, time = ctx->r7;

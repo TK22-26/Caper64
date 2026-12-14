@@ -86,12 +86,12 @@ struct VoicePool : mix::Mixer {
 };
 }
 
-void allocate_mixer_voice(uint8_t* ram,recomp_context* ctx) {
+void allocate_mixer_voice(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x18,{Frame::ra,Frame::s0});
     ctx->r2=VoicePool(frame).allocate(Word(ctx->r4),Word(ctx->r5));
 }
 
-void select_mixer_voice(uint8_t* ram,recomp_context* ctx) {
+void select_mixer_voice(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::ra,Frame::s1,Frame::s0});
     ctx->r2=VoicePool(frame).select(Word(ctx->r4),int16_t(ctx->r5));
 }

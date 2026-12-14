@@ -42,6 +42,34 @@ std::string key_name(int key) {
     wchar_t name[128]{};if(GetKeyNameTextW(LONG(scan<<16),name,128))return utf8(name);
     return "Key "+std::to_string(key);
 }
+fs::path profile_directory() {
+    PWSTR path=nullptr;
+    if(FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&path)))
+        throw std::runtime_error("Local AppData folder is unavailable");
+    std::unique_ptr<wchar_t,decltype(&CoTaskMemFree)> memory(path,CoTaskMemFree);
+    return fs::path(path)/"Caper64";
+}
+fs::path choose_data_folder(HWND parent,const fs::path& current) {
+    ComPtr<IFileOpenDialog> picker;
+    FILEOPENDIALOGOPTIONS options{};
+    if(FAILED(CoCreateInstance(CLSID_FileOpenDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&picker))) ||
+       FAILED(picker->GetOptions(&options)) ||
+       FAILED(picker->SetOptions(options|FOS_PICKFOLDERS|FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST|
+                                 FOS_NOCHANGEDIR|FOS_DONTADDTORECENT)))
+        throw std::runtime_error(desktop::FolderPanel::failure);
+    picker->SetTitle(wide(ui::tr("Choose a data folder")).c_str());
+    ComPtr<IShellItem> folder;
+    if(SUCCEEDED(SHCreateItemFromParsingName(current.c_str(),nullptr,IID_PPV_ARGS(&folder))))
+        picker->SetFolder(folder.Get());
+    const auto result=picker->Show(parent);
+    if(result==HRESULT_FROM_WIN32(ERROR_CANCELLED))return {};
+    ComPtr<IShellItem> item;
+    PWSTR path=nullptr;
+    if(FAILED(result) || FAILED(picker->GetResult(&item)) || FAILED(item->GetDisplayName(SIGDN_FILESYSPATH,&path)))
+        throw std::runtime_error(desktop::FolderPanel::failure);
+    std::unique_ptr<wchar_t,decltype(&CoTaskMemFree)> memory(path,CoTaskMemFree);
+    return fs::path(path);
+}
 struct Process {
     HANDLE handle=nullptr;fs::path result;
     bool running() const {return handle && WaitForSingleObject(handle,0)==WAIT_TIMEOUT;}
@@ -63,6 +91,10 @@ struct App : Rml::EventListener {
     HWND panel_window=nullptr;
     bool exit_after_play=false;
     Preferences panel_saved;
+    desktop::BackupPanel backups;
+    desktop::FolderPanel folder;
+    bool restart=false,confirm_reset=false;
+    std::vector<int> resolutions{0};
     bool draft_active=false;
     bool keyboard_tab=false,controller_diagram=false;
     inline static frontend::WindowsControllers controllers;
@@ -70,6 +102,8 @@ struct App : Rml::EventListener {
     int selected_license=0,selected_control=0;
     ULONGLONG binding_started=0,binding_listening=0;
     std::unique_ptr<frontend::Channel> channel;
+    LONG last_applied=0;
+    ULONGLONG next_language_check=0;
     fs::path root,profile,executable,service,rom;
     Preferences preferences;
     Process operation,game;
@@ -101,6 +135,10 @@ struct App : Rml::EventListener {
         panel->catalog=catalog;
         if(!panel->modal()) {
             panel->preferences=preferences;
+            if(name=="backups")panel->backups.open(profile,preferences.revision);
+            if(name=="storage")panel->folder=desktop::FolderPanel{folder.paths};
+            panel->confirm_reset=false;
+            if(name=="video")panel->resolutions=frontend::display_sizes(window);
             panel->show_page(name);
         }
         if(IsIconic(panel->panel_window))ShowWindow(panel->panel_window,SW_RESTORE);
@@ -156,6 +194,22 @@ struct App : Rml::EventListener {
     auto connected_controllers() const {
         return std::array{controllers.name(1),controllers.name(2),controllers.name(3),controllers.name(4)};
     }
+    static bool select_controller_profile(frontend::Settings& s) {
+        return frontend::select_profile(s,controllers.family(s.device));
+    }
+    void refresh_controller_panels(App* sender=nullptr) {
+        if(surface && !host)update_confirm_button(*surface->document(),preferences.game);
+        for(auto& [name,panel]:panels) {
+            if(panel.get()==sender || !panel->modal() || (name!="controllers" && name!="enhancements"))continue;
+            const auto& a=panel->preferences.game;
+            const auto& b=preferences.game;
+            const bool rebuild=a.profiles.connected!=b.profiles.connected || a.profiles.active!=b.profiles.active ||
+                a.auto_profiles!=b.auto_profiles || a.pad_icons!=b.pad_icons || a.rumble!=b.rumble ||
+                a.sensitivity!=b.sensitivity || a.reverse_ab!=b.reverse_ab;
+            panel->preferences=preferences;
+            if(rebuild)panel->show_page(name,false);
+        }
+    }
     std::string controller_choices() {
         controller_names=connected_controllers();
         // Opening the editor or unplugging a pad must not rewrite the
@@ -165,7 +219,7 @@ struct App : Rml::EventListener {
             const auto& name=controller_names[slot-1];
             if(!name.empty())choices.emplace_back(slot,std::to_string(slot)+" - "+name);
             else if(slot==preferences.game.device)
-                choices.emplace_back(slot,"Controller "+std::to_string(slot)+" (offline)");
+                choices.emplace_back(slot,ui::format("Controller {0}",std::to_string(slot))+" ("+ui::tr("Disconnected")+")");
         }
         return select("device",preferences.game.device,choices);
     }
@@ -192,7 +246,7 @@ struct App : Rml::EventListener {
     bool popup() const {return page.rfind("menu-",0)==0;}
     bool modal() const {return !page.empty() && !popup();}
     void label(const char* id,const std::string& text){
-        if(std::string(id)=="dialog-title"){SetWindowTextW(panel_window,wide(text).c_str());return;}
+        if(std::string(id)=="dialog-title"){SetWindowTextW(panel_window,wide(ui::tr(text)).c_str());return;}
         element(id)->SetInnerRML(escaped(text));
     }
     void cancel_binding(){
@@ -203,8 +257,9 @@ struct App : Rml::EventListener {
         selected_control=index;learning=pad?-1:index;pad_learning=pad?index:-1;
         pad_released=false;binding_started=GetTickCount64();binding_listening=0;
         panel_surface->document()->SetClass("capturing",true);
-        label("capture-phase","RELEASE ALL INPUTS");label("capture-title","Bind N64 "+std::string(frontend::action_names.at(index)));
-        label("capture-current","Current binding: "+(pad?pad_name(preferences.game.face_button(preferences.game.pad.at(index))):key_name(preferences.game.keys.at(index))));
+        label("capture-phase","RELEASE ALL INPUTS");label("capture-title",ui::format("Bind N64 {0}",ui::tr(frontend::action_names.at(index))));
+        auto name=pad?pad_name(preferences.game,preferences.game.face_button(preferences.game.pad.at(index))):key_name(preferences.game.keys.at(index));
+        label("capture-current",ui::format("Current binding: {0}",ui::tr(name)));
         label("capture-count","");element("capture-progress")->SetProperty("width","100%");
     }
     void set_status(const std::string& text){
@@ -212,7 +267,19 @@ struct App : Rml::EventListener {
         status=text;
         if(surface)label("status",text.starts_with("Ready")?"In game, press Esc or Back + Start for settings and Quit.":text);
     }
-    void save() {
+    // All windows write through the host, including the first change after
+    // a corrupt settings file was detected at startup.
+    void store_settings(const Preferences& next) {
+        const auto contents=serialize(next);
+        const auto original=profile/"settings.json";
+        if(invalid_settings) {
+            if(fs::exists(original))
+                fs::copy_file(original,profile/("settings-invalid-"+std::to_string(GetTickCount64())+".json"));
+            invalid_settings=false;
+        }
+        atomic_json(original,contents);
+    }
+    void save(bool classic=false) {
         if(playing())return;
         if(draft_active){update_draft();return;}
         if(host) {
@@ -224,23 +291,31 @@ struct App : Rml::EventListener {
             if(page=="video") {
                 next.width=preferences.width;next.height=preferences.height;
                 next.fullscreen=preferences.fullscreen;next.pause_inactive=preferences.pause_inactive;
+                next.display_fullscreen=preferences.display_fullscreen;
+                next.display_width=preferences.display_width;next.display_height=preferences.display_height;
                 dst.resolution=src.resolution;dst.filtering=src.filtering;
+            } else if(page=="enhancements") {
+                if(classic)frontend::restore_classic(dst);
+                else desktop::merge_enhancements(dst,src);
+            } else if(page=="language") {
+                dst.language=src.language;
             } else if(page=="audio") {
                 dst.volume=src.volume;dst.muted=src.muted;
             } else if(page=="controllers") {
                 dst.keys=src.keys;dst.pad=src.pad;dst.device=src.device;dst.deadzone=src.deadzone;
-                dst.reverse_ab=src.reverse_ab;
+                dst.reverse_ab=src.reverse_ab;dst.sensitivity=src.sensitivity;
             } else return;
-            atomic_json(profile/"settings.json",serialize(next));
+            select_controller_profile(dst);
+            host->store_settings(next);
+            const bool changed_language=host->preferences.game.language!=dst.language;
             host->preferences=preferences=next;
+            host->refresh_controller_panels(this);
+            if(changed_language)host->refresh_language();
             return;
         }
-        if(invalid_settings) {
-            const auto original=profile/"settings.json";
-            if(fs::exists(original))fs::copy_file(original,profile/("settings-invalid-"+std::to_string(GetTickCount64())+".json"));
-            invalid_settings=false;
-        }
-        atomic_json(profile/"settings.json",serialize(preferences));
+        select_controller_profile(preferences.game);
+        store_settings(preferences);
+        refresh_controller_panels();
     }
     void ProcessEvent(Rml::Event& event) override {
         if(building)return;
@@ -281,10 +356,22 @@ struct App : Rml::EventListener {
         preferences.width=width;preferences.height=height;save();
     }
     bool ready() const {return ready_to_play(catalog,preferences.revision);}
+    void refresh_language() {
+        refresh_home();
+        if(popup())show_page(page,false);
+        for(auto& [name,panel]:panels) {
+            if(!panel->modal())continue;
+            panel->preferences.game.language=preferences.game.language;
+            panel->panel_saved.game.language=preferences.game.language;
+            panel->show_page(panel->page,false);
+        }
+    }
     void refresh_home() {
         if(host)return;
         building=true;
+        ui::set_language(preferences.game.language);
         update_home(*surface->document(),catalog,preferences.revision,playing() || operation.running());
+        update_confirm_button(*surface->document(),preferences.game);
         if(playing()){
             label("revision",waiting_for_frame?"Opening the game window...":"Game running  ·  Esc or Back + Start for settings");
             auto* stop=element("session-stop");
@@ -346,7 +433,7 @@ struct App : Rml::EventListener {
         try {launch_helper(game,"play",{L"--channel",session_name,L"--renderer",L"vulkan"});}
         catch(...){channel.reset();throw;}
         waiting_for_frame=true;
-        set_status("Starting USA "+preferences.revision+" in its own window...");
+        set_status(ui::format("Starting USA {0} in its own window...",preferences.revision));
         refresh_home();
     }
     bool reconnect() {
@@ -384,13 +471,18 @@ struct App : Rml::EventListener {
     void pick_rom() {
         if(playing() || operation.running())return;
         std::vector<wchar_t> path(32768);OPENFILENAMEW dialog{sizeof(dialog)};dialog.hwndOwner=window;
-        dialog.lpstrFilter=L"Nintendo 64 ROM\0*.z64;*.n64;*.v64\0All files\0*.*\0";
+        const auto title=wide(ui::tr("Select your USA ROM"));
+        const auto files=std::wstring(L"Nintendo 64 ROM")+L'\0'+L"*.z64;*.n64;*.v64"+L'\0'+wide(ui::tr("All files"))+L'\0'+L"*.*"+L'\0';
+        dialog.lpstrTitle=title.c_str();dialog.lpstrFilter=files.c_str();
         dialog.lpstrFile=path.data();dialog.nMaxFile=DWORD(path.size());dialog.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
         if(GetOpenFileNameW(&dialog))import_selected_rom(path.data());
     }
     void shortcut() {
         std::vector<wchar_t> path(32768);wcscpy_s(path.data(),path.size(),L"Caper64.lnk");
-        OPENFILENAMEW dialog{sizeof(dialog)};dialog.hwndOwner=window;dialog.lpstrFilter=L"Windows shortcut\0*.lnk\0";
+        OPENFILENAMEW dialog{sizeof(dialog)};dialog.hwndOwner=window;
+        const auto title=wide(ui::tr("Save direct-launch shortcut..."));
+        const auto files=wide(ui::tr("Windows shortcut"))+L'\0'+L"*.lnk"+L'\0';
+        dialog.lpstrTitle=title.c_str();dialog.lpstrFilter=files.c_str();
         dialog.lpstrFile=path.data();dialog.nMaxFile=DWORD(path.size());dialog.lpstrDefExt=L"lnk";dialog.Flags=OFN_OVERWRITEPROMPT|OFN_NOCHANGEDIR;
         if(!GetSaveFileNameW(&dialog))return;
         ComPtr<IShellLinkW> link;HRESULT hr=CoCreateInstance(CLSID_ShellLink,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&link));
@@ -401,7 +493,7 @@ struct App : Rml::EventListener {
         ComPtr<IPersistFile> file;hr=link.As(&file);if(FAILED(hr) || FAILED(file->Save(path.data(),TRUE)))throw std::runtime_error("Cannot save shortcut");
         set_status("Direct-play shortcut saved.");
     }
-    void show_page(const std::string& next) {
+    void show_page(const std::string& next,bool activate=true) {
         if(!host && !next.empty() && !next.starts_with("menu-")){
             if(popup())show_page("");
             if(playing() && next!="about" && next!="support"){
@@ -420,27 +512,30 @@ struct App : Rml::EventListener {
         }
         if(modal()){
             ensure_panel();
+            refresh_labels(*panel_surface->document());
             if(old_page!=page){size_panel();if(settings_page()){panel_saved=preferences;draft_active=true;}}
-            for(const auto* name:{"video","audio","controllers","about","about-licenses","support"})
+            for(const auto* name:{"video","audio","controllers","about","about-licenses","support","language","enhancements","backups","storage"})
                 panel_surface->document()->SetClass(std::string("page-")+name,page==name);
-            ShowWindow(panel_window,SW_SHOW);
+            if(activate)ShowWindow(panel_window,SW_SHOW);
         }else if(panel_window)ShowWindow(panel_window,SW_HIDE);
         if(panel_surface)element("dialog-body")->SetInnerRML("");
-        if(!host)for(const auto* name:{"game","controllers","video","audio","help"})
+        if(!host)for(const auto* name:{"game","controllers","video","audio","enhancements","help"})
             element((std::string("menu-")+name).c_str())->SetClass("selected",page==name || page==std::string("menu-")+name);
         if(page.empty()){building=false;return;}
-        SetFocus(active_window());
+        if(activate)SetFocus(active_window());
         std::string html,note="Preferences are saved automatically.";
         if(popup()) {
             const auto menu=page.substr(5);
-            if(playing() && (menu=="audio" || menu=="video" || menu=="controllers")) {
+            if(playing() && (menu=="audio" || menu=="video" || menu=="controllers" || menu=="enhancements")) {
                 html=button("in-game","Esc in the game for settings",true);
             } else if(menu=="game") {
                 if(playing())html+=button(manual_pause?"resume":"pause",manual_pause?"Resume game":"Pause game")+button("stop","Stop / return home");
                 else html+=button("play","Play",operation.running() || !ready());
-                html+=(playing()?std::string{}:language_menu(root))+button("verify","Verify game files...",playing() || operation.running())+button("rom","Select ROM...",playing() || operation.running())+
-                    button("shortcut","Save direct-launch shortcut...",!ready())+button("saves","Open save folder")+"<div class=\"separator\"/>"+button("quit","Quit");
-            } else if(menu=="controllers")html=button("controllers","Controller mapping...")+menu_shortcut("pad-menu","Controller menu","Back+Start");
+                html+=(playing()?std::string{}:language_menu())+button("verify","Verify game files...",playing() || operation.running())+button("rom","Select ROM...",playing() || operation.running())+
+                    button("shortcut","Save direct-launch shortcut...",!ready())+button("saves","Open save folder")+
+                    button("storage","Settings...",playing() || operation.running())+"<div class=\"separator\"/>"+button("quit","Quit");
+            } else if(menu=="enhancements")html=button("enhancements","Enhancements...")+language_menu()+button("backups","Restore a save backup");
+            else if(menu=="controllers")html=button("controllers","Controller mapping...")+menu_shortcut("pad-menu","Controller menu","Back+Start");
             else if(menu=="video")html=button("video","Video settings...")+menu_shortcut("fullscreen",preferences.fullscreen?"Start windowed":"Start fullscreen","F11");
             else if(menu=="audio")html=button("audio","Audio settings...")+menu_shortcut("mute",preferences.game.muted?"Unmute":"Mute","Ctrl+M");
             else html=button("logs","Open session logs")+button("support","Support report...")+button("about","About Caper64...");
@@ -449,16 +544,27 @@ struct App : Rml::EventListener {
             const auto anchor=element(page.c_str())->GetAbsoluteOffset(Rml::BoxArea::Border).x;
             const auto x=std::clamp(anchor,0.0f,std::max(0.0f,float(area.right)-element("popup")->GetBox().GetSize().x));
             element("popup")->SetProperty("left",std::to_string(x)+"px");
-            element(page.c_str())->Focus(true);
+            if(activate)element(page.c_str())->Focus(true);
         } else {
             auto& s=preferences.game;
             if(page=="language") {
-                label("dialog-title","Text language");
-                html=language_panel(root,profile);
-                note="Saved automatically. Changes apply next time you play.";
+                label("dialog-title","Language");
+                html=language_panel(s.language);
+            } else if(page=="enhancements") {
+                label("dialog-title","Enhancements");
+                html=desktop::enhancements(s,confirm_reset);
+                note=desktop::enhancement_note(s);
+            } else if(page=="storage") {
+                label("dialog-title","Settings");
+                html=folder.render();
+                note=folder.message.empty()?"Ready":folder.message;
+            } else if(page=="backups") {
+                label("dialog-title","Restore a save backup");
+                html=backups.render();
+                note=backups.message.empty()?"Ready":backups.message;
             } else if(page=="video") {
                 label("dialog-title","Video settings");
-                html=desktop::video(preferences);
+                html=desktop::video(preferences,resolutions);
             } else if(page=="audio") {
                 label("dialog-title","Audio settings");
                 html=desktop::audio(s);
@@ -479,14 +585,12 @@ struct App : Rml::EventListener {
             element("dialog-footer-actions")->SetInnerRML(settings_page()?button("cancel","Cancel")+button("apply","Apply",true):button("close","Close"));
             if(settings_page()){element("action-apply")->SetClass("primary",true);update_draft();}
             if(page=="video") {
-                element("action-windowed")->SetClass("selected",!preferences.fullscreen);element("action-borderless")->SetClass("selected",preferences.fullscreen);
                 element("action-pause-inactive")->SetClass("selected",preferences.pause_inactive);
-                if(preferences.fullscreen)element("setting-window-size")->SetAttribute("disabled","");
             }
             if(page=="audio"){
                 element("action-mute")->SetClass("selected",s.muted!=0);
                 element("volume-value")->SetClass("muted",s.muted!=0);
-                if(s.muted)label("volume-note","Volume stays at "+std::to_string(s.volume)+"% for when you unmute.");
+                if(s.muted)label("volume-note",ui::format("Volume stays at {0} for when you unmute.",std::to_string(s.volume)+"%"));
             }
             if(page=="controllers"){
                 element(keyboard_tab?"action-controls-keyboard":"action-controls-controller")->SetClass("selected",true);
@@ -500,19 +604,28 @@ struct App : Rml::EventListener {
         building=false;
     }
     void set_setting(const std::string& name,const std::string& value) {
-        if(name=="window-size"){
-            const int width=std::stoi(value);if(width!=1280 && width!=1600 && width!=1920 && width!=2560)return;
-            window_size(width,width*9/16);return;
+        if(page=="video" && desktop::set_mode(preferences,name,std::stoi(value))) {
+            save();
+            if(name=="mode")show_page(page);
+            return;
         }
-        else {
+        if(page=="enhancements" && desktop::edit_enhancement(preferences.game,name,std::stoi(value))) {
+            save();
+            if(name=="refresh")show_page(page);
+            if(name=="rumble")label("rumble-value",std::to_string(preferences.game.rumble)+"%");
+            return;
+        }
+        {
             const int number=std::stoi(value);auto next=preferences.game;
             if(name=="resolution")next.resolution=number;else if(name=="filtering")next.filtering=number;
-            else if(name=="volume")next.volume=number;else if(name=="device")next.device=number;else if(name=="deadzone")next.deadzone=number;else return;
+            else if(name=="volume")next.volume=number;else if(name=="device")next.device=number;
+            else if(name=="deadzone")next.deadzone=number;else if(name=="sensitivity")next.sensitivity=number;else return;
             if(!frontend::valid(next))throw std::runtime_error("Unsupported preference value");preferences.game=next;
             if(name=="volume" && element("volume-value"))label("volume-value",preferences.game.muted?"Muted":std::to_string(number)+"%");
             if(name=="deadzone" && element("deadzone-value"))label("deadzone-value",std::to_string(number)+"%");
+            if(name=="sensitivity" && element("sensitivity-value"))label("sensitivity-value",std::to_string(number)+"%");
         }
-        save();refresh_home();if(name=="device" && page=="controllers")update_controller_status();
+        save();refresh_home();if(name=="device" && page=="controllers")show_page("controllers");
     }
     void act(const std::string& action,const std::string& value="") {
         if(playing() && (action=="fullscreen" || action=="mute" || action.starts_with("setting:") || action.starts_with("language-"))){
@@ -522,12 +635,45 @@ struct App : Rml::EventListener {
         if(action.rfind("menu-",0)==0){show_page(page==action && value!="open"?"":action);return;}
         if(action=="close" || action=="cancel"){show_page("");return;}
         if(action=="pad-menu" && !playing() && !operation.running()){
-            show_page("");hide_panels();surface->pad_menu().show();return;
+            show_page("");hide_panels();surface->pad_menu().show(available_language_mask,frontend::display_sizes(window));return;
         }
-        if(action=="language"){show_page("language");return;}
+        if(action=="language" || action=="enhancements" || action=="backups" || action=="storage"){
+            (host ? host : this)->show_page(action);return;
+        }
+        if(page=="storage" && host && !playing() && action.starts_with("folder-")) {
+            if(host->operation.running() || host->closing) {
+                label("dialog-note","Waiting for the current file operation to finish...");
+                return;
+            }
+            if(folder.paths.pinned)return;
+            if(action=="folder-choose") {
+                try {folder.select(choose_data_folder(panel_window,profile));}
+                catch(const std::exception&) {folder.message=desktop::FolderPanel::failure;}
+            } else if(folder.act(action)) {
+                host->restart=host->closing=true;
+                actions.clear();
+                PostMessageW(window,WM_CLOSE,0,0);
+                return;
+            }
+            show_page(page);
+            return;
+        }
+        if(page=="enhancements" && !playing() && action.starts_with("classic-")) {
+            const bool apply=confirm_reset && action=="classic-confirm";
+            confirm_reset=action=="classic-prompt";
+            if(apply)save(true);
+            show_page(page);
+            return;
+        }
+        if(page=="backups" && !playing() && action.starts_with("backup-")) {
+            backups.handle(action);show_page(page);return;
+        }
+        if(page=="enhancements" && !playing() && desktop::edit_enhancement(preferences.game,action)) {
+            save();show_page(page);return;
+        }
         if(action.starts_with("language-")){
-            save_language(root,profile,action.substr(9));
-            show_page("language");return;
+            preferences.game.language=frontend::installed_language(frontend::language_index(action.substr(9)),available_language_mask);
+            save();show_page("language");return;
         }
         if(action=="apply") {draft_active=false;save();panel_saved=preferences;draft_active=true;update_draft();label("dialog-note","Saved");return;}
         if(action=="video" || action=="audio" || action=="controllers" || action=="support" || action=="about" || action=="about-licenses"){show_page(action);return;}
@@ -536,7 +682,6 @@ struct App : Rml::EventListener {
         if(action=="pause" || action=="resume"){manual_pause=action=="pause";if(channel)frontend::write((*channel)->pause,manual_pause);show_page("");return;}
         if(action=="quit"){PostMessageW(window,WM_CLOSE,0,0);return;}
         if(action=="fullscreen"){toggle_fullscreen();if(!page.empty())show_page(page);return;}
-        if(action=="windowed" || action=="borderless"){if((action=="borderless")!=preferences.fullscreen)toggle_fullscreen();show_page("video");return;}
         if(action=="pause-inactive"){preferences.pause_inactive=!preferences.pause_inactive;save();show_page("video");return;}
         if(action=="mute"){preferences.game.muted=!preferences.game.muted;save();if(page=="audio" || page=="menu-audio")show_page(page);return;}
         if(action=="volume-up" || action=="volume-down"){preferences.game.volume=std::clamp(preferences.game.volume+(action=="volume-up"?5:-5),0,100);save();show_page("audio");return;}
@@ -548,7 +693,7 @@ struct App : Rml::EventListener {
         if(action=="guide"){open_path(root/"README.md");return;}
         if(action=="notices"){open_path(root/"THIRD_PARTY_NOTICES.md");return;}
         if(action=="shortcut"){shortcut();return;}
-        if(action.rfind("license-",0)==0){selected_license=std::clamp(std::stoi(action.substr(8)),0,7);show_page("about-licenses");return;}
+        if(action.rfind("license-",0)==0){selected_license=std::clamp(std::stoi(action.substr(8)),0,desktop::last_notice);show_page("about-licenses");return;}
         if(action=="copy-build"){
             const auto info=wide("Caper64 v" CAPER_VERSION "\r\nBuilt: "+std::string(__DATE__)+"\r\nGame ROM: "+(ready()?"USA "+preferences.revision:"No ROM selected"));
             if(OpenClipboard(panel_window)){
@@ -598,10 +743,11 @@ struct App : Rml::EventListener {
         json result={{"ok",false},{"message","Game stopped unexpectedly. Check the session log."}};
         try {
             if(fs::exists(game.result))result=read_json(game.result);
-            preferences=deserialize(read_json(profile/"settings.json"));
+            preferences=read_preferences(profile);
+            preferences.game.language=frontend::installed_language(preferences.game.language,available_language_mask);
         } catch(const std::exception& e){result={{"ok",false},{"message",e.what()}};}
         set_status(result.value("message","Game stopped."));
-        refresh_home();show_page("");
+        show_page("",false);refresh_language();
         if(closing || (exit_after_play && result.value("ok",false)))PostMessageW(window,WM_CLOSE,0,0);
         else {
             if(IsIconic(window))ShowWindow(window,SW_RESTORE);
@@ -646,7 +792,7 @@ struct App : Rml::EventListener {
                 index=key==VK_HOME?0:key==VK_END?int(items.size())-1:(index+(key==VK_UP?-1:1)+int(items.size()))%int(items.size());items[index]->Focus(true);}return true;
         }
         if(popup() && (key==VK_LEFT || key==VK_RIGHT)) {
-            static const std::array<const char*,5> menus{"menu-game","menu-controllers","menu-video","menu-audio","menu-help"};
+            static const std::array<const char*,6> menus{"menu-game","menu-controllers","menu-video","menu-audio","menu-enhancements","menu-help"};
             unsigned index=0;while(index+1<menus.size() && page!=menus[index])++index;show_page(menus[(index+(key==VK_RIGHT?1:menus.size()-1))%menus.size()]);return true;
         }
         if(key==VK_TAB && !page.empty()) {
@@ -667,21 +813,21 @@ struct App : Rml::EventListener {
             wheel=0;
             return false;
         }
-        frontend::Gamepad pad{};
-        const bool connected=controllers.poll(preferences.game.device==0 ? -1 : preferences.game.device,pad);
+        const auto sample=controllers.poll_menu(preferences.game.device);
+        const auto& pad=sample.pad;
         const WORD chord=XINPUT_GAMEPAD_BACK|XINPUT_GAMEPAD_START;
         const auto held=pad.wButtons;
-        if(!connected || (held&chord)==0)chord_ready=connected;
+        if(!sample.available || (held&chord)==0)chord_ready=sample.available;
         if(!menu.visible() && chord_ready && (held&chord)==chord){
             show_page("");hide_panels();
-            menu.show();
+            menu.show(available_language_mask,frontend::display_sizes(window));
         }
         if(menu.visible()){
             home_pad_ready=chord_ready=false;
             std::array<bool,256> keys{};
             for(int key=8;key<256;++key)keys[key]=(GetAsyncKeyState(key)&0x8000)!=0;
             POINT mouse{};GetCursorPos(&mouse);ScreenToClient(window,&mouse);
-            menu.input(keys,pad,connected,mouse.x,mouse.y,(GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0,wheel);
+            menu.input(keys,pad,sample.selected_connected,mouse.x,mouse.y,(GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0,wheel);
             wheel=0;
             auto next=preferences;
             const auto result=surface->render(&next);
@@ -689,20 +835,37 @@ struct App : Rml::EventListener {
                 const auto saved=preferences;
                 preferences=next;
                 try {save();} catch(...) {preferences=saved;throw;}
+                if(saved.game.language!=preferences.game.language) refresh_language();
             } else if(result==PadMenu::Result::quit)PostMessageW(window,WM_CLOSE,0,0);
             return true;
         }
-        if(connected && page.empty() && ready() && preferences.game.device!=0 && !(held&chord)){
+        if(sample.selected_connected && page.empty() && ready() && !(held&chord)){
             if(!frontend::pad_pressed(pad,preferences.game.face_button(13)))home_pad_ready=true;
             else if(home_pad_ready){home_pad_ready=false;start_game();}
         }else home_pad_ready=false;
         return false;
     }
     void tick() {
-        if(!host){complete_operation();complete_game();}
+        if(!host){
+            complete_operation();
+            complete_game();
+            if(channel && playing()){
+                const auto serial=frontend::read((*channel)->applied_serial);
+                if(serial!=last_applied && GetTickCount64()>=next_language_check){
+                    const auto result=mirror_language(preferences,profile);
+                    if(result==LanguageUpdate::retry)next_language_check=GetTickCount64()+240;
+                    else last_applied=serial;
+                    if(result==LanguageUpdate::changed)refresh_language();
+                }
+            }else {last_applied=0;next_language_check=0;}
+        }
         if(!host && !playing() && !closing) {
             controllers.open(root/"bin");
             controllers.update();
+            if(select_controller_profile(preferences.game)) {
+                home_pad_ready=chord_ready=false;
+                refresh_controller_panels();
+            }
         }
         while(!actions.empty()){auto [action,value]=actions.front();actions.pop_front();act(action,value);}
         if(learning>=0 || pad_learning>=0) {
@@ -712,14 +875,14 @@ struct App : Rml::EventListener {
             if(binding_listening){
                 const auto elapsed=GetTickCount64()-binding_listening;
                 if(elapsed>=10000)cancel_binding();
-                else {label("capture-phase","LISTENING");label("capture-count","Cancels in "+std::to_string((10000-elapsed+999)/1000)+" s");element("capture-progress")->SetProperty("width",std::to_string(100.-elapsed/100.)+"%");}
+                else {label("capture-phase","LISTENING");label("capture-count",ui::format("Cancels in {0} s",std::to_string((10000-elapsed+999)/1000)));element("capture-progress")->SetProperty("width",std::to_string(100.-elapsed/100.)+"%");}
             }
         }
         if(pad_learning>=0) {
-            frontend::Gamepad pad{};
-            const bool connected=controllers.poll(preferences.game.device,pad);
-            int pressed=0;if(connected)for(int code=1;code<=22;++code)if(frontend::pad_pressed(pad,code)){pressed=code;break;}
-            if(!connected){cancel_binding();}
+            const auto sample=controllers.poll_menu(preferences.game.device);
+            int pressed=0;
+            if(sample.selected_connected)for(int code=1;code<=22;++code)if(frontend::pad_pressed(sample.pad,code)){pressed=code;break;}
+            if(!sample.selected_connected){cancel_binding();}
             else if(!pressed && GetTickCount64()-binding_started>=400){pad_released=true;if(!binding_listening)binding_listening=GetTickCount64();}
             else if(pressed && pad_released){preferences.game.pad.at(pad_learning)=pressed;save();show_page("controllers");}
         }
@@ -803,6 +966,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show) try {
     wchar_t module_path[32768]{};
     if(!GetModuleFileNameW(nullptr,module_path,32768))throw std::runtime_error("Cannot locate the Caper64 executable");
     app.executable=module_path;
+    bool portable=false;
     int argc=0;auto** argv=CommandLineToArgvW(GetCommandLineW(),&argc);
     for(int i=1;i<argc;++i) {
         const std::wstring arg=argv[i];
@@ -810,21 +974,27 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show) try {
         else if(arg==L"--rom" && i+1<argc)app.rom=fs::absolute(argv[++i]);
         else if(arg.starts_with(L"--rom=") && arg.size()>6)app.rom=fs::absolute(arg.substr(6));
         else if(arg==L"--play")app.quick_play=true;
+        else if(arg==L"--portable")portable=true;
         else throw std::runtime_error("Unknown launcher argument");
     }
     LocalFree(argv);
     app.root=app.executable.parent_path();
     app.service=app.root/"bin/CaperService.exe";
     if(auto data=frontend::environment_value(L"RECOMPLAUNCHER_DATA"); !data.empty())app.profile=data;
-    if(app.profile.empty()){
-        PWSTR path=nullptr;
-        if(FAILED(SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&path)))throw std::runtime_error("Local AppData folder is unavailable");
-        app.profile=fs::path(path)/"Caper64";CoTaskMemFree(path);
-    }
-    app.profile=fs::absolute(app.profile);fs::create_directories(app.profile);
+    app.folder.paths.start(app.root,app.profile.empty() && !portable ? profile_directory() : fs::path{},
+                           app.profile,portable);
+    app.profile=app.folder.paths.current;
+    fs::create_directories(app.profile);
     app.instance_lock=CreateFileW((app.profile/"launcher.lock").c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
     if(app.instance_lock==INVALID_HANDLE_VALUE)throw std::runtime_error("This launcher profile is already open");
-    if(fs::exists(app.profile/"settings.json"))try {app.preferences=deserialize(read_json(app.profile/"settings.json"));}
+    available_language_mask=frontend::language_mask(app.root);
+#ifdef CAPER_HAS_DLSSG
+    frontend::frame_generation=frontend::probe_frame_generation(app.root/"bin");
+#endif
+    try {
+        app.preferences=read_preferences(app.profile);
+        app.preferences.game.language=frontend::installed_language(app.preferences.game.language,available_language_mask);
+    }
         catch(const std::exception&){app.invalid_settings=true;app.status="Settings could not be loaded. Original file will be backed up before saving new preferences.";}
     app.preferences.renderer=0;
     app.job=CreateJobObjectW(nullptr,nullptr);JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};limits.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
@@ -853,6 +1023,19 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR,int show) try {
     MSG message{};while(GetMessageW(&message,nullptr,0,0)>0){TranslateMessage(&message);DispatchMessageW(&message);}
     KillTimer(app.window,1);app.shutdown_panels();app.main_surface.reset();app.surface=nullptr;app.channel.reset();if(app.job)CloseHandle(app.job);if(app.instance_lock!=INVALID_HANDLE_VALUE)CloseHandle(app.instance_lock);
     app.controllers.close();
+    if(app.restart) {
+        // A folder change always returns to the launcher. Do not repeat a
+        // one-time import or a direct-play request.
+        STARTUPINFOW startup{sizeof(startup)};
+        PROCESS_INFORMATION child{};
+        if(CreateProcessW(app.executable.c_str(),nullptr,nullptr,nullptr,FALSE,0,nullptr,
+                          app.root.c_str(),&startup,&child)) {
+            CloseHandle(child.hThread);CloseHandle(child.hProcess);
+        } else {
+            MessageBoxW(nullptr,wide(ui::tr("Restart Caper64 to use the new folder.")).c_str(),
+                        L"Caper64",MB_OK|MB_ICONINFORMATION);
+        }
+    }
     CoUninitialize();
     return 0;
 }catch(const std::exception& error){

@@ -31,11 +31,11 @@ struct Exception {
 
 // The event helper consumes an offset into the table of (queue, message)
 // pairs. The interrupt vector and a direct call share this implementation.
-void send_event(uint8_t* ram, recomp_context& cpu);
+void send_event(uint8_t* ram, CpuContext& cpu);
 
 // Saves the interrupted thread, acknowledges pending sources and arranges
 // the run queue. The host performs the final fiber dispatch.
 void handle_exception(uint8_t* ram, scooby::BootDevices& devices, uint32_t running,
-                      const recomp_context& interrupted, Exception& exception,
+                      const CpuContext& interrupted, Exception& exception,
                       void (*video_retrace)());
 } // namespace caper::os

@@ -5,7 +5,7 @@ namespace {
 constexpr auto synth = revision(0x80090920,0x80090980);
 constexpr auto timing = revision(0x80094390,0x800943f0);
 
-void change_driver(uint8_t* ram,recomp_context* c,bool open) {
+void change_driver(uint8_t* ram,CpuContext* c,bool open) {
     Memory m{ram,__func__};
     c->r2=extend(m.u32(synth));
     const uint32_t frame=uint32_t(c->r29)-24;
@@ -24,7 +24,7 @@ void change_driver(uint8_t* ram,recomp_context* c,bool open) {
 
 // A voice is moved between two intrusive lists. The driver stores a sentinel
 // for its free list at +4, and one for voices awaiting recycling at +20.
-void move_voices(uint8_t* ram,recomp_context* c,bool recycle) {
+void move_voices(uint8_t* ram,CpuContext* c,bool recycle) {
     Memory m{ram,__func__};
     const uint32_t frame=uint32_t(c->r29)-32, driver=c->r4;
     c->r29=extend(frame);
@@ -48,7 +48,7 @@ void move_voices(uint8_t* ram,recomp_context* c,bool recycle) {
     c->r29=extend(frame+32);
 }
 
-void samples(uint8_t* ram,recomp_context* c,bool align,bool useMixer=false) {
+void samples(uint8_t* ram,CpuContext* c,bool align,bool useMixer=false) {
     Memory m{ram,__func__};
     const auto constants=(useMixer?mixer::constants:timing)+(align ? 16u : 0u);
     const auto rate=useMixer?m.u32(mixer::driver)+64:uint32_t(c->r4)+68;
@@ -67,15 +67,15 @@ void samples(uint8_t* ram,recomp_context* c,bool align,bool useMixer=false) {
 }
 } // namespace
 
-void set_filter_parameter(uint8_t* ram,recomp_context* c) {
+void set_filter_parameter(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     if (c->r5==1) m.put32(c->r4,c->r6);
     if (c->r5==6) m.put32(c->r4+20,c->r6);
     c->r2=0;
 }
-void initialize_synth(uint8_t* ram,recomp_context* c) { change_driver(ram,c,true); }
-void close_synth(uint8_t* ram,recomp_context* c) { change_driver(ram,c,false); }
-void insert_audio_link(uint8_t* ram,recomp_context* c) {
+void initialize_synth(uint8_t* ram,CpuContext* c) { change_driver(ram,c,true); }
+void close_synth(uint8_t* ram,CpuContext* c) { change_driver(ram,c,false); }
+void insert_audio_link(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const uint32_t node=c->r4, prev=c->r5;
     const auto next=m.u32(prev);
@@ -85,7 +85,7 @@ void insert_audio_link(uint8_t* ram,recomp_context* c) {
     if (c->r2) m.put32(c->r2+4,node);
     m.put32(prev,node);
 }
-void remove_audio_link(uint8_t* ram,recomp_context* c) {
+void remove_audio_link(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const uint32_t node=c->r4;
     const auto next=m.u32(node);
@@ -99,7 +99,7 @@ void remove_audio_link(uint8_t* ram,recomp_context* c) {
         m.put32(c->r3,c->r2);
     }
 }
-void initialize_audio_heap(uint8_t* ram,recomp_context* c) {
+void initialize_audio_heap(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const uint32_t heap=c->r4, base=c->r5;
     c->r3=16-(base&15);
@@ -109,7 +109,7 @@ void initialize_audio_heap(uint8_t* ram,recomp_context* c) {
     m.put32(heap+12,0);
     m.put32(heap+4,c->r2);
 }
-void allocate_audio_block(uint8_t* ram,recomp_context* c) {
+void allocate_audio_block(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const uint32_t heap=c->r6, stride=m.u32(c->r29+16);
     const uint32_t bytes=(stride*uint32_t(c->r7)+15)&~15u;
@@ -125,7 +125,7 @@ void allocate_audio_block(uint8_t* ram,recomp_context* c) {
         m.put32(heap+4,c->r4);
     }
 }
-void copy_audio_bytes(uint8_t* ram,recomp_context* c) {
+void copy_audio_bytes(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     c->r3=0;
     for (int i=0;i<int32_t(c->r6);i++) {
@@ -137,7 +137,7 @@ void copy_audio_bytes(uint8_t* ram,recomp_context* c) {
     c->r5=extend(c->r5+c->r3);
 }
 
-static void take_update(uint8_t* ram,recomp_context* c,uint32_t slot) {
+static void take_update(uint8_t* ram,CpuContext* c,uint32_t slot) {
     Memory m{ram,__func__};
     c->r4=extend(m.u32(slot));
     const auto node=m.u32(c->r4+44);
@@ -147,25 +147,25 @@ static void take_update(uint8_t* ram,recomp_context* c,uint32_t slot) {
     }
     c->r2=c->r3=extend(node);
 }
-static void return_update(uint8_t* ram,recomp_context* c,uint32_t slot) {
+static void return_update(uint8_t* ram,CpuContext* c,uint32_t slot) {
     Memory m{ram,__func__};
     c->r3=extend(m.u32(slot));
     c->r2=extend(m.u32(c->r3+44));
     m.put32(c->r4,c->r2);
     m.put32(c->r3+44,c->r4);
 }
-void take_audio_update(uint8_t* ram,recomp_context* c) { take_update(ram,c,synth); }
-void release_audio_update(uint8_t* ram,recomp_context* c) { return_update(ram,c,synth); }
-void reserve_mixer_update(uint8_t* ram,recomp_context* c) { take_update(ram,c,mixer::driver); }
-void return_mixer_update(uint8_t* ram,recomp_context* c) { return_update(ram,c,mixer::driver); }
-void mixer_samples(uint8_t* ram,recomp_context* c) { samples(ram,c,false,true); }
-void aligned_mixer_samples(uint8_t* ram,recomp_context* c) { samples(ram,c,true,true); }
-void recycle_voices(uint8_t* ram,recomp_context* c) { move_voices(ram,c,true); }
-void retire_voice(uint8_t* ram,recomp_context* c) { move_voices(ram,c,false); }
-void duration_in_samples(uint8_t* ram,recomp_context* c) { samples(ram,c,false); }
-void aligned_sample_duration(uint8_t* ram,recomp_context* c) { samples(ram,c,true); }
+void take_audio_update(uint8_t* ram,CpuContext* c) { take_update(ram,c,synth); }
+void release_audio_update(uint8_t* ram,CpuContext* c) { return_update(ram,c,synth); }
+void reserve_mixer_update(uint8_t* ram,CpuContext* c) { take_update(ram,c,mixer::driver); }
+void return_mixer_update(uint8_t* ram,CpuContext* c) { return_update(ram,c,mixer::driver); }
+void mixer_samples(uint8_t* ram,CpuContext* c) { samples(ram,c,false,true); }
+void aligned_mixer_samples(uint8_t* ram,CpuContext* c) { samples(ram,c,true,true); }
+void recycle_voices(uint8_t* ram,CpuContext* c) { move_voices(ram,c,true); }
+void retire_voice(uint8_t* ram,CpuContext* c) { move_voices(ram,c,false); }
+void duration_in_samples(uint8_t* ram,CpuContext* c) { samples(ram,c,false); }
+void aligned_sample_duration(uint8_t* ram,CpuContext* c) { samples(ram,c,true); }
 
-void next_player_time(uint8_t* ram,recomp_context* c) {
+void next_player_time(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const uint32_t driver=c->r4, slot=c->r5;
     m.put32(slot,0);
@@ -183,10 +183,10 @@ void next_player_time(uint8_t* ram,recomp_context* c) {
     c->r7=extend(shortest);
     c->r2=extend(m.u32(m.u32(slot)+16));
 }
-void clear_audio_players(uint8_t* ram,recomp_context* c) {
+void clear_audio_players(uint8_t* ram,CpuContext* c) {
     Memory{ram,__func__}.put32(c->r4,0);
 }
-void create_effect_filter(uint8_t* ram,recomp_context* c) {
+void create_effect_filter(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const uint32_t frame=uint32_t(c->r29)-32, driver=c->r4;
     c->r29=extend(frame);

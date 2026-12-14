@@ -290,14 +290,14 @@ struct Credits : Menu {
 };
 } // namespace
 
-void play_credit_roll(uint8_t* ram,recomp_context* ctx) {
+void play_credit_roll(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,256,176,9,216,5};
     Credits roll{{{mem,*ctx},frame.base},uint32_t(ctx->r6),uint32_t(ctx->r7),0};
     roll.run();
 }
 
-void show_credits(uint8_t* ram,recomp_context* ctx) {
+void show_credits(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,64,56,1};
     Calls host{mem,*ctx};

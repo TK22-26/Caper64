@@ -18,7 +18,7 @@ int32_t divide(int32_t numerator, int32_t denominator, uint32_t trap) {
     return numerator / denominator;
 }
 
-void return_normalization(recomp_context& cpu, uint32_t factor) {
+void return_normalization(CpuContext& cpu, uint32_t factor) {
     if ((factor & 0xffff) == 0) factor = 1;
     cpu.r3 = extend(factor);
     cpu.r2 = factor & 0xffff;
@@ -26,7 +26,7 @@ void return_normalization(recomp_context& cpu, uint32_t factor) {
 
 } // namespace
 
-void perspective_q12(uint8_t* ram, recomp_context* ctx) {
+void perspective_q12(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t matrix = ctx->r4;
     const auto half_fov = angle_offset((uint32_t(ctx->r5) & 0xfff) >> 1);
@@ -52,7 +52,7 @@ void perspective_q12(uint8_t* ram, recomp_context* ctx) {
     return_normalization(*ctx, clip_sum < 3 ? 0xffff : 131072 / clip_sum);
 }
 
-void perspective_frustum(uint8_t* ram, recomp_context* ctx) {
+void perspective_frustum(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t frame = ctx->r29 - 104;
     const uint32_t matrix = frame + 16, packed = ctx->r4;
@@ -120,7 +120,7 @@ void perspective_frustum(uint8_t* ram, recomp_context* ctx) {
 
 namespace {
 
-void refresh_perspective(Memory mem, recomp_context* ctx, uint32_t output,
+void refresh_perspective(Memory mem, CpuContext* ctx, uint32_t output,
                          uint32_t half_fov, uint32_t first_trap) {
     const int32_t cosine = mem.s16(trig_table + half_fov + 2);
     const int32_t sine = mem.s16(trig_table + half_fov);
@@ -150,7 +150,7 @@ void refresh_perspective(Memory mem, recomp_context* ctx, uint32_t output,
 
 } // namespace
 
-void change_clip_planes(uint8_t* ram, recomp_context* ctx) {
+void change_clip_planes(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 32, 1};
     const auto output = uint32_t(ctx->r7);
@@ -161,7 +161,7 @@ void change_clip_planes(uint8_t* ram, recomp_context* ctx) {
     refresh_perspective(mem, ctx, output, half_fov, revision(0x80062F6C,0x80062FBC));
 }
 
-void resize_viewport(uint8_t* ram, recomp_context* ctx) {
+void resize_viewport(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 32, 1};
     const auto output = mem.u32(frame.base + 56);
@@ -173,7 +173,7 @@ void resize_viewport(uint8_t* ram, recomp_context* ctx) {
     refresh_perspective(mem, ctx, output, half_fov, revision(0x800630F0,0x80063140));
 }
 
-void initialize_perspective(uint8_t* ram, recomp_context* ctx) {
+void initialize_perspective(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 32, 1};
     const auto output = mem.u32(frame.base + 72);

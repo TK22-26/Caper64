@@ -13,7 +13,7 @@ constexpr ScriptBuffer buffers[]={
 };
 }
 
-void clear_script_buffers(uint8_t* ram,recomp_context* ctx) {
+void clear_script_buffers(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     for(const auto& buffer:buffers)
         frame.call(engine(0x80059830),{frame.mem.u32(buffer.slot),buffer.bytes,0});
@@ -21,7 +21,7 @@ void clear_script_buffers(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(Word(-1));
 }
 
-void begin_episode_clock(uint8_t* ram,recomp_context* ctx) {
+void begin_episode_clock(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     frame.call(engine(0x80077BB0));
     frame.call(data(0x8007FF80),{Word(ctx->r2),Word(ctx->r3),0,46875000});
@@ -30,13 +30,13 @@ void begin_episode_clock(uint8_t* ram,recomp_context* ctx) {
         frame.call(engine(0x80059830),{buffer,8,0});
 }
 
-void release_script_buffers(uint8_t* ram,recomp_context* ctx) {
+void release_script_buffers(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     for(Address slot:{script::variables,script::flags,savedVariables,savedFlags})
         frame.call(scene::release,{frame.mem.u32(slot)});
 }
 
-void allocate_script_buffers(uint8_t* ram,recomp_context* ctx) {
+void allocate_script_buffers(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     for(const auto& buffer:buffers) {
         const Address storage=frame.call(scene::allocate,{buffer.bytes});
@@ -46,12 +46,12 @@ void allocate_script_buffers(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=1;
 }
 
-void toggle_courage_boost(uint8_t* ram,recomp_context* ctx) {
+void toggle_courage_boost(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     frame.call(frame.mem.u32(data(0x800B2F88)) ? 0x8003BAD4 : 0x8003BA00);
 }
 
-void advance_episode(uint8_t* ram,recomp_context* ctx) {
+void advance_episode(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     ctx->r2=1;
     if(mem.u32(scene::demo)) return;
@@ -62,7 +62,7 @@ void advance_episode(uint8_t* ram,recomp_context* ctx) {
     if(!ctx->r3) mem.put32(scene::episode,0);
 }
 
-void toggle_button_code(uint8_t* ram,recomp_context* ctx) {
+void toggle_button_code(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Address flag=data(0x80086D7C)+4*Word(ctx->r4);
     ctx->r2=mem.u32(flag)==0;
@@ -71,7 +71,7 @@ void toggle_button_code(uint8_t* ram,recomp_context* ctx) {
 
 // The eight sequences each have an independent cursor. Holding a button
 // does not advance it. A fresh, unrelated press resets that sequence.
-void scan_button_codes(uint8_t* ram,recomp_context* ctx) {
+void scan_button_codes(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x10,{Frame::s4,Frame::s5,Frame::s2,Frame::s0,
                                             Frame::s1,Frame::s3,Frame::ra});
     auto mem=frame.mem;

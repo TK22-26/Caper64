@@ -97,16 +97,16 @@ void transfer_delay(Frame& f,bool writing) {
 }
 } // namespace
 
-void audio_delay_read(uint8_t* ram,recomp_context* ctx) {
+void audio_delay_read(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,16,9};
     transfer_delay(f,false);
 }
-void audio_delay_write(uint8_t* ram,recomp_context* ctx) {
+void audio_delay_write(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,16,9};
     transfer_delay(f,true);
 }
 
-void audio_aux_bus_pull(uint8_t* ram,recomp_context* ctx) {
+void audio_aux_bus_pull(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,80,40,9};
     const auto m=f.mem;
     const auto bus=uint32_t(ctx->r4), output=uint32_t(ctx->r5), samples=uint32_t(ctx->r6);
@@ -130,7 +130,7 @@ void audio_aux_bus_pull(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(out.next);
 }
 
-void audio_resampler_pull(uint8_t* ram,recomp_context* ctx) {
+void audio_resampler_pull(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,64,32,4};
     const auto m=f.mem;
     Commands out{m,m.u32(f.sp+80)};
@@ -179,7 +179,7 @@ void audio_resampler_pull(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(out.next);
 }
 
-void audio_resampler_set(uint8_t* ram,recomp_context* ctx) {
+void audio_resampler_set(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,0};
     const auto m=f.mem;
     const auto filter=uint32_t(ctx->r4), op=uint32_t(ctx->r5), value=uint32_t(ctx->r6);
@@ -315,7 +315,7 @@ struct EffectBuilder {
 };
 } // namespace
 
-void audio_effect_initialize(uint8_t* ram,recomp_context* ctx) {
+void audio_effect_initialize(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,72,24,8};
     const auto m=f.mem;
     SavedFloat saved{f,64,ctx->f20.u64};
@@ -329,7 +329,7 @@ void audio_effect_initialize(uint8_t* ram,recomp_context* ctx) {
     EffectBuilder{f,m,effect,config,heap,parameters}.run();
 }
 
-void audio_effect_set(uint8_t* ram,recomp_context* ctx) {
+void audio_effect_set(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,0};
     const auto m=f.mem;
     const auto effect=uint32_t(ctx->r4);
@@ -376,7 +376,7 @@ void audio_effect_set(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=0;
 }
 
-void audio_effect_tap(uint8_t* ram,recomp_context* ctx) {
+void audio_effect_tap(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,72,24,7};
     const auto m=f.mem;
     SavedFloat save22{f,64,ctx->f22.u64};
@@ -432,7 +432,7 @@ void audio_effect_tap(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(out.next);
 }
 
-void audio_effect_pull(uint8_t* ram,recomp_context* ctx) {
+void audio_effect_pull(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,104,64,9};
     const auto m=f.mem;
     const auto effect=uint32_t(ctx->r4), samples=uint32_t(ctx->r6);
@@ -502,7 +502,7 @@ void audio_effect_pull(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(out.next);
 }
 
-void audio_synth_initialize(uint8_t* ram,recomp_context* ctx) {
+void audio_synth_initialize(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,80,40,8};
     const auto m=f.mem;
     const auto synth=uint32_t(ctx->r4), config=uint32_t(ctx->r5);
@@ -570,7 +570,7 @@ void audio_synth_initialize(uint8_t* ram,recomp_context* ctx) {
     m.put32(synth+40,heap);
 }
 
-void audio_synth_frame(uint8_t* ram,recomp_context* ctx) {
+void audio_synth_frame(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,72,32,9};
     const auto m=f.mem;
     const auto synth=m.u32(synth_driver), start=uint32_t(ctx->r4), count=uint32_t(ctx->r5);

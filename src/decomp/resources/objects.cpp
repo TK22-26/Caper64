@@ -13,7 +13,7 @@ struct Links {
     // Each owner stores only the head. Objects can be removed during
     // callbacks, so the head address is resolved lazily for the first item.
     template<class Head>
-    void remove(Memory m, Address item, Head head, recomp_context& cpu) const {
+    void remove(Memory m, Address item, Head head, CpuContext& cpu) const {
         const Address previous = m.u32(item+prev);
         const Address slot = previous ? previous+next : head();
         const Address successor = m.u32(item+next);
@@ -51,7 +51,7 @@ constexpr Links observers{Observer::previous,Observer::next};
 
 Address group_slot(uint32_t group) { return group_heads+4*group; }
 
-void unregister_group(Memory m, Address item, recomp_context& cpu) {
+void unregister_group(Memory m, Address item, CpuContext& cpu) {
     groups.remove(m,item,[&]{return group_slot(m.u32(item+Object::group));},cpu);
 }
 
@@ -64,7 +64,7 @@ Address register_update(Memory m, Address item, bool clear_previous) {
     return old;
 }
 
-void orphan_children(Memory m, Address item, recomp_context& cpu) {
+void orphan_children(Memory m, Address item, CpuContext& cpu) {
     Address child = m.u32(item+Object::child);
     while (child) {
         const Address next = m.u32(child+Object::next_sibling);
@@ -89,7 +89,7 @@ void notify_watchers(Frame& f, Address item) {
     f.cpu.r5 = 0;
 }
 
-void pause_except(Memory m, Address head, uint32_t next, recomp_context& cpu) {
+void pause_except(Memory m, Address head, uint32_t next, CpuContext& cpu) {
     for (Address item=m.u32(head); item; item=m.u32(item+next)) {
         cpu.r3 = 1;
         if (item!=uint32_t(cpu.r4)) m.put32(item+Object::paused,1);
@@ -109,7 +109,7 @@ Address visit_object(Frame& f, Address item, bool walk) {
 }
 } // namespace
 
-void object_unparent(uint8_t* ram, recomp_context* ctx) {
+void object_unparent(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     const Address item = uint32_t(ctx->r4);
     const Address parent = m.u32(item+Object::parent);
@@ -119,7 +119,7 @@ void object_unparent(uint8_t* ram, recomp_context* ctx) {
     m.put32(item+Object::parent,0);
 }
 
-void object_set_parent(uint8_t* ram, recomp_context* ctx) {
+void object_set_parent(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     const Address parent = uint32_t(ctx->r4), item = uint32_t(ctx->r5);
     f.call(unparent,item);
@@ -132,7 +132,7 @@ void object_set_parent(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(old);
 }
 
-void object_watch(uint8_t* ram, recomp_context* ctx) {
+void object_watch(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     const Address item = uint32_t(ctx->r4), observer = uint32_t(ctx->r5);
     m.put32(observer+Observer::subject,item);
@@ -141,7 +141,7 @@ void object_watch(uint8_t* ram, recomp_context* ctx) {
     m.put32(observer+Observer::previous,0);
 }
 
-void object_unwatch(uint8_t* ram, recomp_context* ctx) {
+void object_unwatch(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     const Address observer = uint32_t(ctx->r4);
     const Address item = m.u32(observer+Observer::subject);
@@ -151,7 +151,7 @@ void object_unwatch(uint8_t* ram, recomp_context* ctx) {
     m.put32(observer+Observer::subject,0);
 }
 
-void object_set_group(uint8_t* ram, recomp_context* ctx) {
+void object_set_group(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     const Address item = uint32_t(ctx->r4);
     const uint32_t group = uint32_t(ctx->r5);
@@ -163,7 +163,7 @@ void object_set_group(uint8_t* ram, recomp_context* ctx) {
     m.put32(item+Object::group,group);
 }
 
-void object_set_update(uint8_t* ram, recomp_context* ctx) {
+void object_set_update(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     const auto m = f.mem;
     const Address item = uint32_t(ctx->r4), callback = uint32_t(ctx->r5);
@@ -179,7 +179,7 @@ void object_set_update(uint8_t* ram, recomp_context* ctx) {
     if (callback) ctx->r2 = extend(register_update(m,item,true));
 }
 
-void object_create(uint8_t* ram, recomp_context* ctx) {
+void object_create(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,48,16,6};
     const auto m = f.mem;
     const Address owner = uint32_t(ctx->r4), update = uint32_t(ctx->r6);
@@ -217,7 +217,7 @@ void object_create(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(item);
 }
 
-void object_destroy(uint8_t* ram, recomp_context* ctx) {
+void object_destroy(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const auto m = f.mem;
     const Address item = uint32_t(ctx->r4);
@@ -233,32 +233,32 @@ void object_destroy(uint8_t* ram, recomp_context* ctx) {
     f.call(entry::release,item);
 }
 
-void object_destroy_all(uint8_t* ram, recomp_context* ctx) {
+void object_destroy_all(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const Address owner = uint32_t(ctx->r4);
     while (f.mem.u32(owner)) f.call(destroy_object,f.mem.u32(owner));
     ctx->r2 = 0;
 }
 
-void object_watch_successor(uint8_t* ram, recomp_context* ctx) {
+void object_watch_successor(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,0};
     f.call(watch,f.mem.u32(uint32_t(ctx->r4)+Object::update_next));
 }
 
-void object_pause_others(uint8_t* ram, recomp_context* ctx) {
+void object_pause_others(uint8_t* ram, CpuContext* ctx) {
     pause_except({ram,__func__},update_head,Object::update_next,*ctx);
 }
-void object_pause_group(uint8_t* ram, recomp_context* ctx) {
+void object_pause_group(uint8_t* ram, CpuContext* ctx) {
     pause_except({ram,__func__},group_slot(uint32_t(ctx->r5)),Object::group_next,*ctx);
 }
-void object_resume_all(uint8_t* ram, recomp_context* ctx) {
+void object_resume_all(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     for (Address item=m.u32(update_head); item; item=m.u32(item+Object::update_next))
         m.put32(item+Object::paused,0);
     ctx->r2 = 0;
 }
 
-void object_update_all(uint8_t* ram, recomp_context* ctx) {
+void object_update_all(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     Address item = f.mem.u32(update_head);
     bool stopped = f.mem.u32(update_stop)!=0;
@@ -271,7 +271,7 @@ void object_update_all(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = item!=0;
 }
 
-void object_update_one(uint8_t* ram, recomp_context* ctx) {
+void object_update_one(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     const Address item = uint32_t(ctx->r4);
     f.mem.put32(update_cursor+Observer::notify,watch_successor);

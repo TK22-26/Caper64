@@ -44,7 +44,7 @@ uint32_t local_coordinate(Memory m, Address node, unsigned offset) {
     return m.u32(node+0x60+offset)+m.u32(model+0x18+offset);
 }
 
-void apply_translation(Memory m, Address dst, Address from, bool integer, recomp_context& cpu) {
+void apply_translation(Memory m, Address dst, Address from, bool integer, CpuContext& cpu) {
     for (unsigned i=0; i<12; i+=4) {
         const uint32_t amount = integer ? uint32_t(m.s32(from+i)/4096) : m.u32(from+i);
         const auto value = m.u32(dst+i)+amount;
@@ -58,7 +58,7 @@ unsigned buffer_count(Memory m, Address node, MotionLayout layout) {
     return m.u16(m.u32(node+Node::model)+layout.count_offset);
 }
 
-void reset_buffer(Memory m, Address node, MotionLayout layout, recomp_context& cpu) {
+void reset_buffer(Memory m, Address node, MotionLayout layout, CpuContext& cpu) {
     const Address buffer = m.u32(node+layout.buffer_offset);
     cpu.r3 = extend(buffer);
     if (!buffer) return;
@@ -156,7 +156,7 @@ void visit_motion_buffers(Frame& f, Address owner, bool reset) {
 }
 } // namespace
 
-void node_build_transforms(uint8_t* ram, recomp_context* ctx) {
+void node_build_transforms(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,120,96,5};
     const auto m = f.mem;
     const Address head = uint32_t(ctx->r4), parent = uint32_t(ctx->r5);
@@ -184,7 +184,7 @@ void node_build_transforms(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void object_build_transforms(uint8_t* ram, recomp_context* ctx) {
+void object_build_transforms(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,160,144,2};
     const Address owner = uint32_t(ctx->r4), scale = f.sp+16, transform = f.sp+80;
     f.call(make_scale,owner+Object::scale,scale);
@@ -197,30 +197,30 @@ void object_build_transforms(uint8_t* ram, recomp_context* ctx) {
     f.mem.put32(owner+motion_ready,0);
 }
 
-void node_clear_motion(uint8_t* ram, recomp_context* ctx) {
+void node_clear_motion(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     reset_buffer(m,uint32_t(ctx->r4),points,*ctx);
     reset_buffer(m,uint32_t(ctx->r4),frames,*ctx);
 }
 
-void object_clear_motion(uint8_t* ram, recomp_context* ctx) {
+void object_clear_motion(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     visit_motion_buffers(f,uint32_t(ctx->r4),true);
 }
 
-void node_update_motion(uint8_t* ram, recomp_context* ctx) {
+void node_update_motion(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,64,32,6};
     const Address node = uint32_t(ctx->r4);
     advance_points(f,node);
     advance_frames(f,node);
 }
 
-void object_update_motion(uint8_t* ram, recomp_context* ctx) {
+void object_update_motion(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     visit_motion_buffers(f,uint32_t(ctx->r4),false);
 }
 
-void node_expand_radius(uint8_t* ram, recomp_context* ctx) {
+void node_expand_radius(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,48,32,3};
     const auto m = f.mem;
     const Address output = uint32_t(ctx->r6);
@@ -245,7 +245,7 @@ void node_expand_radius(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void object_compute_radius(uint8_t* ram, recomp_context* ctx) {
+void object_compute_radius(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const auto m = f.mem;
     const Address owner = uint32_t(ctx->r4);
@@ -261,7 +261,7 @@ void object_compute_radius(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = extend(uint32_t(largest));
 }
 
-void node_transform_point(uint8_t* ram, recomp_context* ctx) {
+void node_transform_point(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,3};
     const Address node = uint32_t(ctx->r4), src = uint32_t(ctx->r5), dst = uint32_t(ctx->r6);
     const Address owner = f.mem.u32(node+Node::owner);

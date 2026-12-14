@@ -1,5 +1,6 @@
 #pragma once
 #include "settings.hpp"
+#include "localize.hpp"
 #include <RmlUi/Core.h>
 #include <algorithm>
 #include <string>
@@ -24,49 +25,43 @@ struct TextLanguage {
     const char* name;
 };
 
-inline std::vector<TextLanguage> installed_languages(const fs::path& root) {
-    constexpr TextLanguage packs[]{
-        {"pt-BR","Brazilian Portuguese"}, {"zh-Hans","Chinese (Simplified)"},
-        {"fr","French"}, {"de","German"}, {"ja","Japanese"}, {"ko","Korean"},
-        {"pl","Polish"}, {"ru","Russian"}, {"es","Spanish"}
-    };
-    std::vector<TextLanguage> available{{"en","English"}};
-    for(auto language:packs) {
-        std::error_code ec;
-        if(fs::is_regular_file(root/"languages"/(std::string(language.code)+".c64lang"),ec))
-            available.push_back(language);
+inline uint32_t available_language_mask=1;
+
+// The game owns the file while it runs. Mirror only its language and leave
+// pending drafts, input profiles and unsaved bindings alone.
+enum class LanguageUpdate { retry, unchanged, changed };
+inline LanguageUpdate mirror_language(Preferences& prefs,const fs::path& profile) {
+    try {
+        const auto update=deserialize(read_json(profile/"settings.json"));
+        int language=frontend::installed_language(update.game.language,available_language_mask);
+        if(language==prefs.game.language)return LanguageUpdate::unchanged;
+        prefs.game.language=language;
+        return LanguageUpdate::changed;
+    } catch(const std::exception&) {
+        // Never consume a notification until the new file can be read.
+        return LanguageUpdate::retry;
     }
+}
+inline std::vector<TextLanguage> installed_languages() {
+    std::vector<TextLanguage> available;
+    for(unsigned i=0;i<frontend::language_codes.size();++i)
+        if(available_language_mask&(1u<<i))
+            available.push_back({frontend::language_codes[i],frontend::language_names[i]});
     return available;
 }
 
-inline std::string language_menu(const fs::path& root) {
-    return installed_languages(root).size()>1 ? button("language","Text language") : "";
+inline std::string language_menu() {
+    return installed_languages().size()>1 ? button("language","Language") : "";
 }
 
-inline std::string language_panel(const fs::path& root,const fs::path& profile) {
-    const auto available=installed_languages(root);
-    std::ifstream input(profile/"language.txt");
-    std::string selected;
-    input.width(16);
-    input>>selected;
-    if(std::none_of(available.begin(),available.end(),[&](auto language){return selected==language.code;}))
-        selected="en";
-    std::string html=R"(<p class="language-help">Choose the in-game text. Voices stay in English.</p><div class="language-options">)";
-    for(auto language:available) {
+inline std::string language_panel(int selected) {
+    std::string html=R"(<p class="language-help">Change the launcher, menus and game text together. Voices stay in English.</p><div class="language-options">)";
+    for(auto language:installed_languages()) {
         html+="<button data-action=\"language-"+std::string(language.code)+"\"";
-        if(selected==language.code)html+=" class=\"selected\"";
+        if(selected==frontend::language_index(language.code))html+=" class=\"selected\"";
         html+="><span class=\"language-dot\"/><span>"+std::string(language.name)+"</span></button>";
     }
     return html+"</div>";
-}
-
-inline void save_language(const fs::path& root,const fs::path& profile,const std::string& code) {
-    for(auto language:installed_languages(root)) {
-        if(code!=language.code)continue;
-        atomic_text(profile/"language.txt",code);
-        return;
-    }
-    throw std::runtime_error("This text language is no longer installed.");
 }
 
 inline std::string select(const std::string& id,int value,const std::vector<std::pair<int,std::string>>& choices) {
@@ -81,6 +76,11 @@ inline std::string pad_name(int code) {
     return names[std::clamp(code,0,22)];
 }
 
+inline std::string pad_name(const frontend::Settings& s,int display_code) {
+    if(const auto* icon=frontend::pad_icon(s,display_code))return icon;
+    return pad_name(display_code);
+}
+
 inline bool ready_to_play(const json& catalog,const std::string& revision) {
     if(!catalog.contains("roms")) return false;
     for(const auto& item : catalog["roms"])
@@ -88,10 +88,16 @@ inline bool ready_to_play(const json& catalog,const std::string& revision) {
     return false;
 }
 
+inline void update_confirm_button(Rml::ElementDocument& doc,const frontend::Settings& game) {
+    auto symbol=frontend::pad_icon(game,13);
+    doc.GetElementById("footer-confirm")->SetInnerRML(symbol ? escaped(symbol) : "A");
+}
+
 inline void update_home(Rml::ElementDocument& doc,const json& catalog,const std::string& revision,bool busy) {
+    refresh_labels(doc);
     const bool ready=ready_to_play(catalog,revision);
     doc.SetClass("rom-ready",ready);
-    doc.GetElementById("revision")->SetInnerRML("USA " + escaped(revision) + "  ·  ROM verified");
+    doc.GetElementById("revision")->SetInnerRML(escaped(ui::format("USA {0}  ·  ROM verified",revision)));
     doc.GetElementById("rom-status")->SetInnerRML(busy ? "Checking game files..." :
         "Choose your USA 1.0 or 1.1 cartridge dump.<br/>.z64, .n64 and .v64 files are supported.");
     for(const auto* id : {"play","footer-play","import","swap-rom"}) {

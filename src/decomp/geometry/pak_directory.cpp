@@ -4,14 +4,14 @@ namespace recovered {
 using namespace pak;
 namespace {
 
-void lookup_option(Memory mem, recomp_context& cpu, int filter) {
+void lookup_option(Memory mem, CpuContext& cpu, int filter) {
     const auto entries = mem.u32(options);
     const auto count = mem.u32(option_count);
     SavedFrame frame{mem, cpu, 24, 16, 0};
     Calls{mem,cpu}.call(0x8004D5D8, cpu.r4, entries, count, filter);
 }
 
-void selection(Memory mem, recomp_context& cpu, bool clear) {
+void selection(Memory mem, CpuContext& cpu, bool clear) {
     const auto count = mem.u32(option_count);
     cpu.r2 = 0;
     if (!count) return;
@@ -89,14 +89,14 @@ void populate_directory(Menu menu) {
 
 } // namespace
 
-void load_pak_font(uint8_t* ram, recomp_context* ctx) {
+void load_pak_font(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 0};
     Calls{mem, *ctx}.call(revision(0x8005FBC8,0x8005FC18), mem.u32(global(0x800C0D88)), global(0x800936E0));
     mem.put32(font, ctx->r2);
 }
 
-void decode_pak_name(uint8_t* ram, recomp_context* ctx) {
+void decode_pak_name(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t input_bytes = ctx->r4, output = ctx->r5, capacity = ctx->r6;
     unsigned written = 0;
@@ -127,7 +127,7 @@ void decode_pak_name(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = masked ? 0 : written;
 }
 
-void find_pak_panel(uint8_t* ram, recomp_context* ctx) {
+void find_pak_panel(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     ctx->r2 = 0;
     if (int32_t(ctx->r4) <= 0) return;
@@ -146,7 +146,7 @@ void find_pak_panel(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void find_pak_option(uint8_t* ram, recomp_context* ctx) {
+void find_pak_option(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t id = ctx->r4, base = ctx->r5, count = ctx->r6;
     const int32_t visibility = ctx->r7;
@@ -165,23 +165,23 @@ void find_pak_option(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = extend(count);
 }
 
-void visible_pak_option(uint8_t* ram, recomp_context* ctx) {
+void visible_pak_option(uint8_t* ram, CpuContext* ctx) {
     lookup_option({ram, __func__}, *ctx, 0);
 }
 
-void hidden_pak_option(uint8_t* ram, recomp_context* ctx) {
+void hidden_pak_option(uint8_t* ram, CpuContext* ctx) {
     lookup_option({ram, __func__}, *ctx, -1);
 }
 
-void selected_pak_option(uint8_t* ram, recomp_context* ctx) {
+void selected_pak_option(uint8_t* ram, CpuContext* ctx) {
     selection({ram, __func__}, *ctx, false);
 }
 
-void clear_pak_selection(uint8_t* ram, recomp_context* ctx) {
+void clear_pak_selection(uint8_t* ram, CpuContext* ctx) {
     selection({ram, __func__}, *ctx, true);
 }
 
-void pak_option_value(uint8_t* ram, recomp_context* ctx) {
+void pak_option_value(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 1};
     invoke(0x8004D670, ram, ctx);
@@ -189,7 +189,7 @@ void pak_option_value(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = ctx->r3 && mem.s32(ctx->r3 + 44) > 0 ? extend(mem.u32(ctx->r3 + 64)) : 0;
 }
 
-void initialize_pak_status(uint8_t* ram, recomp_context* ctx) {
+void initialize_pak_status(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 2};
     Menu menu{{mem,*ctx}, frame.base};
@@ -199,7 +199,7 @@ void initialize_pak_status(uint8_t* ram, recomp_context* ctx) {
     menu.finish_probe(result);
 }
 
-void poll_pak_status(uint8_t* ram, recomp_context* ctx) {
+void poll_pak_status(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 24, 2};
     Menu menu{{mem,*ctx}, frame.base};
@@ -209,7 +209,7 @@ void poll_pak_status(uint8_t* ram, recomp_context* ctx) {
     menu.finish_probe(result);
 }
 
-void refresh_pak_directory(uint8_t* ram, recomp_context* ctx) {
+void refresh_pak_directory(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 160, 120, 9};
     Menu menu{{mem,*ctx}, frame.base};

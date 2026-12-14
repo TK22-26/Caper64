@@ -314,14 +314,14 @@ struct Formatter : Calls {
 
 } // namespace
 
-void format_output_field(uint8_t* ram, recomp_context* ctx) {
+void format_output_field(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 1};
     Field field{{mem,*ctx}, {uint32_t(ctx->r4)}, {mem,uint32_t(ctx->r5)}, uint32_t(ctx->r7)};
     field.convert(int8_t(ctx->r6));
 }
 
-void write_formatted_output(uint8_t* ram, recomp_context* ctx) {
+void write_formatted_output(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 176, 144, 6};
     mem.put32(frame.base + 188, ctx->r7);

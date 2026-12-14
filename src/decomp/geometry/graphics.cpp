@@ -1,4 +1,5 @@
 #include "display.h"
+#include "frame_events.hpp"
 
 namespace recovered {
 using namespace geometry;
@@ -13,7 +14,7 @@ void emit_light(Memory mem, uint32_t command, uint32_t light, unsigned slot) {
 
 } // namespace
 
-void emit_scene_lighting(uint8_t* ram, recomp_context* ctx) {
+void emit_scene_lighting(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t ambient = ctx->r4, sources = ctx->r5;
     const uint32_t count = ctx->r6 ? ctx->r6 : 1;
@@ -45,7 +46,7 @@ void emit_scene_lighting(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = extend(count + 1);
 }
 
-void allocate_graphics_buffers(uint8_t* ram, recomp_context* ctx) {
+void allocate_graphics_buffers(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 1};
     constexpr auto shared = global(0x800B0634);
@@ -100,7 +101,7 @@ void allocate_graphics_buffers(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-void bind_viewport(uint8_t* ram, recomp_context* ctx) {
+void bind_viewport(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 2};
     const uint32_t camera = ctx->r4;
@@ -155,7 +156,7 @@ void bind_viewport(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = extend(tail);
 }
 
-void emit_colored_rectangle(uint8_t* ram, recomp_context* ctx) {
+void emit_colored_rectangle(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const auto stack = uint32_t(ctx->r29);
     mem.put32(stack - 16, ctx->r16);
@@ -182,7 +183,7 @@ void emit_colored_rectangle(uint8_t* ram, recomp_context* ctx) {
     ctx->r16 = extend(mem.u32(stack - 16));
 }
 
-void emit_rectangle_bounds(uint8_t* ram, recomp_context* ctx) {
+void emit_rectangle_bounds(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t bounds = ctx->r4;
     DisplayList setup{mem};
@@ -213,7 +214,7 @@ void emit_rectangle_bounds(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = extend(corner);
 }
 
-void clear_scene_buffers(uint8_t* ram, recomp_context* ctx) {
+void clear_scene_buffers(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t camera = ctx->r4;
     DisplayList dl{mem};
@@ -257,7 +258,7 @@ void clear_scene_buffers(uint8_t* ram, recomp_context* ctx) {
     end.sync();
 }
 
-void begin_scene_list(uint8_t* ram, recomp_context* ctx) {
+void begin_scene_list(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 1};
     const auto offset = 4 * mem.u32(frame_index);
@@ -310,7 +311,7 @@ void begin_scene_list(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = blue << 8;
 }
 
-void emit_model_list(uint8_t* ram, recomp_context* ctx) {
+void emit_model_list(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 56, 48, 1};
     const uint32_t model = ctx->r4, list = ctx->r5;
@@ -354,7 +355,7 @@ void emit_model_list(uint8_t* ram, recomp_context* ctx) {
     dl.emit(call_list, ctx->r2);
 }
 
-void submit_scene_list(uint8_t* ram, recomp_context* ctx) {
+void submit_scene_list(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 0};
     const uint32_t head = mem.u32(display_head), index = mem.u32(frame_index);
@@ -421,6 +422,7 @@ void submit_scene_list(uint8_t* ram, recomp_context* ctx) {
     ctx->r4 = ctx->r2;
     ctx->r5 = extend(tasks + uint32_t(ctx->r3) * 112);
     ctx->r6 = 1;
+    caper::timing::notify(caper::timing::Event::submit, start);
     invoke(revision(0x80076800,0x80076850), ram, ctx);
     ctx->r2 = extend(mem.u32(frame_index) ^ 1);
     mem.put32(frame_index, ctx->r2);

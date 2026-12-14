@@ -171,7 +171,7 @@ struct TitleCards {
 };
 } // namespace
 
-void show_title_cards(uint8_t* ram,recomp_context* ctx) {
+void show_title_cards(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0xB8,0x60,{Frame::fp,Frame::s6,Frame::ra,Frame::s7,Frame::s5,
                                           Frame::s4,Frame::s3,Frame::s2,Frame::s1,Frame::s0});
     FloatingFrame floating(frame,0x88,6);

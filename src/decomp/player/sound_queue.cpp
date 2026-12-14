@@ -67,7 +67,7 @@ void stopTrack(const Frame& frame) {
 }
 } // namespace
 
-void retire_music_buffer(uint8_t* ram,recomp_context* ctx) {
+void retire_music_buffer(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s0,Frame::s1,Frame::ra});
     const Address buffer=Word(ctx->r4);
     const Word handle=Word(ctx->r5), fade=Word(ctx->r6);
@@ -81,14 +81,14 @@ void retire_music_buffer(uint8_t* ram,recomp_context* ctx) {
     pushStop(frame,Request::release,buffer,handle);
 }
 
-void defer_voice_stop(uint8_t* ram,recomp_context* ctx) {
+void defer_voice_stop(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::s0,Frame::ra});
     const Word handle=Word(ctx->r4);
     frame.call(stopVoice);
     pushStop(frame,Request::stop,0,handle);
 }
 
-void defer_music_start(uint8_t* ram,recomp_context* ctx) {
+void defer_music_start(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     for(Word i=0; i<slots; ++i) {
         const Ticket queued(i);
@@ -106,7 +106,7 @@ void defer_music_start(uint8_t* ram,recomp_context* ctx) {
     ctx->r3=extend(index*20);
 }
 
-void poll_audio_transitions(uint8_t* ram,recomp_context* ctx) {
+void poll_audio_transitions(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x38,0x10,{Frame::s6,Frame::s5,Frame::fp,Frame::s7,Frame::s3,
                                           Frame::s2,Frame::s1,Frame::s0,Frame::s4,Frame::ra});
     const auto mem=frame.mem;
@@ -129,7 +129,7 @@ void poll_audio_transitions(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=busy;
 }
 
-void load_music_track(uint8_t* ram,recomp_context* ctx) {
+void load_music_track(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::s0,Frame::ra});
     const Address range=data(0x800865D0)+8*Word(ctx->r4);
     const auto mem=frame.mem;
@@ -140,7 +140,7 @@ void load_music_track(uint8_t* ram,recomp_context* ctx) {
     if(track) mem.put32(musicHandle,frame.call(startTrack,{track}));
 }
 
-void stop_music_track(uint8_t* ram,recomp_context* ctx) {
+void stop_music_track(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     stopTrack(frame);
 }

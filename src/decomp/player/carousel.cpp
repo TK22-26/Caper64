@@ -86,7 +86,7 @@ void buildSlots(const Frame& frame) {
 }
 } // namespace
 
-void build_inventory_carousel(uint8_t* ram,recomp_context* ctx) {
+void build_inventory_carousel(uint8_t* ram,CpuContext* ctx) {
     const int total = Memory{ram,__func__}.s32(inv::count);
     Frame frame(ram,ctx,__func__,0x60,0x48,{Frame::s0,Frame::s1,Frame::ra,Frame::s4,Frame::s3,Frame::s2});
     const auto mem = frame.mem;

@@ -8,18 +8,16 @@
       "header_revision_byte": 1,
       "bootstrap": {
         "rom_start": 4096,
-        "entry": "0x80038800"
-      },
-      "resident_candidates": {
-        "cpu_rom_end_exclusive": "0x48840",
-        "loaded_rom_end_assumption": "0x5CEF0"
+        "entry": "0x80038800",
+        "loaded_rom_end": "0x5CEF0"
       },
       "pi_start_dma": "0x80071E60",
       "audio": {
         "rom_start": "0x4C1F0",
         "text_size_bytes": 3168,
         "imem_address": "0x1080"
-      }
+      },
+      "routines_sha256": "383f31c737ee5650d382006a6cec0eb6d427534771103c0b821835a8f44d67bd"
     },
     {
       "id": "scooby-usa-1.0",
@@ -28,18 +26,16 @@
       "header_revision_byte": 0,
       "bootstrap": {
         "rom_start": 4096,
-        "entry": "0x80038800"
-      },
-      "resident_candidates": {
-        "cpu_rom_end_exclusive": "0x487E0",
-        "loaded_rom_end_assumption": "0x5CE90"
+        "entry": "0x80038800",
+        "loaded_rom_end": "0x5CE90"
       },
       "pi_start_dma": "0x80071E10",
       "audio": {
         "rom_start": "0x4C190",
         "text_size_bytes": 3168,
         "imem_address": "0x1080"
-      }
+      },
+      "routines_sha256": "6a39f5b8b69e5cec5ef045f9b2aae145a1a579baaf6e166a646c3bc14540bf55"
     }
   ]
 }

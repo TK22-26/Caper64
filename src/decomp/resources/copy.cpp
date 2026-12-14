@@ -4,7 +4,7 @@ namespace recovered {
 // Source precedes destination, unlike memcpy. Word and halfword transfers
 // are only used when both addresses can be aligned by the same prefix.
 // Retain forward copying even for overlapping ranges.
-void resource_copy_bytes(uint8_t* ram, recomp_context* ctx) {
+void resource_copy_bytes(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     uint32_t src = uint32_t(ctx->r4), dst = uint32_t(ctx->r5);
     uint32_t bytes = uint32_t(ctx->r6);

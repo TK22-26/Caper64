@@ -1,10 +1,7 @@
 #pragma once
 #include <bit>
 #include <cstdint>
-#include "recomp.h"
-extern "C" {
-#include "funcs.h"
-}
+#include "cpu.hpp"
 #include "boot_config.h"
 
 namespace recovered {
@@ -33,7 +30,7 @@ struct Memory {
     void putf(uint32_t at, float value) const { put32(at, std::bit_cast<uint32_t>(value)); }
 };
 
-inline void invoke(uint32_t address, uint8_t* ram, recomp_context* ctx) {
+inline void invoke(uint32_t address, uint8_t* ram, CpuContext* ctx) {
     get_function(int32_t(address))(ram, ctx);
 }
 } // namespace recovered

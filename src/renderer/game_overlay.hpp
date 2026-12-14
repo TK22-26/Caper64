@@ -2,6 +2,7 @@
 
 #include "game_window.hpp"
 #include "game_menu.hpp"
+#include "scooby/ui_fonts.hpp"
 #include "rhi/rt64_render_hooks.h"
 // Volk has to be included before the ImGui Vulkan backend.
 #include "plume_vulkan.h"
@@ -20,7 +21,7 @@ struct Overlay {
     VkDevice device=VK_NULL_HANDLE;
     VkRenderPass pass=VK_NULL_HANDLE;
     VkDescriptorPool pool=VK_NULL_HANDLE;
-    std::atomic<bool> drawn{false};
+    std::atomic<bool> drawn{false},save_failed{false};
     std::mutex mutex;
     Preferences editing;
     Controls pending,latest;
@@ -29,6 +30,7 @@ struct Overlay {
     bool visible=false, opening=false, capturing=false, changed=false;
     bool opened_by_pad=false;
     Action request=Action::none;
+    int display_seconds=0;
     std::chrono::steady_clock::time_point last_frame{};
 
     void attach() {
@@ -60,14 +62,7 @@ struct Overlay {
         io.LogFilename=nullptr;
         io.BackendFlags|=ImGuiBackendFlags_HasGamepad;
         io.ConfigInputTrickleEventQueue=false;
-        static const unsigned char fredoka[]={
-#include "fredoka.inc"
-        };
-        ImFontConfig font;
-        font.FontDataOwnedByAtlas=false;
-        font.OversampleH=font.OversampleV=2;
-        if(!io.Fonts->AddFontFromMemoryTTF(const_cast<unsigned char*>(fredoka),sizeof(fredoka),38,&font))
-            throw std::runtime_error("Could not open settings font");
+        scooby::ui::load_fonts(io);
 
         VkInstance instance=gpu->renderInterface->instance;
         if(!ImGui_ImplVulkan_LoadFunctions([](const char* name,void* user) {
@@ -117,10 +112,12 @@ struct Overlay {
 
     // All operations below that cross thread boundaries take the same lock.
     // No host configuration changes or presentation waits occur under it.
-    void open(const Preferences& p,bool from_pad) {
+    void open(const Preferences& p,bool from_pad,std::vector<int> resolutions) {
         const std::scoped_lock lock(mutex);
+        menu::display_sizes=std::move(resolutions);
         editing=p;
         opened_by_pad=from_pad;
+        display_seconds=0;
         visible=opening=true;
         capturing=changed=false;
         request=Action::none;
@@ -134,9 +131,30 @@ struct Overlay {
         editing.height=p.height;
         editing.game.muted=p.game.muted;
         editing.fullscreen=p.fullscreen;
+        editing.display_fullscreen=p.display_fullscreen;
+        editing.display_width=p.display_width;
+        editing.display_height=p.display_height;
+        editing.display_fallback=p.display_fallback;
+        editing.verified_display=p.verified_display;
     }
-    void input(const Controls& state) {
+    void sync_controller(scooby::frontend::PadFamily family) {
         const std::scoped_lock lock(mutex);
+        scooby::frontend::select_profile(editing.game,family);
+        // Do not apply a button sampled from the previous controller to
+        // the new profile while the overlay is waiting for its next frame.
+        pending.pad=latest.pad={};
+        pad_bits=0;
+    }
+    void end_display_prompt(bool auto_close) {
+        const std::scoped_lock lock(mutex);
+        display_seconds=0;
+        if(auto_close) visible=false;
+        capturing=false;
+        request=Action::none;
+    }
+    void input(const Controls& state, int seconds) {
+        const std::scoped_lock lock(mutex);
+        display_seconds=seconds;
         latest=state;
         if(!fresh) {
             pending={};
@@ -154,10 +172,10 @@ struct Overlay {
     }
     Action consume(Preferences& out,bool toggle,bool& edited,bool& modal) {
         const std::scoped_lock lock(mutex);
-        if(toggle && !capturing && request!=Action::quit) request=Action::resume;
+        if(toggle && !display_seconds && !capturing && request!=Action::quit) request=Action::resume;
         const auto result=request;
         edited=changed;
-        modal=capturing;
+        modal=capturing || display_seconds!=0;
         if(changed) out=editing;
         if(result==Action::resume || result==Action::quit) visible=false;
         changed=false;
@@ -219,7 +237,7 @@ struct Overlay {
         put_input(io);
         ImGui_ImplVulkan_NewFrame();
         ImGui::NewFrame();
-        const auto action=menu::draw(editing,opening,true,opened_by_pad);
+        const auto action=menu::draw(editing,opening,true,opened_by_pad,display_seconds,save_failed.load());
         opening=false;
         capturing=menu::capturing();
         if(action==Action::apply) changed=true;

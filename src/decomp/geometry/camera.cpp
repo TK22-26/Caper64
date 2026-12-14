@@ -14,7 +14,7 @@ Vec3f scale(Vec3f a, float k) {
 
 enum class Axis { backward, right, up };
 
-float axis_length(Memory mem, recomp_context& cpu, Vec3f axis, Axis which,
+float axis_length(Memory mem, CpuContext& cpu, Vec3f axis, Axis which,
                   bool reflection = false, bool custom_up = false) {
     cpu.f12.fl = axis.x * axis.x + axis.y * axis.y + axis.z * axis.z;
     const float value = std::sqrt(cpu.f12.fl);
@@ -32,7 +32,7 @@ float axis_length(Memory mem, recomp_context& cpu, Vec3f axis, Axis which,
     return cpu.f0.fl;
 }
 
-void camera_pose(Memory mem, recomp_context& cpu, bool custom_up) {
+void camera_pose(Memory mem, CpuContext& cpu, bool custom_up) {
     const uint32_t output = cpu.r4, eye = cpu.r5, target = cpu.r6;
     const uint32_t up_hint = cpu.r7;
     SavedFrame frame{mem, cpu, custom_up ? 128u : 104u, custom_up ? 56u : 32u,
@@ -93,15 +93,15 @@ void camera_pose(Memory mem, recomp_context& cpu, bool custom_up) {
 
 } // namespace
 
-void camera_pose_q12(uint8_t* ram, recomp_context* ctx) {
+void camera_pose_q12(uint8_t* ram, CpuContext* ctx) {
     camera_pose({ram, __func__}, *ctx, false);
 }
 
-void oriented_camera_pose_q12(uint8_t* ram, recomp_context* ctx) {
+void oriented_camera_pose_q12(uint8_t* ram, CpuContext* ctx) {
     camera_pose({ram, __func__}, *ctx, true);
 }
 
-void reflection_axes(uint8_t* ram, recomp_context* ctx) {
+void reflection_axes(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 96, 24, 4, 48, 6};
     const uint32_t output = ctx->r4;

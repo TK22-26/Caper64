@@ -128,7 +128,7 @@ void runEpisode(const Frame& frame) {
 }
 } // namespace
 
-void run_episode_loop(uint8_t* ram,recomp_context* ctx) {
+void run_episode_loop(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x40,0x20,{Frame::ra,Frame::s5,Frame::s4,Frame::s3,
                                           Frame::s2,Frame::s1,Frame::s0});
     const auto mem = frame.mem;

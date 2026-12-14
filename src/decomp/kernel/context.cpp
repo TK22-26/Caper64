@@ -3,7 +3,7 @@
 namespace recovered {
 using namespace kernel;
 
-void save_thread_context(uint8_t* ram,recomp_context* c) {
+void save_thread_context(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     constexpr auto globalMask=revision(0x80091b70,0x80091bd0);
     const auto thread=m.u32(running);
@@ -39,5 +39,5 @@ void save_thread_context(uint8_t* ram,recomp_context* c) {
 
 // This two-instruction entry between the queue and dispatch routines
 // consists entirely of a return and its empty delay slot on both revisions.
-void scheduler_empty_return(uint8_t*,recomp_context*) {}
+void scheduler_empty_return(uint8_t*,CpuContext*) {}
 } // namespace recovered

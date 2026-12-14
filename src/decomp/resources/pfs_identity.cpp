@@ -116,14 +116,14 @@ bool equal_blocks(Session& f,Address a,Address b) {
 }
 } // namespace
 
-void pfs_initialize(uint8_t* ram,recomp_context* ctx) {
+void pfs_initialize(uint8_t* ram,CpuContext* ctx) {
     Session f{ram,ctx,__func__,112,88,4};
     const auto queue=f.handle;
     f.handle=uint32_t(ctx->r5);
     ctx->r2=extend(initialize(f,queue,uint32_t(ctx->r6)));
 }
 
-void pfs_restore_id(uint8_t* ram,recomp_context* ctx) {
+void pfs_restore_id(uint8_t* ram,CpuContext* ctx) {
     Session f{ram,ctx,__func__,72,40,6};
     const Address id=uint32_t(ctx->r5), blocks=f.sp+24;
     if (f.mem.u8(f.handle+0x65) && f.select(0)) return;
@@ -142,7 +142,7 @@ void pfs_restore_id(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=0;
 }
 
-void pfs_load_id(uint8_t* ram,recomp_context* ctx) {
+void pfs_load_id(uint8_t* ram,CpuContext* ctx) {
     Session f{ram,ctx,__func__,104,88,2};
     Address id=f.sp+16;
     auto failed=[&](uint32_t error) {ctx->r3=extend(error); return error!=0;};
@@ -164,7 +164,7 @@ void pfs_load_id(uint8_t* ram,recomp_context* ctx) {
     ctx->r3=extend(read_label(f,id));
 }
 
-void pfs_rebuild_id(uint8_t* ram,recomp_context* ctx) {
+void pfs_rebuild_id(uint8_t* ram,CpuContext* ctx) {
     Session f{ram,ctx,__func__,128,96,7};
     auto& m=f.mem;
     const Address original=uint32_t(ctx->r5), id=uint32_t(ctx->r6);

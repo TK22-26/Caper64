@@ -3,7 +3,7 @@
 namespace recovered {
 using namespace player;
 
-void scale_camera_rgb(uint8_t* ram, recomp_context* ctx) {
+void scale_camera_rgb(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Word brightness = Word(ctx->r4);
     const Address source = Word(ctx->r5), target = Word(ctx->r6);
@@ -42,7 +42,7 @@ struct RGB {
 };
 } // namespace
 
-void apply_camera_lighting(uint8_t* ram, recomp_context* ctx) {
+void apply_camera_lighting(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x18,{Frame::s0,Frame::ra});
     const auto mem = frame.mem;
     const Address shot = Word(ctx->r5);

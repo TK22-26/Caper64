@@ -43,7 +43,7 @@ struct Actor {
 };
 
 struct Scene : Calls {
-    Scene(Memory memory, recomp_context& context) : Calls{memory, context} {}
+    Scene(Memory memory, CpuContext& context) : Calls{memory, context} {}
 
     void fade(uint32_t slot, uint32_t next) const {
         constexpr int frames = 12;

@@ -232,7 +232,7 @@ struct Playback : Track {
 } // namespace recovered::player::cinema
 
 namespace recovered {
-void advance_cutscene_track(uint8_t* ram,recomp_context* ctx) {
+void advance_cutscene_track(uint8_t* ram,CpuContext* ctx) {
     using namespace player;
     Frame frame(ram,ctx,__func__,0x60,0x48,{Frame::s0,Frame::ra,Frame::s3,Frame::s2,Frame::s1});
     ctx->r2=cinema::Playback(frame).update();

@@ -213,13 +213,13 @@ struct Navigation : Calls {
 
 } // namespace
 
-void initialize_menu_page(uint8_t* ram, recomp_context* ctx) {
+void initialize_menu_page(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 64, 40, 4};
     ctx->r2 = Page{{mem,*ctx}}.load();
 }
 
-void release_menu_page(uint8_t* ram, recomp_context* ctx) {
+void release_menu_page(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 24, 2};
     Calls os{mem,*ctx};
@@ -246,7 +246,7 @@ void release_menu_page(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
-void navigate_menu_page(uint8_t* ram, recomp_context* ctx) {
+void navigate_menu_page(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 56, 16, 9};
     Calls os{mem,*ctx};
@@ -275,7 +275,7 @@ void navigate_menu_page(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(destination);
 }
 
-void read_menu_input(uint8_t* ram, recomp_context* ctx) {
+void read_menu_input(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 16, 4};
     Navigation controls{{mem,*ctx}, uint32_t(ctx->r4), uint32_t(ctx->r5)};

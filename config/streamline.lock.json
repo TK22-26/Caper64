@@ -1,0 +1,21 @@
+{
+  "version": "2.14.16",
+  "revision": "625db07d4bca5abc67d781c42af7e7fb0761f1b6",
+  "headers": {
+    "sl.h": "e1e81a7428d15b30db37587e9469bd68a56d630d820a4accec0aee3b17e157dd",
+    "sl_appidentity.h": "1337385ac9867d66fa6beb34c750e79aaf25a74a156a47e83f24937299dade87",
+    "sl_consts.h": "17de74afda2cb96204ff380464bed926f660d92015fe0304dff4e329509c88b9",
+    "sl_core_api.h": "328dc3a2c1dee579c200ca97e2d5b1ec38c893be4ba2745ef5ad506af7172e81",
+    "sl_core_types.h": "f420cb052ce14489fc9fa0d933c3ed81a010deb01fa13b1aa8d45da1c5ba3234",
+    "sl_device_wrappers.h": "af7741305b1a468c3a83efaa2005ecd53d2ffd7aadb8ec6868c9dcb4a8a8e3a1",
+    "sl_dlss_g.h": "1fc18cbe004e280df1f787276d08a1b28b8a8c4c65856fbaa659f56dff6a915d",
+    "sl_helpers.h": "48629edbf25dfdb6444c91235fc278f0f9a5878243fae83204c5906ce9eacd8a",
+    "sl_helpers_vk.h": "82604567d239d00ac0ac2270cec744f6f11266e1d9d5187a95d4954f76d8c41c",
+    "sl_pcl.h": "f43c5135fc8d5349ccd345e424f8cf1f61953a9f17e9897204b0741a3ab7b0fb",
+    "sl_reflex.h": "3b623a1189e04a686384d224a58c4ad9974c4e6e3204077676f6ec529475164c",
+    "sl_result.h": "2a0f6c12863bdc00b38910a5ec85d1f083c5671ee817a920afe626ac2a9100f7",
+    "sl_security.h": "a36b1c20394402bee7ce738089a5a1305ff6e9dd9dd517566154ce834f7c32b4",
+    "sl_struct.h": "28deda67ea1a74371dd4f33ff4842b7db03b2db007001da6db06f6982297928d",
+    "sl_version.h": "2a43f565b45a07d4a4259dc61038ec93a7fb8ce7cb3509ea1fbeeb217f9a1ce8"
+  }
+}

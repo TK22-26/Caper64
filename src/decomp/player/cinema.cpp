@@ -194,7 +194,7 @@ void Track::command(Word op) {
 } // namespace recovered::player::cinema
 
 namespace recovered {
-void execute_cutscene_track(uint8_t* ram,recomp_context* ctx) {
+void execute_cutscene_track(uint8_t* ram,CpuContext* ctx) {
     using namespace player;
     Frame frame(ram,ctx,__func__,0x118,0xE8,{Frame::s4,Frame::s2,Frame::s5,Frame::s6,Frame::s7,
                                            Frame::fp,Frame::ra,Frame::s3,Frame::s1,Frame::s0});

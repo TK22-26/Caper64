@@ -22,7 +22,7 @@ inline double constant(Memory mem,Address address) {
     return std::bit_cast<double>(uint64_t(load_doubleword(mem.ram,extend(address),0)));
 }
 
-inline float limitPitch(Memory mem,recomp_context& cpu,float value,Address maximum) {
+inline float limitPitch(Memory mem,CpuContext& cpu,float value,Address maximum) {
     cpu.f2.d=constant(mem,maximum);
     cpu.f0.d=double(value);
     if(cpu.f2.d<cpu.f0.d) value=12.0f;

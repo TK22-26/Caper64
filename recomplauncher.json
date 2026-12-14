@@ -72,7 +72,9 @@
     "{data}/saves/scooby-usa-1.0/controller-1.mpk",
     "{data}/saves/scooby-usa-1.1/controller-1.mpk",
     "{data}/settings.json",
-    "{data}/language.txt"
+    "{data}/language.txt",
+    "{data}/saves/scooby-usa-1.0/backups/pak-*.mpk",
+    "{data}/saves/scooby-usa-1.1/backups/pak-*.mpk"
   ],
   "config": [
     {
@@ -91,23 +93,32 @@
   "settings": [
     {
       "id": "fullscreen",
-      "label": "Fullscreen",
+      "label": "Window mode",
       "choices": [
         {
-          "label": "Off",
+          "label": "Windowed",
           "set": {
             "fullscreen": "false"
           }
         },
         {
-          "label": "On",
+          "label": "Borderless fullscreen",
           "set": {
-            "fullscreen": "true"
+            "fullscreen": "true",
+            "display_fullscreen": "false"
+          }
+        },
+        {
+          "label": "Fullscreen",
+          "set": {
+            "fullscreen": "true",
+            "display_fullscreen": "true"
           }
         }
       ],
       "defaults": {
-        "fullscreen": "false"
+        "fullscreen": "false",
+        "display_fullscreen": "false"
       }
     },
     {
@@ -141,6 +152,129 @@
       ],
       "defaults": {
         "resolution": "1"
+      }
+    },
+    {
+      "id": "aspect",
+      "label": "Aspect ratio",
+      "choices": [
+        {
+          "label": "Original (4:3)",
+          "set": {
+            "aspect": "0"
+          }
+        },
+        {
+          "label": "16:9",
+          "set": {
+            "aspect": "1"
+          }
+        },
+        {
+          "label": "16:10",
+          "set": {
+            "aspect": "2"
+          }
+        },
+        {
+          "label": "21:9",
+          "set": {
+            "aspect": "3"
+          }
+        },
+        {
+          "label": "32:9",
+          "set": {
+            "aspect": "4"
+          }
+        },
+        {
+          "label": "Match display",
+          "set": {
+            "aspect": "5"
+          }
+        }
+      ],
+      "defaults": {
+        "aspect": "0"
+      }
+    },
+    {
+      "id": "refresh",
+      "label": "High refresh rate",
+      "choices": [
+        {
+          "label": "Original",
+          "set": {
+            "refresh": "0"
+          }
+        },
+        {
+          "label": "Match display",
+          "set": {
+            "refresh": "1"
+          }
+        },
+        {
+          "label": "60 FPS",
+          "set": {
+            "refresh": "60"
+          }
+        },
+        {
+          "label": "90 FPS",
+          "set": {
+            "refresh": "90"
+          }
+        },
+        {
+          "label": "120 FPS",
+          "set": {
+            "refresh": "120"
+          }
+        },
+        {
+          "label": "144 FPS",
+          "set": {
+            "refresh": "144"
+          }
+        },
+        {
+          "label": "165 FPS",
+          "set": {
+            "refresh": "165"
+          }
+        },
+        {
+          "label": "240 FPS",
+          "set": {
+            "refresh": "240"
+          }
+        }
+      ],
+      "defaults": {
+        "refresh": "0"
+      }
+    },
+    {
+      "id": "upscaler",
+      "label": "Upscaling",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "upscaler": "0"
+          }
+        },
+        {
+          "label": "AMD FSR 1",
+          "set": {
+            "upscaler": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "upscaler": "0"
       }
     },
     {
@@ -180,6 +314,27 @@
       ],
       "defaults": {
         "volume": "100"
+      }
+    },
+    {
+      "id": "backups",
+      "label": "Save backups",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "backups": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "backups": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "backups": "false"
       }
     }
   ],

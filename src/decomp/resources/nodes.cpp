@@ -4,7 +4,7 @@ namespace recovered {
 using namespace scene;
 
 namespace {
-void append_node(Memory m, Address owner, Address node, recomp_context& cpu) {
+void append_node(Memory m, Address owner, Address node, CpuContext& cpu) {
     const Address last = m.u32(owner+Object::last_node);
     m.put32(node+Node::older,last);
     if (last) m.put32(last+Node::newer,node);
@@ -17,7 +17,7 @@ Address child_slot(Address owner, Address parent) {
     return parent ? parent+Node::child : owner+Object::root;
 }
 
-void unlink_hierarchy(Memory m, Address node, recomp_context& cpu) {
+void unlink_hierarchy(Memory m, Address node, CpuContext& cpu) {
     const Address parent = m.u32(node+Node::parent);
     const Address list = child_slot(parent ? 0 : m.u32(node+Node::owner),parent);
     Address previous = 0;
@@ -53,7 +53,7 @@ void remove_node(Frame& f, Address node) {
     f.call(entry::destroy_node,node);
 }
 
-void change_node_flag(Memory m, Address node, bool enable, bool subtree, recomp_context& cpu) {
+void change_node_flag(Memory m, Address node, bool enable, bool subtree, CpuContext& cpu) {
     // Bit 4 propagates independently of the model's dependency-table flag.
     constexpr uint32_t bit = 0x10;
     const uint32_t flags = m.u32(node+Node::flags);
@@ -64,7 +64,7 @@ void change_node_flag(Memory m, Address node, bool enable, bool subtree, recomp_
 }
 } // namespace
 
-void node_attach_child(uint8_t* ram, recomp_context* ctx) {
+void node_attach_child(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     const Address owner = uint32_t(ctx->r4), parent = uint32_t(ctx->r5), node = uint32_t(ctx->r6);
     const Address slot = child_slot(owner,parent);
@@ -75,7 +75,7 @@ void node_attach_child(uint8_t* ram, recomp_context* ctx) {
     m.put32(node+Node::owner,owner);
 }
 
-void node_insert_sibling(uint8_t* ram, recomp_context* ctx) {
+void node_insert_sibling(uint8_t* ram, CpuContext* ctx) {
     const Memory m{ram,__func__};
     const Address owner = uint32_t(ctx->r4), after = uint32_t(ctx->r5), node = uint32_t(ctx->r6);
     const Address slot = after ? after+Node::sibling : owner+Object::root;
@@ -86,7 +86,7 @@ void node_insert_sibling(uint8_t* ram, recomp_context* ctx) {
     m.put32(node+Node::owner,owner);
 }
 
-void node_detach(uint8_t* ram, recomp_context* ctx) {
+void node_detach(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const auto m = f.mem;
     const Address node = uint32_t(ctx->r4);
@@ -102,7 +102,7 @@ void node_detach(uint8_t* ram, recomp_context* ctx) {
     unlink_hierarchy(m,node,*ctx);
 }
 
-void node_allocate_buffers(uint8_t* ram, recomp_context* ctx) {
+void node_allocate_buffers(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const Address node = uint32_t(ctx->r4);
     constexpr uint32_t stride[]{24,76};
@@ -120,7 +120,7 @@ void node_allocate_buffers(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = ctx->r3 = requested;
 }
 
-void node_release_buffers(uint8_t* ram, recomp_context* ctx) {
+void node_release_buffers(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const Address node = uint32_t(ctx->r4);
     for (unsigned i=0; i<2; ++i) {
@@ -132,7 +132,7 @@ void node_release_buffers(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void node_create(uint8_t* ram, recomp_context* ctx) {
+void node_create(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     const auto m = f.mem;
     const Address model = uint32_t(ctx->r4);
@@ -159,7 +159,7 @@ void node_create(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(node);
 }
 
-void node_destroy(uint8_t* ram, recomp_context* ctx) {
+void node_destroy(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const Address node = uint32_t(ctx->r4);
     f.call(release_buffers,node);
@@ -168,7 +168,7 @@ void node_destroy(uint8_t* ram, recomp_context* ctx) {
     f.call(entry::release,node);
 }
 
-void node_destroy_siblings(uint8_t* ram, recomp_context* ctx) {
+void node_destroy_siblings(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     Address node = uint32_t(ctx->r4);
     // Only the first sibling has an explicit recursive call here. The
@@ -181,14 +181,14 @@ void node_destroy_siblings(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void node_destroy_branch(uint8_t* ram, recomp_context* ctx) {
+void node_destroy_branch(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const Address node = uint32_t(ctx->r4);
     if (const auto child = f.mem.u32(node+Node::child)) f.call(destroy_siblings,child);
     remove_node(f,node);
 }
 
-void object_clear_nodes(uint8_t* ram, recomp_context* ctx) {
+void object_clear_nodes(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     const Address owner = uint32_t(ctx->r4);
     Address node = f.mem.u32(owner+Object::last_node);
@@ -201,7 +201,7 @@ void object_clear_nodes(uint8_t* ram, recomp_context* ctx) {
     f.mem.put32(owner+Object::last_node,0);
 }
 
-void node_set_tree_flag(uint8_t* ram, recomp_context* ctx) {
+void node_set_tree_flag(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     const Address node = uint32_t(ctx->r4);
     const uint32_t enable = uint32_t(ctx->r5);
@@ -210,7 +210,7 @@ void node_set_tree_flag(uint8_t* ram, recomp_context* ctx) {
         f.call(set_tree_flag,child,enable);
 }
 
-void node_set_flag(uint8_t* ram, recomp_context* ctx) {
+void node_set_flag(uint8_t* ram, CpuContext* ctx) {
     change_node_flag({ram,__func__},uint32_t(ctx->r4),ctx->r5!=0,false,*ctx);
 }
 

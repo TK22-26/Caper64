@@ -10,7 +10,7 @@ using Address = uint32_t;
 // in emulated memory so nested calls see the right SP and stack arguments.
 struct Frame {
     uint8_t* ram;
-    recomp_context& cpu;
+    CpuContext& cpu;
     Memory mem;
     Address sp;
     uint32_t length, save_at, saved;
@@ -18,7 +18,7 @@ struct Frame {
     bool permanent = false;
     std::array<decltype(cpu.r16)*, 9> preserved;
 
-    Frame(uint8_t* ram_, recomp_context* ctx, const char* name,
+    Frame(uint8_t* ram_, CpuContext* ctx, const char* name,
           uint32_t bytes, uint32_t base, uint32_t count, bool save_ra = true)
         : ram(ram_), cpu(*ctx), mem{ram_,name}, sp(uint32_t(cpu.r29)-bytes),
           length(bytes), save_at(base), saved(count), save_return(save_ra),

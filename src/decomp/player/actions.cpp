@@ -229,7 +229,7 @@ struct ActionStep {
 };
 } // namespace
 
-void run_player_action(uint8_t* ram, recomp_context* ctx) {
+void run_player_action(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x40,0x30,{Frame::s0,Frame::ra,Frame::s1});
     ActionStep step{frame,frame.mem,Word(ctx->r4),Word(ctx->r5)};
     ctx->r16 = extend(step.data);
@@ -249,7 +249,7 @@ void run_player_action(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void advance_player_action(uint8_t* ram, recomp_context* ctx) {
+void advance_player_action(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x20,{Frame::s0,Frame::ra});
     ActionStep step{frame,frame.mem,Word(ctx->r4),Word(ctx->r5)};
     ctx->r16 = extend(step.data);

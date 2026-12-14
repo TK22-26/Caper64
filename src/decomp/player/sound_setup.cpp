@@ -33,12 +33,12 @@ bool loadAudioBanks(const Frame& frame) {
 }
 } // namespace
 
-void load_audio_banks(uint8_t* ram,recomp_context* ctx) {
+void load_audio_banks(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     ctx->r2=loadAudioBanks(frame);
 }
 
-void initialize_audio_runtime(uint8_t* ram,recomp_context* ctx) {
+void initialize_audio_runtime(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x60,0x58,{Frame::s0,Frame::ra});
     const auto mem=frame.mem;
     mem.put32(listener+8,0);
@@ -65,7 +65,7 @@ void initialize_audio_runtime(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(status);
 }
 
-void reset_game_globals(uint8_t* ram,recomp_context* ctx) {
+void reset_game_globals(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x38,0x28,{Frame::s1,Frame::s0,Frame::ra});
     const auto mem=frame.mem;
     mem.put32(world::archive,data(0x800BFAD0));

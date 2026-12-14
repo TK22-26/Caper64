@@ -3,7 +3,7 @@
 namespace recovered {
 using namespace pfs;
 
-void serial_start_dma(uint8_t* ram, recomp_context* ctx) {
+void serial_start_dma(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     constexpr Address si=0xa4800000;
     constexpr Address pif_ram=0x1fc007c0;
@@ -74,7 +74,7 @@ void prepare_motor_packet(Frame& f, uint32_t channel) {
 }
 } // namespace
 
-void transfer_pak_initialize(uint8_t* ram,recomp_context* ctx) {
+void transfer_pak_initialize(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,88,64,5};
     const Address queue=uint32_t(ctx->r4), handle=uint32_t(ctx->r5);
     const auto channel=uint32_t(ctx->r6);
@@ -124,7 +124,7 @@ void transfer_pak_initialize(uint8_t* ram,recomp_context* ctx) {
     ctx->r3=0xff;
 }
 
-void rumble_initialize(uint8_t* ram, recomp_context* ctx) {
+void rumble_initialize(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,120,96,4};
     const Address queue=uint32_t(ctx->r4);
     const Address handle=uint32_t(ctx->r5);
@@ -157,7 +157,7 @@ void rumble_initialize(uint8_t* ram, recomp_context* ctx) {
     ctx->r2=0;
 }
 
-void rumble_send(uint8_t* ram, recomp_context* ctx) {
+void rumble_send(uint8_t* ram, CpuContext* ctx) {
     Session f{ram,ctx,__func__,40,16,4};
     const auto power=uint32_t(ctx->r5);
     const auto packet=motor_packets+64*f.channel();
@@ -187,7 +187,7 @@ void rumble_send(uint8_t* ram, recomp_context* ctx) {
     ctx->r2=error;
 }
 
-void pfs_pack_status(uint8_t* ram, recomp_context* ctx) {
+void pfs_pack_status(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,16,0,0,false};
     const auto channel=int32_t(ctx->r4);
     f.mem.put8(last_command,0xfe);
@@ -203,7 +203,7 @@ void pfs_pack_status(uint8_t* ram, recomp_context* ctx) {
     ctx->r2=0xfe;
 }
 
-void pfs_unpack_status(uint8_t* ram, recomp_context* ctx) {
+void pfs_unpack_status(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,16,0,0,false};
     const auto channel=int32_t(ctx->r4);
     const Address status=uint32_t(ctx->r5);
@@ -220,7 +220,7 @@ void pfs_unpack_status(uint8_t* ram, recomp_context* ctx) {
     f.mem.put8(status+2,uint8_t(ctx->r2));
 }
 
-void pfs_status(uint8_t* ram, recomp_context* ctx) {
+void pfs_status(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,32,4};
     const auto queue=uint32_t(ctx->r4);
     const auto channel=uint32_t(ctx->r5);
@@ -245,7 +245,7 @@ void pfs_status(uint8_t* ram, recomp_context* ctx) {
     ctx->r2=extend(ctx->r3 ? transfer_error : error);
 }
 
-void pfs_select_bank(uint8_t* ram, recomp_context* ctx) {
+void pfs_select_bank(uint8_t* ram, CpuContext* ctx) {
     Session f{ram,ctx,__func__,72,56,2};
     const auto bank=uint8_t(ctx->r5);
     for (unsigned i=32;i>0;--i) f.mem.put8(f.sp+23+i,bank);
@@ -253,7 +253,7 @@ void pfs_select_bank(uint8_t* ram, recomp_context* ctx) {
     if (!f.write(bank_control,f.sp+24)) f.mem.put8(f.handle+0x65,bank);
 }
 
-void pfs_probe_writable(uint8_t* ram, recomp_context* ctx) {
+void pfs_probe_writable(uint8_t* ram, CpuContext* ctx) {
     Session f{ram,ctx,__func__,136,120,2};
     const Address pattern=f.sp+24, copy=f.sp+56, backup=f.sp+88;
     ctx->r16=extend(f.handle);
@@ -272,7 +272,7 @@ void pfs_probe_writable(uint8_t* ram, recomp_context* ctx) {
     f.write(0,backup);
 }
 
-void pfs_refresh(uint8_t* ram, recomp_context* ctx) {
+void pfs_refresh(uint8_t* ram, CpuContext* ctx) {
     Session f{ram,ctx,__func__,24,16,1};
     if (!(f.mem.u32(f.handle)&5)) {
         ctx->r2=uninitialized;
@@ -284,7 +284,7 @@ void pfs_refresh(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void pfs_sum(uint8_t* ram, recomp_context* ctx) {
+void pfs_sum(uint8_t* ram, CpuContext* ctx) {
     Memory m{ram,__func__};
     const auto src=uint32_t(ctx->r4);
     const auto length=int32_t(ctx->r5);
@@ -295,7 +295,7 @@ void pfs_sum(uint8_t* ram, recomp_context* ctx) {
     ctx->r3=i;
 }
 
-void pfs_id_checksum(uint8_t* ram, recomp_context* ctx) {
+void pfs_id_checksum(uint8_t* ram, CpuContext* ctx) {
     Memory m{ram,__func__};
     const Address id=uint32_t(ctx->r4), sum=uint32_t(ctx->r5), inverse=uint32_t(ctx->r6);
     ctx->r7=extend(id+28);
@@ -310,7 +310,7 @@ void pfs_id_checksum(uint8_t* ram, recomp_context* ctx) {
     ctx->r2=0;
 }
 
-void pfs_check_id(uint8_t* ram, recomp_context* ctx) {
+void pfs_check_id(uint8_t* ram, CpuContext* ctx) {
     Session f{ram,ctx,__func__,56,48,1};
     ctx->r16=extend(f.handle);
     // A swap can be reported by either operation, so retry each once.

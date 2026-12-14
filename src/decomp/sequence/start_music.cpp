@@ -46,7 +46,7 @@ Word open_part(Frame& f,Word bank,int part) {
 }
 }
 
-void request_effect_track(uint8_t* ram,recomp_context* c) {
+void request_effect_track(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,56,8);
     c->r18=extend(f.u32(f.frame+72));
     c->r19=c->r4; c->r20=c->r5; c->r21=c->r6; c->r22=c->r7;
@@ -82,7 +82,7 @@ void request_effect_track(uint8_t* ram,recomp_context* c) {
     if (int32_t(c->r6)<int32_t(c->r18)) begin_effect(f,c->r17);
     f.finish();
 }
-void start_music_sequence(uint8_t* ram,recomp_context* c) {
+void start_music_sequence(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,80,7,48);
     const Word bank=c->r4;
     c->r18=c->r4;
@@ -123,7 +123,7 @@ void start_music_sequence(uint8_t* ram,recomp_context* c) {
     f.finish();
 }
 
-void read_gain_envelope(uint8_t* ram,recomp_context* c) {
+void read_gain_envelope(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const Word t=c->r4;
     auto read=[&] { return m.u8(c->r5++); };
@@ -149,7 +149,7 @@ void read_gain_envelope(uint8_t* ram,recomp_context* c) {
     m.put8(t+200,c->r6);
     m.putf(t+96,float(unity/c->f0.d));
 }
-void set_music_tempo(uint8_t* ram,recomp_context* c) {
+void set_music_tempo(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const Word t=c->r4;
     const int bpm=m.u8(c->r5);

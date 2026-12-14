@@ -6,7 +6,7 @@ namespace {
 constexpr Word updateDecoder=revision(0x8006f7b8,0x8006f808);
 constexpr Word decode=revision(0x8006f370,0x8006f3c0);
 }
-void initialize_physical_voice(uint8_t* ram,recomp_context* c) {
+void initialize_physical_voice(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,48,4,24);
     const Word voice=c->r4;
     c->r16=c->r4; c->r17=c->r5; c->r19=c->r6; c->r18=32;
@@ -37,7 +37,7 @@ void initialize_physical_voice(uint8_t* ram,recomp_context* c) {
     f.put32(voice+124,0); f.put32(voice+128,0);
     f.finish();
 }
-void control_physical_voice(uint8_t* ram,recomp_context* c) {
+void control_physical_voice(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,24,0);
     const Word voice=c->r4;
     switch (Word(c->r5)) {
@@ -61,7 +61,7 @@ void control_physical_voice(uint8_t* ram,recomp_context* c) {
     c->r2=0;
     f.finish();
 }
-void step_voice_gain(uint8_t*,recomp_context* c) {
+void step_voice_gain(uint8_t*,CpuContext* c) {
     const Word blocks=Word(int32_t(c->r5)>>3);
     c->r5=extend(blocks);
     c->r3=extend(c->r6<<16);
@@ -73,7 +73,7 @@ void step_voice_gain(uint8_t*,recomp_context* c) {
     }
     c->r2=extend(int16_t(gain));
 }
-void configure_voice_decoder(uint8_t* ram,recomp_context* c) {
+void configure_voice_decoder(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,24,0);
     const Word voice=c->r4;
     c->r7=c->r4; c->r2=4;
@@ -137,7 +137,7 @@ void configure_voice_decoder(uint8_t* ram,recomp_context* c) {
     } else c->r2=5;
     f.finish();
 }
-void emit_adpcm_commands(uint8_t* ram,recomp_context* c) {
+void emit_adpcm_commands(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,48,7);
     const Word voice=c->r5;
     c->r19=extend(f.u32(f.base+68)); c->r22=extend(f.u32(f.base+72));
@@ -167,7 +167,7 @@ void emit_adpcm_commands(uint8_t* ram,recomp_context* c) {
     f.put32(voice+56,0);
     f.finish();
 }
-void resample_voice_block(uint8_t* ram,recomp_context* c) {
+void resample_voice_block(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,48,3,24);
     const Word voice=c->r4;
     c->r17=c->r4; c->r16=c->r5; c->r18=c->r6;

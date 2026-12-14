@@ -15,14 +15,14 @@ uint32_t head(Memory mem, unsigned group) {
     return mem.u32(groups + 4 * group);
 }
 
-void combine(Memory mem, recomp_context& cpu, uint32_t flags, uint32_t result) {
+void combine(Memory mem, CpuContext& cpu, uint32_t flags, uint32_t result) {
     cpu.r3 = extend(mem.u32(flags) | result);
     mem.put32(flags, cpu.r3);
 }
 
 // Callers can supply a handler or let the contacted object handle the
 // interaction. The two conventions pass the active object on opposite sides.
-void interact(Memory mem, recomp_context& cpu, uint32_t active, uint32_t other,
+void interact(Memory mem, CpuContext& cpu, uint32_t active, uint32_t other,
               uint32_t handler, uint32_t flags) {
     if (handler) {
         cpu.r4 = extend(active);
@@ -39,11 +39,11 @@ void interact(Memory mem, recomp_context& cpu, uint32_t active, uint32_t other,
 
 } // namespace
 
-void set_random_seed(uint8_t* ram, recomp_context* ctx) {
+void set_random_seed(uint8_t* ram, CpuContext* ctx) {
     Memory{ram, __func__}.put32(random_state, ctx->r4);
 }
 
-void random_below(uint8_t* ram, recomp_context* ctx) {
+void random_below(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     // Linear congruential generator with a 16-bit state.
     const uint32_t next = (mem.u32(random_state) * 31821u + 0x3619) & 0xffff;
@@ -54,7 +54,7 @@ void random_below(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(int32_t(scaled) >> 16);
 }
 
-void find_object_by_id(uint8_t* ram, recomp_context* ctx) {
+void find_object_by_id(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     uint32_t item = head(mem, ctx->r4);
     ctx->r2 = 0;
@@ -70,7 +70,7 @@ void find_object_by_id(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void object_count(uint8_t* ram, recomp_context* ctx) {
+void object_count(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     unsigned count = 0;
     for (auto item = head(mem, ctx->r4); item; item = mem.u32(item + 104)) ++count;
@@ -78,7 +78,7 @@ void object_count(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = 0;
 }
 
-void intersect_ground_plane(uint8_t* ram, recomp_context* ctx) {
+void intersect_ground_plane(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 3};
     const uint32_t a = ctx->r4, b = ctx->r5, out = ctx->r6;
@@ -107,14 +107,14 @@ void intersect_ground_plane(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-void watch_next_object(uint8_t* ram, recomp_context* ctx) {
+void watch_next_object(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 0};
     ctx->r4 = extend(mem.u32(ctx->r4 + 104));
     invoke(watch, ram, ctx);
 }
 
-void visit_overlapping_objects(uint8_t* ram, recomp_context* ctx) {
+void visit_overlapping_objects(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 80, 56, 5};
     const uint32_t active = ctx->r4, handler = ctx->r6, flags = ctx->r7;
@@ -159,7 +159,7 @@ void visit_overlapping_objects(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(result);
 }
 
-void visit_contacts(uint8_t* ram, recomp_context* ctx) {
+void visit_contacts(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 56, 32, 4};
     const uint32_t active = ctx->r4, handler = ctx->r6, flags = ctx->r7;
@@ -189,7 +189,7 @@ void visit_contacts(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(result);
 }
 
-void visit_contact_groups(uint8_t* ram, recomp_context* ctx) {
+void visit_contact_groups(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 48, 32, 2};
     const auto handler = ctx->r5;
@@ -211,7 +211,7 @@ void visit_contact_groups(uint8_t* ram, recomp_context* ctx) {
     combine(mem, *ctx, flags, mem.u32(temporary));
 }
 
-void visit_object_groups(uint8_t* ram, recomp_context* ctx) {
+void visit_object_groups(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 56, 24, 6};
     auto active = ctx->r4;
@@ -233,7 +233,7 @@ void visit_object_groups(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = active;
 }
 
-void collect_group_overlaps(uint8_t* ram, recomp_context* ctx) {
+void collect_group_overlaps(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 64, 32, 6};
     const uint32_t list = ctx->r4, count = ctx->r5;

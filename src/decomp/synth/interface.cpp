@@ -25,13 +25,13 @@ void initialize_access(Call& f) {
     release_access(f);
 }
 } // namespace
-void initialize_pi_access(uint8_t* ram,recomp_context* c) {
+void initialize_pi_access(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,24,1);
     c->r16=extend(queue);
     initialize_access(f);
     f.finish();
 }
-void acquire_pi_access(uint8_t* ram,recomp_context* c) {
+void acquire_pi_access(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     c->r2=extend(m.u32(initialized));
     Call f(ram,c,__func__,32,0,24);
@@ -40,12 +40,12 @@ void acquire_pi_access(uint8_t* ram,recomp_context* c) {
     f.call(revision(0x800766d0,0x80076720));
     f.finish();
 }
-void release_pi_access(uint8_t* ram,recomp_context* c) {
+void release_pi_access(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,24,0);
     release_access(f);
     f.finish();
 }
-void submit_pi_dma(uint8_t* ram,recomp_context* c) {
+void submit_pi_dma(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,24,1);
     const Word request=c->r4;
     c->r16=c->r4;
@@ -68,13 +68,13 @@ void submit_pi_dma(uint8_t* ram,recomp_context* c) {
     f.finish();
 }
 
-void ai_buffer_length(uint8_t* ram,recomp_context* c) {
+void ai_buffer_length(uint8_t* ram,CpuContext* c) {
     c->r2=extend(Memory{ram,__func__}.u32(0xa4500004));
 }
-void ai_status(uint8_t* ram,recomp_context* c) {
+void ai_status(uint8_t* ram,CpuContext* c) {
     c->r2=extend(Memory{ram,__func__}.u32(0xa450000c));
 }
-void configure_ai_frequency(uint8_t* ram,recomp_context* c) {
+void configure_ai_frequency(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const auto clock=m.s32(aiClock);
     double requested=int32_t(c->r4);
@@ -102,7 +102,7 @@ void configure_ai_frequency(uint8_t* ram,recomp_context* c) {
     m.put32(c->r4,c->r3);
     c->r2=extend(int64_t(base)/int32_t(divisor));
 }
-void queue_ai_buffer(uint8_t* ram,recomp_context* c) {
+void queue_ai_buffer(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,32,2);
     c->r16=c->r4; c->r17=c->r5;
     f.call(revision(0x8007c810,0x8007c870));

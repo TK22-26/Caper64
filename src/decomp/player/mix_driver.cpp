@@ -119,11 +119,11 @@ struct Driver : mix::Mixer {
 };
 }
 
-void create_mixer_driver(uint8_t* ram,recomp_context* ctx) {
+void create_mixer_driver(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x40,0x28,{Frame::s2,Frame::ra,Frame::s3,Frame::s1,Frame::s0});
     Driver(frame).initialize(Word(ctx->r4));
 }
-void build_mixer_frame(uint8_t* ram,recomp_context* ctx) {
+void build_mixer_frame(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x10,{Frame::s5,Frame::s6,Frame::s1,Frame::ra,
                                              Frame::s4,Frame::s3,Frame::s2,Frame::s0});
     ctx->r2=extend(Driver(frame).buildFrame(Word(ctx->r4),Word(ctx->r5),Word(ctx->r6),int32_t(ctx->r7)));

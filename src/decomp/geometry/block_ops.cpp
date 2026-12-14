@@ -8,7 +8,7 @@ namespace {
 // the end when moving backward. Stage each burst before writing any of it.
 struct CopyCursor {
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     uint32_t source, destination, remaining;
     bool reverse;
 
@@ -50,7 +50,7 @@ struct CopyCursor {
     }
 };
 
-bool different_bytes(Memory mem, recomp_context& cpu, uint32_t a, uint32_t b, uint32_t count) {
+bool different_bytes(Memory mem, CpuContext& cpu, uint32_t a, uint32_t b, uint32_t count) {
     for (unsigned i = 0; i < count; ++i) {
         const auto left = mem.u8(a + i);
         cpu.r3 = mem.u8(b + i);
@@ -59,7 +59,7 @@ bool different_bytes(Memory mem, recomp_context& cpu, uint32_t a, uint32_t b, ui
     return false;
 }
 
-bool block_differs(Memory mem, recomp_context& cpu) {
+bool block_differs(Memory mem, CpuContext& cpu) {
     uint32_t a = cpu.r4, b = cpu.r5, size = cpu.r6;
     if (int32_t(size) <= 0) return false;
     if (size >= 16) {
@@ -97,11 +97,11 @@ bool block_differs(Memory mem, recomp_context& cpu) {
 
 } // namespace
 
-void compare_memory_blocks(uint8_t* ram, recomp_context* ctx) {
+void compare_memory_blocks(uint8_t* ram, CpuContext* ctx) {
     ctx->r2 = block_differs({ram, __func__}, *ctx);
 }
 
-void copy_memory_blocks(uint8_t* ram, recomp_context* ctx) {
+void copy_memory_blocks(uint8_t* ram, CpuContext* ctx) {
     const uint32_t source = ctx->r4, destination = ctx->r5, size = ctx->r6;
     ctx->r2 = extend(destination);
     if (!size || source == destination) return;

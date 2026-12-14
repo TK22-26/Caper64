@@ -4,12 +4,14 @@
 #include "boot_config.h"
 #include "guest_interrupts.hpp"
 #ifndef BOOT_EXCEPTION_ENTRY
-#error "Regenerate the Caper64 CPU bindings from your ROM before building this host."
+#error "Refresh the cartridge layout with scripts.build --rom before building this host."
 #endif
 #include "language.hpp"
 #include "scooby/boot_devices.hpp"
 #include "scooby/joybus.hpp"
 #include "scooby/frontend.hpp"
+#include "scooby/game_exit.hpp"
+#include "scooby/view.hpp"
 #include "audio_bridge.h"
 #include "graphics_host.h"
 #include "audio_output.h"
@@ -39,6 +41,7 @@ AudioOutput audio_output;
 scooby::frontend::Channel frontend;
 uint64_t frontend_poll = 0;
 int current_volume = -1;
+uint32_t view_scale = scooby::view::unit;
 scooby::BootDevices devices;
 caper::os::TranslationBuffer translations;
 std::unique_ptr<scooby::PakSession> pak_session;
@@ -91,6 +94,9 @@ void poll_frontend() {
     auto pause_requested = [] {
         const auto sample = graphics->sample();
         if (sample.settings_valid) {
+            caper::select_language(sample.language);
+            if(pak) pak->set_backups(sample.backups!=0);
+            view_scale = sample.wide_scale_q16;
             int volume = sample.muted ? 0 : int(sample.volume);
             if (current_volume != volume) {
                 audio_output.set_volume(sample.volume, sample.muted != 0);
@@ -149,9 +155,8 @@ uint32_t address(uint64_t wide, unsigned size, const char* source) {
 uint32_t word(uint32_t at) { return uint32_t(scooby_memory_read(memory.data(), reg(at), 4, "host")); }
 void word(uint32_t at, uint32_t value) { scooby_memory_write(memory.data(), reg(at), 4, value, "host"); }
 void state(uint32_t thread, unsigned value) { scooby_memory_write(memory.data(), reg(thread + 0x10), 2, value, "thread state"); }
-void status(recomp_context& c, uint32_t value) {
+void status(CpuContext& c, uint32_t value) {
     c.status_reg = value; c.mips3_float_mode = (value >> 26) & 1;
-    c.f_odd = c.mips3_float_mode ? &c.f1.u32l : &c.f0.u32h;
 }
 // The first dispatch suspends the bootstrap stack until shutdown. Resume it
 // before releasing the guest stacks so that teardown never frees its own stack.
@@ -164,7 +169,7 @@ ucontext_t bootstrap{};
 #endif
 struct Thread {
     uint32_t address = 0, entry = 0;
-    recomp_context ctx{};
+    CpuContext ctx{};
     bool handling_events = false;
 #ifdef _WIN32
     void* fiber = nullptr;
@@ -195,7 +200,7 @@ void dispatch() {
     Thread* previous = current;
     const auto head = word(BOOT_RUN_QUEUE);
     if (!head || head == BOOT_THREAD_TAIL) scooby_stop("no-runnable-thread", head, "dispatch");
-    recomp_context scratch{};
+    CpuContext scratch{};
     scratch.r4 = reg(BOOT_RUN_QUEUE);
     get_function(int32_t(BOOT_OS_POP))(memory.data(), &scratch);
     const auto next_address = uint32_t(scratch.r2);
@@ -242,7 +247,7 @@ void dispatch() {
 }
 
 void enqueue(uint32_t list, uint32_t thread) {
-    recomp_context scratch{}; scratch.r4 = reg(list); scratch.r5 = reg(thread);
+    CpuContext scratch{}; scratch.r4 = reg(list); scratch.r5 = reg(thread);
     get_function(int32_t(BOOT_OS_ENQUEUE))(memory.data(), &scratch);
 }
 void save_masks(Thread& thread) {
@@ -263,7 +268,7 @@ void video_retrace() {
     }
 }
 
-void interrupt_entry(uint8_t* ram, recomp_context* ctx) {
+void interrupt_entry(uint8_t* ram, CpuContext* ctx) {
     auto* interrupted = current;
     require(interrupted && ctx == &interrupted->ctx && ram == memory.data(),
             "interrupt outside the current thread");
@@ -335,6 +340,10 @@ extern "C" uint8_t* scooby_checked_address(uint8_t* rdram, uint64_t wide, unsign
     if (clock_running && (accesses % 4096) == 0) poll_events();
     return rdram + (physical ^ swap);
 }
+extern "C" uint32_t scooby_scene_limit(uint32_t camera, uint32_t tangent) {
+    return scooby::view::scene_limit(camera, tangent, view_scale, BOOT_ROM_REVISION);
+}
+
 extern "C" uint64_t scooby_memory_read(uint8_t* rdram, uint64_t wide, unsigned size, const char* source) {
     const auto physical = address(wide, size, source);
     if (physical < ram_size) {
@@ -380,7 +389,7 @@ extern "C" void scooby_memory_write(uint8_t* rdram, uint64_t wide, unsigned size
         }
     }
 }
-extern "C" recomp_func_t* get_function(int32_t target) {
+extern "C" GuestRoutine* get_function(int32_t target) {
     const auto value = uint32_t(target);
     auto found = std::lower_bound(scooby_functions, scooby_functions + scooby_function_count, value,
         [](const ScoobyFunction& entry, uint32_t at) { return entry.address < at; });
@@ -393,7 +402,7 @@ extern "C" void scooby_pi_submission(uint32_t descriptor, uint32_t caller, int32
         std::fprintf(stderr, "PI submission failed (caller=%08X result=%d descriptor=%08X)\n",
                      caller, result, descriptor);
 }
-extern "C" void scooby_boot_hook(uint8_t* rdram, recomp_context* ctx, unsigned kind, uint32_t target) {
+extern "C" void scooby_boot_hook(uint8_t* rdram, CpuContext* ctx, unsigned kind, uint32_t target) {
     if (kind == 1) return; // The host RAM is coherent.
     if (kind == 3) { translations.unmap_user_pages(); return; }
     if (kind == 4) { translations.map_debug_port(); return; }
@@ -420,11 +429,9 @@ extern "C" void scooby_boot_hook(uint8_t* rdram, recomp_context* ctx, unsigned k
     if (kind == 12) { caper::os::send_event(rdram, *ctx); return; }
     scooby_stop("unimplemented-CPU-timing", target, "scooby_boot_hook");
 }
-extern "C" void cop0_status_write(recomp_context* ctx, gpr value) { status(*ctx, uint32_t(value)); if (clock_running) poll_events(); }
-extern "C" gpr cop0_status_read(recomp_context* ctx) { return reg(ctx->status_reg); }
-extern "C" void switch_error(const char* function, uint32_t pc, uint32_t) { scooby_stop("invalid-jump-table", pc, function); }
+extern "C" void cop0_status_write(CpuContext* ctx, gpr value) { status(*ctx, uint32_t(value)); if (clock_running) poll_events(); }
+extern "C" gpr cop0_status_read(CpuContext* ctx) { return reg(ctx->status_reg); }
 extern "C" void do_break(uint32_t pc) { scooby_stop("guest-break", pc, "do_break"); }
-extern "C" void recomp_syscall_handler(uint8_t*, recomp_context*, int32_t pc) { scooby_stop("guest-syscall", uint32_t(pc), "syscall"); }
 extern "C" void pause_self(uint8_t*) {
     require(current && current->entry == 0x80038860, "unreviewed infinite loop");
     for (;;) {
@@ -434,7 +441,6 @@ extern "C" void pause_self(uint8_t*) {
         wait_for_next_poll();
     }
 }
-extern "C" { int32_t* section_addresses = nullptr; }
 
 #ifdef _WIN32
 int wmain(int argc, wchar_t** argv) try {
@@ -469,12 +475,17 @@ int main(int argc, char** argv) try {
 #endif
     require(library && std::filesystem::path(library).is_absolute(), "Renderer path is missing or relative");
     caper::load_language(std::filesystem::path(library).parent_path().parent_path(),
-                         std::filesystem::path(argv[3]).parent_path().parent_path().parent_path(),
-                         rom, memory);
+                         frontend.snapshot().language,rom,memory);
     pak_session = std::make_unique<scooby::PakSession>(argv[3]);
     pak = std::make_unique<scooby::PakImage>(argv[3]);
     controller = scooby::Joybus(pak.get());
-    graphics = std::make_unique<GraphicsHost>(library, memory.data(), rom.data(), 257u);
+    pak->set_backups(frontend.snapshot().backups);
+    try {
+        graphics = std::make_unique<GraphicsHost>(library, memory.data(), rom.data(), 257u, caper::language_mask());
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "Graphics startup failed: %s\n", error.what());
+        return scooby::graphics_startup_failed;
+    }
     devices.attach_rdram(memory);
     devices.attach_rom(rom);
     // Guest CPU work runs at native speed, while Count follows wall time.
@@ -505,7 +516,7 @@ int main(int argc, char** argv) try {
     bootstrap = ConvertThreadToFiberEx(nullptr, FIBER_FLAG_FLOAT_SWITCH);
     require(bootstrap != nullptr, "cannot create bootstrap fiber");
 #endif
-    recomp_context ctx{}; status(ctx, 0);
+    CpuContext ctx{}; status(ctx, 0);
     get_function(int32_t(0x80038800))(memory.data(), &ctx);
     scooby_stop("unexpected-bootstrap-return", 0x80038800, "main");
 } catch (const std::exception& error) {

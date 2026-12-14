@@ -12,7 +12,7 @@ constexpr Word up = 0x800, down = 0x400, left = 0x200, right = 0x100;
 struct Steering {
     const Frame& frame;
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     Address body, data;
     Address squares, stick, vector, matrix;
 
@@ -207,7 +207,7 @@ struct Steering {
     }
 };
 
-void directionalControls(uint8_t* ram, recomp_context* ctx, const char* name, bool stickEnabled) {
+void directionalControls(uint8_t* ram, CpuContext* ctx, const char* name, bool stickEnabled) {
     const Word buttons = Memory{ram,name}.u16(world::pad);
     Frame frame(ram,ctx,name,0xA0,0x88,{Frame::s1,Frame::s0,Frame::ra,Frame::s4,Frame::s3,Frame::s2});
     const Steering steering(frame);
@@ -219,7 +219,7 @@ void directionalControls(uint8_t* ram, recomp_context* ctx, const char* name, bo
     else steering.dpad(buttons);
 }
 
-void relativeControls(uint8_t* ram, recomp_context* ctx, const char* name, bool followSmallCuts) {
+void relativeControls(uint8_t* ram, CpuContext* ctx, const char* name, bool followSmallCuts) {
     Frame frame(ram,ctx,name,0xA0,0x88,
         followSmallCuts ? std::initializer_list<Frame::Saved>{Frame::s2,Frame::s1,Frame::ra,Frame::s4,Frame::s3,Frame::s0}
                         : std::initializer_list<Frame::Saved>{Frame::s2,Frame::s1,Frame::s4,Frame::ra,Frame::s3,Frame::s0});
@@ -233,16 +233,16 @@ void relativeControls(uint8_t* ram, recomp_context* ctx, const char* name, bool 
 }
 } // namespace
 
-void steer_camera_relative(uint8_t* ram, recomp_context* ctx) {
+void steer_camera_relative(uint8_t* ram, CpuContext* ctx) {
     relativeControls(ram,ctx,__func__,false);
 }
-void steer_camera_variant(uint8_t* ram, recomp_context* ctx) {
+void steer_camera_variant(uint8_t* ram, CpuContext* ctx) {
     relativeControls(ram,ctx,__func__,true);
 }
-void steer_tank(uint8_t* ram, recomp_context* ctx) {
+void steer_tank(uint8_t* ram, CpuContext* ctx) {
     directionalControls(ram,ctx,__func__,true);
 }
-void steer_digital(uint8_t* ram, recomp_context* ctx) {
+void steer_digital(uint8_t* ram, CpuContext* ctx) {
     directionalControls(ram,ctx,__func__,false);
 }
 } // namespace recovered

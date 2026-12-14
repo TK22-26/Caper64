@@ -5,6 +5,10 @@
 /generated/
 /roms/
 /profiles/
+/userdata/
+/saves/
+/Caper64-storage-location.txt
+/portable.txt
 /languages/
 *.c64lang
 .cache/

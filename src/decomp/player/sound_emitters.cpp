@@ -85,7 +85,7 @@ Address attachedTrack(const Frame& frame,Address actor,Word start,Word end,Addre
 }
 } // namespace
 
-void create_fixed_sound(uint8_t* ram,recomp_context* ctx) {
+void create_fixed_sound(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x18,{Frame::s1,Frame::ra,Frame::s0});
     const Word sound=Word(ctx->r4);
     const Emitter node(frame);
@@ -100,7 +100,7 @@ void create_fixed_sound(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(node.link(true));
 }
 
-void create_actor_sound(uint8_t* ram,recomp_context* ctx) {
+void create_actor_sound(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x18,{Frame::s2,Frame::s1,Frame::ra,Frame::s0});
     const Address body=Word(ctx->r4);
     const Word sound=Word(ctx->r5);
@@ -114,7 +114,7 @@ void create_actor_sound(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(node.link());
 }
 
-void create_directional_sound(uint8_t* ram,recomp_context* ctx) {
+void create_directional_sound(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x18,{Frame::s3,Frame::s4,Frame::s1,Frame::s2,Frame::ra,Frame::s0});
     const Address body=Word(ctx->r4), center=Word(ctx->r6);
     const Word sound=Word(ctx->r5), yaw=Word(ctx->r7);
@@ -127,12 +127,12 @@ void create_directional_sound(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(node.link());
 }
 
-void create_actor_track(uint8_t* ram,recomp_context* ctx) {
+void create_actor_track(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x18,{Frame::s3,Frame::s1,Frame::s2,Frame::ra,Frame::s0});
     ctx->r2=extend(attachedTrack(frame,Word(ctx->r4),Word(ctx->r5),Word(ctx->r6),0,false));
 }
 
-void create_directional_track(uint8_t* ram,recomp_context* ctx) {
+void create_directional_track(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x18,{Frame::s4,Frame::s1,Frame::s3,Frame::s2,Frame::ra,Frame::s0});
     ctx->r2=extend(attachedTrack(frame,Word(ctx->r4),Word(ctx->r5),Word(ctx->r6),Word(ctx->r7),true));
 }

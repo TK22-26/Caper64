@@ -34,7 +34,7 @@ struct Intersection {
 
 // Intersect A + t(B - A) and C + u(D - C) in the XZ plane. Endpoints
 // count as hits. Parallel and coincident lines both have no unique hit.
-Intersection intersect(recomp_context& cpu, Point a, Point b, Point c, Point d, Crossing mode) {
+Intersection intersect(CpuContext& cpu, Point a, Point b, Point c, Point d, Crossing mode) {
     const auto motion = b - a, edge = d - c, offset = a - c;
     const float denominator = cross(motion, edge);
     cpu.r2 = 0;
@@ -58,7 +58,7 @@ Intersection intersect(recomp_context& cpu, Point a, Point b, Point c, Point d, 
     return {motion, t, bool(cpu.r2)};
 }
 
-void scalar_intersection(Memory mem, recomp_context& cpu, Crossing mode) {
+void scalar_intersection(Memory mem, CpuContext& cpu, Crossing mode) {
     const uint32_t stack = cpu.r29;
     const auto frame = stack - (mode == Crossing::two_segments ? 8 : 16);
     if (mode == Crossing::line_segment) preserve_double(mem, frame + 8, cpu.f22);
@@ -81,7 +81,7 @@ void scalar_intersection(Memory mem, recomp_context& cpu, Crossing mode) {
 
 // A circle intersection may return a tangent or two fractions along the
 // unbounded line. Choose the earliest one within the motion segment.
-bool first_fraction(Memory mem, recomp_context& cpu, uint32_t roots, float& result) {
+bool first_fraction(Memory mem, CpuContext& cpu, uint32_t roots, float& result) {
     cpu.r3 = cpu.r2;
     if (!cpu.r2) return false;
     const auto first = mem.f32(roots);
@@ -101,15 +101,15 @@ bool first_fraction(Memory mem, recomp_context& cpu, uint32_t roots, float& resu
 
 } // namespace
 
-void segment_intersection(uint8_t* ram, recomp_context* ctx) {
+void segment_intersection(uint8_t* ram, CpuContext* ctx) {
     scalar_intersection({ram, __func__}, *ctx, Crossing::two_segments);
 }
 
-void line_segment_intersection(uint8_t* ram, recomp_context* ctx) {
+void line_segment_intersection(uint8_t* ram, CpuContext* ctx) {
     scalar_intersection({ram, __func__}, *ctx, Crossing::line_segment);
 }
 
-void offset_edge_intersection(uint8_t* ram, recomp_context* ctx) {
+void offset_edge_intersection(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t frame = ctx->r29 - 32;
     const auto normal = mem.u32(frame + 48), output = mem.u32(frame + 52);
@@ -139,7 +139,7 @@ void offset_edge_intersection(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void line_circle_roots(uint8_t* ram, recomp_context* ctx) {
+void line_circle_roots(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 88, 24, 2, 40, 6};
     const Point center = xz(mem, ctx->r6), a = xz(mem, ctx->r4), b = xz(mem, ctx->r5);
@@ -176,7 +176,7 @@ void line_circle_roots(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void edge_cap_intersection(uint8_t* ram, recomp_context* ctx) {
+void edge_cap_intersection(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 80, 32, 7, 64, 2};
     const uint32_t from = ctx->r4, to = ctx->r5, ends[] = {uint32_t(ctx->r6), uint32_t(ctx->r7)};

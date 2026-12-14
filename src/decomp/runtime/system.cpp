@@ -2,7 +2,7 @@
 #include <array>
 
 namespace recovered {
-void clear_bss_and_enter(uint8_t* ram, recomp_context* c) {
+void clear_bss_and_enter(uint8_t* ram, CpuContext* c) {
     Memory mem{ram,__func__};
     constexpr auto start = revision(0x80094690,0x800946f0);
     constexpr auto end = revision(0x800c2b80,0x800c2be0);
@@ -15,7 +15,7 @@ void clear_bss_and_enter(uint8_t* ram, recomp_context* c) {
     invoke(startup,ram,c);
 }
 
-void divide_with_remainder(uint8_t* ram, recomp_context* c) {
+void divide_with_remainder(uint8_t* ram, CpuContext* c) {
     Memory mem{ram,__func__};
     const int32_t dividend = c->r5, divisor = c->r6;
     if (!divisor) { do_break(revision(0x8007f52c,0x8007f58c)); return; }
@@ -39,7 +39,7 @@ void divide_with_remainder(uint8_t* ram, recomp_context* c) {
     c->r3 = extend(rem);
 }
 
-void multiply_long(uint8_t*, recomp_context* c) {
+void multiply_long(uint8_t*, CpuContext* c) {
     // This compiler helper receives the low half of each factor first.
     const uint64_t a = (c->r5 << 32) | uint32_t(c->r4);
     const uint64_t b = (c->r7 << 32) | uint32_t(c->r6);
@@ -48,7 +48,7 @@ void multiply_long(uint8_t*, recomp_context* c) {
     c->r3 = extend(product);
 }
 
-void swap_records(uint8_t* ram, recomp_context* c) {
+void swap_records(uint8_t* ram, CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t length = c->r4;
     uint32_t first = c->r5, second = c->r6;
@@ -67,7 +67,7 @@ void swap_records(uint8_t* ram, recomp_context* c) {
     }
 }
 
-void sort_records(uint8_t* ram, recomp_context* c) {
+void sort_records(uint8_t* ram, CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t base=c->r4, count=c->r5, stride=c->r6, compare=c->r7;
     const uint32_t frame=uint32_t(c->r29)-56;

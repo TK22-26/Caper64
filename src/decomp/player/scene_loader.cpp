@@ -51,7 +51,7 @@ bool populateRoom(const Frame& frame,Word index) {
 }
 } // namespace
 
-void bind_font_textures(uint8_t* ram,recomp_context* ctx) {
+void bind_font_textures(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     const Address families[] = {data(0x8009307C),data(0x80093084),data(0x80093090),data(0x80093098)};
     const Address bindings[] = {data(0x80084F30),data(0x800856B4),data(0x80085E38),data(0x800865BC)};
@@ -63,7 +63,7 @@ void bind_font_textures(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=1;
 }
 
-void reset_room_runtime(uint8_t* ram,recomp_context* ctx) {
+void reset_room_runtime(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x28,{Frame::ra});
     const auto mem = frame.mem;
     frame.call(engine(0x80077BB0));
@@ -94,7 +94,7 @@ void reset_room_runtime(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=preview!=0;
 }
 
-void release_room_actors(uint8_t* ram,recomp_context* ctx) {
+void release_room_actors(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     const auto mem = frame.mem;
     if(const Address table = mem.u32(layerIndex)) {
@@ -107,7 +107,7 @@ void release_room_actors(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(world::activeCamera+4);
 }
 
-void spawn_room_actors(uint8_t* ram,recomp_context* ctx) {
+void spawn_room_actors(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x40,0x18,{Frame::s7,Frame::ra,Frame::fp,Frame::s6,Frame::s5,
                                           Frame::s4,Frame::s3,Frame::s2,Frame::s1,Frame::s0});
     const auto mem = frame.mem;
@@ -132,12 +132,12 @@ void spawn_room_actors(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=1;
 }
 
-void populate_room(uint8_t* ram,recomp_context* ctx) {
+void populate_room(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x48,0x40,{Frame::s0,Frame::ra});
     ctx->r2=populateRoom(frame,Word(ctx->r4));
 }
 
-void index_episode_pickups(uint8_t* ram,recomp_context* ctx) {
+void index_episode_pickups(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x20,{Frame::ra,Frame::s1,Frame::s0});
     const auto mem = frame.mem;
     Word total=0, chapter=mem.u32(episode);
@@ -164,7 +164,7 @@ void index_episode_pickups(uint8_t* ram,recomp_context* ctx) {
     ctx->r2 = frame.call(0x8003F44C,{total})!=0;
 }
 
-void load_room_blocks(uint8_t* ram,recomp_context* ctx) {
+void load_room_blocks(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra,Frame::s0});
     const auto mem = frame.mem;
     const Word index = Word(ctx->r4);
@@ -182,7 +182,7 @@ void load_room_blocks(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=script!=0;
 }
 
-void release_room_blocks(uint8_t* ram,recomp_context* ctx) {
+void release_room_blocks(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     for(Address slot:{roomScript,world::floorMesh}) {
         if(const Address block = frame.mem.u32(slot)) {
@@ -192,7 +192,7 @@ void release_room_blocks(uint8_t* ram,recomp_context* ctx) {
     }
 }
 
-void enter_room(uint8_t* ram,recomp_context* ctx) {
+void enter_room(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     frame.mem.put32(room,Word(ctx->r4));
     if(!frame.call(0x8003DCE0)) { ctx->r2=0; return; }

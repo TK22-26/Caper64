@@ -142,7 +142,7 @@ bool populate_nodes(Frame& f, Address scene, Bundle models, Address nodes, Addre
 }
 } // namespace
 
-void resource_relocate_display_list(uint8_t* ram, recomp_context* ctx) {
+void resource_relocate_display_list(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,16,9};
     const Catalog catalog{f.mem,uint32_t(ctx->r4)};
     const Model model{f.mem,uint32_t(ctx->r5)};
@@ -178,7 +178,7 @@ void resource_relocate_display_list(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void resource_relocate_models(uint8_t* ram, recomp_context* ctx) {
+void resource_relocate_models(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,16,8};
     const Catalog catalog{f.mem,uint32_t(ctx->r4)};
     const Bundle models{f.mem,uint32_t(ctx->r5)};
@@ -193,7 +193,7 @@ void resource_relocate_models(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-void resource_relocate_commands(uint8_t* ram, recomp_context* ctx) {
+void resource_relocate_commands(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,16,8};
     const Catalog catalog{f.mem,uint32_t(ctx->r4)};
     const Address commands = uint32_t(ctx->r5);
@@ -209,7 +209,7 @@ void resource_relocate_commands(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-void resource_create_nodes(uint8_t* ram, recomp_context* ctx) {
+void resource_create_nodes(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,72,32,9};
     const Address scene = uint32_t(ctx->r5), name = uint32_t(ctx->r6), parent = uint32_t(ctx->r7);
     const Address data = f.call(entry::load_models,ctx->r4,name);
@@ -225,7 +225,7 @@ void resource_create_nodes(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void resource_populate_nodes(uint8_t* ram, recomp_context* ctx) {
+void resource_populate_nodes(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,72,32,9};
     const Address parent = f.mem.u32(f.sp+0x58);
     const Address scene = uint32_t(ctx->r5), nodes = uint32_t(ctx->r7);

@@ -17,7 +17,7 @@ void stop_track(Track track,uint32_t frames) {
 }
 
 template<typename Action>
-void modify_tracks(Memory m,recomp_context* ctx,unsigned cursor,bool reload_count,Action change) {
+void modify_tracks(Memory m,CpuContext* ctx,unsigned cursor,bool reload_count,Action change) {
     const auto id=uint32_t(ctx->r4);
     ctx->r2=0;
     if (!id) return;
@@ -44,21 +44,21 @@ Address take_effect_bank(Memory m) {
 
 } // namespace
 
-void music_set_master_volume(uint8_t* ram,recomp_context* ctx) {
+void music_set_master_volume(uint8_t* ram,CpuContext* ctx) {
     Memory m{ram,__func__};
     if (ctx->r4&1) m.put16(master_volume,uint16_t(ctx->r5));
     if (ctx->r4&2) m.put16(master_volume+2,uint16_t(ctx->r5));
     ctx->r2=ctx->r4&2;
 }
 
-void music_start_song(uint8_t* ram,recomp_context* ctx) {
+void music_start_song(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const auto id=f.call(song_start);
     f.call(resume,id);
     ctx->r2=extend(id);
 }
 
-void music_start_effect(uint8_t* ram,recomp_context* ctx) {
+void music_start_effect(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,24,0};
     const auto bank=take_effect_bank(f.mem);
     if (bank) {
@@ -68,7 +68,7 @@ void music_start_effect(uint8_t* ram,recomp_context* ctx) {
     f.mem.put32(next_bank,0);
 }
 
-void music_start_effect_ex(uint8_t* ram,recomp_context* ctx) {
+void music_start_effect_ex(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,24,0};
     const auto number=uint32_t(ctx->r4), volume=uint32_t(ctx->r5), pan=uint32_t(ctx->r6);
     const bool reuse=ctx->r7!=0;
@@ -100,7 +100,7 @@ void music_start_effect_ex(uint8_t* ram,recomp_context* ctx) {
     f.mem.put32(next_bank,0);
 }
 
-void music_stop_group(uint8_t* ram,recomp_context* ctx) {
+void music_stop_group(uint8_t* ram,CpuContext* ctx) {
     Memory m{ram,__func__};
     const auto count=m.s32(track_count);
     Track t{m,m.u32(tracks)};
@@ -115,7 +115,7 @@ void music_stop_group(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=0;
 }
 
-void music_count_group(uint8_t* ram,recomp_context* ctx) {
+void music_count_group(uint8_t* ram,CpuContext* ctx) {
     Memory m{ram,__func__};
     const auto count=m.s32(track_count);
     Track t{m,m.u32(tracks)};
@@ -126,7 +126,7 @@ void music_count_group(uint8_t* ram,recomp_context* ctx) {
     ctx->r3=extend(count>0 ? t.base+0x78 : uint32_t(count));
 }
 
-void music_stop_handle(uint8_t* ram,recomp_context* ctx) {
+void music_stop_handle(uint8_t* ram,CpuContext* ctx) {
     Memory m{ram,__func__};
     const auto id=uint32_t(ctx->r4);
     ctx->r2=0;
@@ -142,24 +142,24 @@ void music_stop_handle(uint8_t* ram,recomp_context* ctx) {
     if (count>0) ctx->r3=extend(t.base+16);
 }
 
-void music_count_handle(uint8_t* ram,recomp_context* ctx) {
+void music_count_handle(uint8_t* ram,CpuContext* ctx) {
     modify_tracks({ram,__func__},ctx,0,false,[](Track){});
 }
 
-void music_set_volume(uint8_t* ram,recomp_context* ctx) {
+void music_set_volume(uint8_t* ram,CpuContext* ctx) {
     modify_tracks({ram,__func__},ctx,0x9e,false,[&](Track t) {
         t.m.put16(t.base+0x9e,uint16_t(ctx->r5));
     });
 }
 
-void music_set_pan(uint8_t* ram,recomp_context* ctx) {
+void music_set_pan(uint8_t* ram,CpuContext* ctx) {
     modify_tracks({ram,__func__},ctx,0xbe,true,[&](Track t) {
         t.m.put16(t.base+0xb0,uint16_t(ctx->r5));
         t.m.put8(t.base+0xbe,0xff);
     });
 }
 
-void music_set_frequency(uint8_t* ram,recomp_context* ctx) {
+void music_set_frequency(uint8_t* ram,CpuContext* ctx) {
     const auto delta=std::bit_cast<float>(uint32_t(ctx->r5));
     modify_tracks({ram,__func__},ctx,0x30,false,[&](Track t) {
         ctx->f0.fl=delta+t.m.f32(t.base+0x90);
@@ -167,7 +167,7 @@ void music_set_frequency(uint8_t* ram,recomp_context* ctx) {
     });
 }
 
-void music_set_tempo(uint8_t* ram,recomp_context* ctx) {
+void music_set_tempo(uint8_t* ram,CpuContext* ctx) {
     const int tempo=std::clamp(int32_t(ctx->r5),1,256);
     modify_tracks({ram,__func__},ctx,0x9c,false,[=](Track t) {
         const auto increment=t.m.u16(t.base+0xa8)*tempo/128;

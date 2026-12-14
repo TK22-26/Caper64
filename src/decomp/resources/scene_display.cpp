@@ -152,7 +152,7 @@ struct Scene {
 };
 } // namespace
 
-void draw_sorted_objects(uint8_t* ram, recomp_context* ctx) {
+void draw_sorted_objects(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,144,104,9};
     Scene scene{f,f.mem};
     scene.prepare_view();

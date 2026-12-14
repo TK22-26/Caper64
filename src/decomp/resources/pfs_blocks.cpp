@@ -158,17 +158,17 @@ uint32_t load_or_store(Session& f,Address table,uint8_t mode,uint8_t bank) {
 }
 } // namespace
 
-void pfs_access_inode(uint8_t* ram,recomp_context* ctx) {
+void pfs_access_inode(uint8_t* ram,CpuContext* ctx) {
     Session f{ram,ctx,__func__,80,40,9};
     ctx->r2=extend(load_or_store(f,uint32_t(ctx->r5),uint8_t(ctx->r6),uint8_t(ctx->r7)));
 }
 
-void pfs_read_block(uint8_t* ram,recomp_context* ctx) {
+void pfs_read_block(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,80,40,9};
     transfer_block(f,false);
 }
 
-void pfs_write_block(uint8_t* ram,recomp_context* ctx) {
+void pfs_write_block(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,72,32,9};
     transfer_block(f,true);
 }

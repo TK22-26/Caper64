@@ -11,7 +11,7 @@ constexpr Address yielded = revision(0x80076C40,0x80076C90);
 struct Worker : Frame {
     Address state, message, response;
 
-    Worker(uint8_t* ram, recomp_context* ctx, const char* name, uint32_t size, unsigned count)
+    Worker(uint8_t* ram, CpuContext* ctx, const char* name, uint32_t size, unsigned count)
         : Frame(ram,ctx,name,size,24,count), state(uint32_t(ctx->r4)),
           message(sp+16), response(sp+20) {
         permanent = true;
@@ -34,7 +34,7 @@ struct Worker : Frame {
 
 // Audio has priority. If graphics finished before acknowledging a yield,
 // relay the already-consumed SP completion to the graphics thread.
-void scheduler_audio_worker(uint8_t* ram, recomp_context* ctx) {
+void scheduler_audio_worker(uint8_t* ram, CpuContext* ctx) {
     Worker f{ram,ctx,__func__,56,6};
     const auto state=f.state;
     constexpr unsigned stop_audio=revision(1,2);
@@ -85,7 +85,7 @@ void scheduler_audio_worker(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void scheduler_graphics_worker(uint8_t* ram, recomp_context* ctx) {
+void scheduler_graphics_worker(uint8_t* ram, CpuContext* ctx) {
     Worker f{ram,ctx,__func__,40,2};
     const auto state=f.state;
     ctx->r16=extend(state);
@@ -139,7 +139,7 @@ void scheduler_graphics_worker(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void scheduler_video_worker(uint8_t* ram, recomp_context* ctx) {
+void scheduler_video_worker(uint8_t* ram, CpuContext* ctx) {
     Worker f{ram,ctx,__func__,revision(56,48),revision(6,4)};
     const auto state=f.state;
     constexpr uint32_t retrace=666, pre_nmi=669, broadcast=0x80054EDC;
@@ -190,7 +190,7 @@ void scheduler_video_worker(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void controller_worker(uint8_t* ram, recomp_context* ctx) {
+void controller_worker(uint8_t* ram, CpuContext* ctx) {
     Worker f{ram,ctx,__func__,revision(40,48),revision(3,5)};
     constexpr unsigned poll=1, reading=2, halt=3;
     bool halted=false;

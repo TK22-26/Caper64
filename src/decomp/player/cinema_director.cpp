@@ -12,7 +12,7 @@ constexpr Address started=data(0x800C1568);
 struct Director {
     const Frame& frame;
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     const Address body, state;
     Director(const Frame& owner)
         : frame(owner),mem(owner.mem),cpu(owner.cpu),body(Word(cpu.r4)),state(body+actor::state) {}
@@ -158,7 +158,7 @@ struct Director {
 } // namespace recovered::player::cinema
 
 namespace recovered {
-void advance_cutscene_director(uint8_t* ram,recomp_context* ctx) {
+void advance_cutscene_director(uint8_t* ram,CpuContext* ctx) {
     using namespace player;
     Frame frame(ram,ctx,__func__,0x80,0x68,{Frame::s1,Frame::ra,Frame::s4,Frame::s3,Frame::s2,Frame::s0});
     cinema::Director(frame).advance();

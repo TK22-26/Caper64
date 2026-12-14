@@ -192,7 +192,7 @@ struct PiWorker {
 };
 } // namespace
 
-void pi_initialize_manager(uint8_t* ram,recomp_context* ctx) {
+void pi_initialize_manager(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,24,6};
     const auto m=f.mem;
     const auto priority=int32_t(ctx->r4);
@@ -222,7 +222,7 @@ void pi_initialize_manager(uint8_t* ram,recomp_context* ctx) {
     if (old<priority && old!=-1) f.call(set_priority,0,old);
 }
 
-void pi_start_dma(uint8_t* ram,recomp_context* ctx) {
+void pi_start_dma(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,40,16,4};
     const auto m=f.mem;
     const auto handle=uint32_t(ctx->r4), direction=uint32_t(ctx->r5);
@@ -242,7 +242,7 @@ void pi_start_dma(uint8_t* ram,recomp_context* ctx) {
     ctx->r3=extend(trigger);
 }
 
-void pi_submit_request(uint8_t* ram,recomp_context* ctx) {
+void pi_submit_request(uint8_t* ram,CpuContext* ctx) {
     Memory m{ram,__func__};
     const auto active=m.u32(pi_manager);
     Frame f{ram,ctx,__func__,24,16,1};
@@ -260,7 +260,7 @@ void pi_submit_request(uint8_t* ram,recomp_context* ctx) {
     f.call(priority==1 ? jam : send,queue,msg,0);
 }
 
-void pi_initialize_cartridge(uint8_t* ram,recomp_context* ctx) {
+void pi_initialize_cartridge(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     const auto m=f.mem;
     f.call(revision(0x80071D74,0x80071DC4));
@@ -288,7 +288,7 @@ void pi_initialize_cartridge(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(cartridge);
 }
 
-void pi_device_worker(uint8_t* ram,recomp_context* ctx) {
+void pi_device_worker(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,72,40,6};
     f.permanent=true;
     PiWorker{f,f.mem,uint32_t(ctx->r4),f.sp+24}.run();

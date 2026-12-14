@@ -7,10 +7,10 @@ constexpr Word voiceTable=revision(0x800b0608,0x800b0668);
 constexpr Word pitchScale=revision(0x80093f40,0x80093fa0);
 
 struct Note : Memory {
-    recomp_context& cpu;
+    CpuContext& cpu;
     Word track, frame;
     unsigned size;
-    Note(uint8_t* ram,recomp_context* c,unsigned bytes)
+    Note(uint8_t* ram,CpuContext* c,unsigned bytes)
         :Memory{ram,"note"},cpu(*c),track(c->r4),frame(Word(c->r29)-bytes),size(bytes) {
         cpu.r29=extend(frame);
         put32(frame+16,cpu.r16);
@@ -29,7 +29,7 @@ struct Note : Memory {
     }
 };
 }
-void key_on_track(uint8_t* ram,recomp_context* c) {
+void key_on_track(uint8_t* ram,CpuContext* c) {
     Note f(ram,c,32);
     c->r17=c->r4; c->r16=c->r5;
     if (f.u8(f.track+0xc9)) {
@@ -43,7 +43,7 @@ void key_on_track(uint8_t* ram,recomp_context* c) {
     f.put32(f.track+8,0);
     f.finish();
 }
-void update_track_mix(uint8_t* ram,recomp_context* c) {
+void update_track_mix(uint8_t* ram,CpuContext* c) {
     Note f(ram,c,32);
     const Word track=f.track;
     c->r16=c->r4; c->r17=c->r5;
@@ -82,7 +82,7 @@ void update_track_mix(uint8_t* ram,recomp_context* c) {
     }
     f.finish();
 }
-void update_track_pitch(uint8_t* ram,recomp_context* c) {
+void update_track_pitch(uint8_t* ram,CpuContext* c) {
     Note f(ram,c,24);
     const auto track=f.track;
     c->r16=c->r5;
@@ -115,7 +115,7 @@ void update_track_pitch(uint8_t* ram,recomp_context* c) {
     }
     f.finish();
 }
-void begin_envelope(uint8_t* ram,recomp_context* c) {
+void begin_envelope(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const Word t=c->r4;
     c->r5=c->r4;
@@ -130,7 +130,7 @@ void begin_envelope(uint8_t* ram,recomp_context* c) {
     c->r2=m.u8(t+0xc0); c->r4=m.u8(t+0xbf); c->r3=1;
     m.put8(t+0xc3,1); m.put8(t+0xc4,c->r2); m.put8(t+0xc5,c->r4);
 }
-void tick_envelope(uint8_t* ram,recomp_context* c) {
+void tick_envelope(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const Word t=c->r4;
     constexpr Word phase=0xc3, gain=0xc4;
@@ -165,7 +165,7 @@ void tick_envelope(uint8_t* ram,recomp_context* c) {
     c->r2=extend(stage==4?base-c->r3:base+c->r3);
     m.put8(t+gain,c->r2);
 }
-void tick_pan_sweep(uint8_t* ram,recomp_context* c) {
+void tick_pan_sweep(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const Word t=c->r4;
     c->r6=m.u8(t+0xd4); c->r7=1;
@@ -190,7 +190,7 @@ void tick_pan_sweep(uint8_t* ram,recomp_context* c) {
         c->r2=extend(time-c->r3);
     } while(int32_t(c->r2)<0);
 }
-void tick_pitch_switch(uint8_t* ram,recomp_context* c) {
+void tick_pitch_switch(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const Word t=c->r4;
     const uint8_t countdown=m.u8(t+0xd0)-1;
@@ -208,7 +208,7 @@ void tick_pitch_switch(uint8_t* ram,recomp_context* c) {
     c->r2=extend(m.s8(t+0xd1));
     c->f0.fl=float(int32_t(c->r2));
 }
-void track_vibrato(uint8_t* ram,recomp_context* c) {
+void track_vibrato(uint8_t* ram,CpuContext* c) {
     Note f(ram,c,24);
     c->r16=c->r4;
     const auto age=f.u16(f.track+0xaa);
@@ -228,7 +228,7 @@ void track_vibrato(uint8_t* ram,recomp_context* c) {
 
 // A stream entry packs its value in seven bits. A set high bit adds a
 // variable-length duration, with two ticks implicit in an extended entry.
-static void advance_curve(uint8_t* ram,recomp_context* c,bool pitch) {
+static void advance_curve(uint8_t* ram,CpuContext* c,bool pitch) {
     Memory m{ram,__func__};
     const Word t=c->r4, cursor=t+(pitch?52:56), wait=t+(pitch?0xa4:0xa2), time=t+(pitch?24:20);
     double center=0;
@@ -278,6 +278,6 @@ static void advance_curve(uint8_t* ram,recomp_context* c,bool pitch) {
         c->r2=extend(end-c->r3);
     } while (int32_t(c->r2)<0);
 }
-void tick_level_curve(uint8_t* ram,recomp_context* c) { advance_curve(ram,c,false); }
-void tick_pitch_curve(uint8_t* ram,recomp_context* c) { advance_curve(ram,c,true); }
+void tick_level_curve(uint8_t* ram,CpuContext* c) { advance_curve(ram,c,false); }
+void tick_pitch_curve(uint8_t* ram,CpuContext* c) { advance_curve(ram,c,true); }
 } // namespace recovered

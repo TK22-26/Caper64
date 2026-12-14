@@ -3,10 +3,12 @@
 #ifdef _WIN32
 #include <Xinput.h>
 #include <SDL_gamecontroller.h>
+#include <SDL_version.h>
 #else
 #include <SDL.h>
 #endif
 #include <cmath>
+#include <string_view>
 
 namespace scooby::frontend {
 struct Input { uint16_t buttons=0; int8_t x=0,y=0; };
@@ -56,6 +58,34 @@ inline int key_code(SDL_Keycode key) {
 }
 #endif
 
+// Prefer the game controller type exposed by the active driver. A Steam
+// Input virtual Xbox pad can only identify itself as Xbox. Keep the name
+// checks narrow for devices that SDL's older type table does not recognize.
+inline PadFamily controller_family(SDL_GameControllerType type,std::string_view name) {
+    auto mentions=[&](const char* label){return name.find(label)!=std::string_view::npos;};
+    if(mentions("Steam Deck"))return PadFamily::steam_deck;
+    switch(type) {
+    case SDL_CONTROLLER_TYPE_XBOX360: case SDL_CONTROLLER_TYPE_XBOXONE:return PadFamily::xbox;
+    case SDL_CONTROLLER_TYPE_PS3: case SDL_CONTROLLER_TYPE_PS4:return PadFamily::dualshock;
+#if SDL_VERSION_ATLEAST(2,0,14)
+    case SDL_CONTROLLER_TYPE_PS5:return PadFamily::dualsense;
+#endif
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO:return PadFamily::switch_pro;
+    default:break;
+    }
+    if(mentions("DualSense"))return PadFamily::dualsense;
+    if(mentions("DualShock") || mentions("DUALSHOCK"))return PadFamily::dualshock;
+    if(mentions("Switch Pro") || mentions("Nintendo Switch"))return PadFamily::switch_pro;
+    return PadFamily::generic;
+}
+#ifndef _WIN32
+inline PadFamily controller_family(SDL_GameController* controller) {
+    if(!controller || !SDL_GameControllerGetAttached(controller))return PadFamily::none;
+    const auto* name=SDL_GameControllerName(controller);
+    return controller_family(SDL_GameControllerGetType(controller),name ? name : "");
+}
+#endif
+
 // Both hosts use the same binding numbers and axis convention. Windows
 // supplies these two functions from the SDL library in the runtime folder.
 inline Gamepad poll_pad(SDL_GameController* controller,
@@ -93,6 +123,93 @@ inline bool pad_pressed(const Gamepad& p,int binding) {
     if(binding==22) return p.sThumbRX>16384;
     return false;
 }
+
+// The only attached pad can still navigate back from an empty slot or
+// Keyboard only. Its buttons must not become N64 input or new bindings.
+struct MenuPad {
+    Gamepad pad{};
+    bool available=false,selected_connected=false;
+};
+
+class PadTransition {
+    int64_t previous=-1;
+    bool selected=false;
+    Gamepad held{};
+public:
+    MenuPad sample(int64_t id,bool active,Gamepad pad) {
+        if(id<0) { previous=-1;selected=false;held={};return {}; }
+        if(previous!=id || selected!=active) {
+            previous=id;
+            selected=active;
+            held=pad;
+        }
+        // Suppress only inputs held across a hotplug or assignment change.
+        // A fresh press on another button can immediately navigate the menu.
+        held.wButtons&=pad.wButtons;
+        pad.wButtons&=uint16_t(~held.wButtons);
+        const auto filter=[](auto& old,auto& now,int threshold) {
+            if(std::abs(int(old))<=threshold || std::abs(int(now))<=threshold || (int(old)<0)!=(int(now)<0))
+                old=0;
+            else now=0;
+        };
+        filter(held.bLeftTrigger,pad.bLeftTrigger,64);
+        filter(held.bRightTrigger,pad.bRightTrigger,64);
+        filter(held.sThumbRX,pad.sThumbRX,16384);
+        filter(held.sThumbRY,pad.sThumbRY,16384);
+        filter(held.sThumbLX,pad.sThumbLX,5000);
+        filter(held.sThumbLY,pad.sThumbLY,5000);
+        return {pad,true,active};
+    }
+};
+
+#ifndef _WIN32
+// SDL numbers all joysticks, including devices that aren't game controllers.
+// The launcher and game both number just the first four supported pads.
+class SdlPad {
+    SDL_GameController* handle=nullptr;
+    SDL_JoystickID id=-1;
+    bool selected=false;
+    PadTransition transition;
+    bool use(int index) {
+        const auto instance=SDL_JoystickGetDeviceInstanceID(index);
+        if(instance<0)return false;
+        if(instance==id && attached())return true;
+        auto* next=SDL_GameControllerOpen(index);
+        if(!next)return false;
+        if(handle)SDL_GameControllerClose(handle);
+        handle=next;
+        id=instance;
+        return true;
+    }
+public:
+    SdlPad()=default;
+    SdlPad(const SdlPad&)=delete;
+    SdlPad& operator=(const SdlPad&)=delete;
+    ~SdlPad(){reset();}
+    void reset() {
+        if(handle)SDL_GameControllerClose(handle);
+        handle=nullptr;id=-1;selected=false;transition={};
+    }
+    SDL_GameController* get() const {return handle;}
+    bool attached() const {return handle && SDL_GameControllerGetAttached(handle);}
+    bool selected_connected() const {return selected && attached();}
+    PadFamily family() const {return selected_connected() ? controller_family(handle) : PadFamily::none;}
+    void connect(int wanted) {
+        int indices[4]{},count=0;
+        const int devices=SDL_NumJoysticks();
+        for(int i=0;i<devices && count<4;++i)
+            if(SDL_IsGameController(i))indices[count++]=i;
+        if(wanted>0 && wanted<=count && use(indices[wanted-1])) {selected=true;return;}
+        for(int i=0;i<count;++i)
+            if(i+1!=wanted && use(indices[i])) {selected=wanted<0;return;}
+        reset();
+    }
+    MenuPad sample() {
+        return attached()?transition.sample(id,selected,poll_pad(handle)):transition.sample(-1,false,{});
+    }
+};
+#endif
+
 inline Input map_input(const Settings& s,const std::array<bool,256>& keys,const Gamepad* pad) {
     Input out;
     for(unsigned i=0;i<n64_buttons.size();++i)
@@ -103,7 +220,10 @@ inline Input map_input(const Settings& s,const std::array<bool,256>& keys,const 
         const double px=pad->sThumbLX/32768.0,py=pad->sThumbLY/32768.0;
         const double length=std::hypot(px,py),deadzone=s.deadzone/100.0;
         if(length>deadzone) {
-            const double strength=std::min(1.0,(length-deadzone)/(1.0-deadzone));
+            double strength=std::min(1.0,(length-deadzone)/(1.0-deadzone));
+            // Vary the response inside the range without ever losing a run
+            // at full deflection, or changing the legacy path at 100%.
+            if(s.sensitivity!=100)strength=std::pow(strength,100.0/s.sensitivity);
             x=int(std::round(80.0*strength*px/length)); y=int(std::round(80.0*strength*py/length));
         }
     }

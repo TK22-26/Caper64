@@ -3,24 +3,24 @@
 namespace recovered {
 using namespace chase;
 
-void begin_chase_fade(uint8_t* ram, recomp_context* ctx) {
+void begin_chase_fade(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     Scene{mem,*ctx}.fade(ctx->r5, 3);
 }
 
-void play_rider_cue(uint8_t* ram, recomp_context* ctx) {
+void play_rider_cue(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 0};
     Scene{mem, *ctx}.cue(180);
 }
 
-void play_pursuer_cue(uint8_t* ram, recomp_context* ctx) {
+void play_pursuer_cue(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 0};
     Scene{mem, *ctx}.cue(212);
 }
 
-void aim_chase_camera(uint8_t* ram, recomp_context* ctx) {
+void aim_chase_camera(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 48, 32, 1, 40, 1};
     Scene scene{mem, *ctx};
@@ -54,7 +54,7 @@ void aim_chase_camera(uint8_t* ram, recomp_context* ctx) {
     scene.call(set_speed, camera_path, std::bit_cast<uint32_t>(speed));
 }
 
-void advance_chase_camera(uint8_t* ram, recomp_context* ctx) {
+void advance_chase_camera(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 2};
     Scene scene{mem, *ctx};
@@ -72,7 +72,7 @@ void advance_chase_camera(uint8_t* ram, recomp_context* ctx) {
     mem.put32(course_finished, 1);
 }
 
-void stagger_rider(uint8_t* ram, recomp_context* ctx) {
+void stagger_rider(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 2};
     Scene scene{mem, *ctx};
@@ -115,7 +115,7 @@ void stagger_rider(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = ctx->r3 = 1;
 }
 
-void rider_contact(uint8_t* ram, recomp_context* ctx) {
+void rider_contact(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 88, 72, 2};
     Scene scene{mem, *ctx};
@@ -154,7 +154,7 @@ void rider_contact(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void pursuer_contact(uint8_t* ram, recomp_context* ctx) {
+void pursuer_contact(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 88, 72, 3};
     Scene scene{mem, *ctx};

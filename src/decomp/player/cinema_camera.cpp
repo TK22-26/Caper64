@@ -1,7 +1,7 @@
 #include "scene.hpp"
 
 namespace recovered {
-void set_cutscene_camera(uint8_t* ram,recomp_context* ctx) {
+void set_cutscene_camera(uint8_t* ram,CpuContext* ctx) {
     using namespace player;
     using scene::data;
     Frame frame(ram,ctx,__func__,0x28,0x18,{Frame::s2,Frame::s0,Frame::s1,Frame::ra});

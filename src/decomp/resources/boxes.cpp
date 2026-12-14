@@ -65,7 +65,7 @@ bool overlap_on_axes(Frame& f, Box projected, Box reference) {
 }
 } // namespace
 
-void contact_test_boxes(uint8_t* ram, recomp_context* ctx) {
+void contact_test_boxes(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,200,160,9};
     const Box a{uint32_t(ctx->r4),uint32_t(ctx->r6),f.sp+216};
     const Box b{uint32_t(ctx->r5),uint32_t(ctx->r7),f.sp+220};

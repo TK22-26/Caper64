@@ -113,7 +113,7 @@ public:
 #endif
         if(data && *data) {
             file_=std::filesystem::path(data)/"settings.json";
-            if(std::filesystem::exists(file_)) prefs_=launcher::deserialize(launcher::read_json(file_));
+            prefs_=launcher::read_preferences(file_.parent_path());
         }
         initialized_=true;
         return true;

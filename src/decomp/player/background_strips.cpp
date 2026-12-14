@@ -62,7 +62,7 @@ struct BackgroundList {
 
 struct Background {
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     const Address texture, sp;
     const Word x, width;
     Word format=0, depth=0, wrap=0, tileHeight=0, offset=0;
@@ -191,7 +191,7 @@ struct Background {
 }
 
 namespace recovered {
-void draw_background_strips(uint8_t* ram,recomp_context* ctx) {
+void draw_background_strips(uint8_t* ram,CpuContext* ctx) {
     using namespace player;
     Memory mem{ram,__func__};
     const Address sp=Word(ctx->r29)-0x50;

@@ -27,9 +27,9 @@ constexpr Word saveThread=revision(0x8007c02c,0x8007c08c);
 // OS calls share a guest ABI with the unrecovered parts of the game.
 // The stack is also visible to interrupt dispatch and to comparison fixtures.
 struct Frame : Memory {
-    recomp_context& cpu;
+    CpuContext& cpu;
     Word base, size;
-    Frame(uint8_t* ram,recomp_context* c,Word bytes,const char* name)
+    Frame(uint8_t* ram,CpuContext* c,Word bytes,const char* name)
         :Memory{ram,name},cpu(*c),base(Word(c->r29)-bytes),size(bytes) {
         cpu.r29=extend(base);
     }

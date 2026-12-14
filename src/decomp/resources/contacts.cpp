@@ -40,7 +40,7 @@ uint32_t scaled_component(uint32_t value,uint32_t radius,uint32_t distance) {
 }
 } // namespace
 
-void contact_keep_nearest(uint8_t* ram, recomp_context* ctx) {
+void contact_keep_nearest(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,72,48,4};
     const auto m = f.mem;
     const Address a = uint32_t(ctx->r4), b = uint32_t(ctx->r5);
@@ -63,7 +63,7 @@ void contact_keep_nearest(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void contact_nearest_sphere(uint8_t* ram, recomp_context* ctx) {
+void contact_nearest_sphere(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,80,48,6};
     const auto m = f.mem;
     const Address query = uint32_t(ctx->r4), center = uint32_t(ctx->r5);
@@ -89,7 +89,7 @@ void contact_nearest_sphere(uint8_t* ram, recomp_context* ctx) {
     result.consider(f,query,nearest);
 }
 
-void contact_nearest_box(uint8_t* ram, recomp_context* ctx) {
+void contact_nearest_box(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,96,64,7};
     const auto m = f.mem;
     const Address query = uint32_t(ctx->r4), center = uint32_t(ctx->r5);
@@ -113,7 +113,7 @@ void contact_nearest_box(uint8_t* ram, recomp_context* ctx) {
     result.consider(f,query,nearest);
 }
 
-void contact_test_spheres(uint8_t* ram, recomp_context* ctx) {
+void contact_test_spheres(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,48,32,2};
     const Address delta = f.sp+16;
     const uint32_t reach = uint32_t(ctx->r6)+uint32_t(ctx->r7);
@@ -124,7 +124,7 @@ void contact_test_spheres(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = extend(squares.y);
 }
 
-void contact_test_sphere_box(uint8_t* ram, recomp_context* ctx) {
+void contact_test_sphere_box(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,64,48,2};
     const auto m = f.mem;
     const Address extents = uint32_t(ctx->r7);

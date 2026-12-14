@@ -71,7 +71,7 @@ def prepare(root: Path, output: Path):
     header += '\n' + '\n'.join(f'#undef {s}' for s in ('ACCH','ACCM','ACCL','VCOH','VCOL','VCCH','VCCL','VCE')) + '\n'
     notice = (root / 'third_party/ares-rsp/LICENSE').read_text()
     header = '/*\n' + notice + '*/\n' + header
-    (output / 'audio_vectors.h').write_text(header)
+    (output / 'audio_vectors.h').write_text(header, encoding='utf-8', newline='\n')
     data = (output / "audio.cpp").read_bytes()
     text = data.decode().replace('\r\n', '\n')
     if text.count('#include "librecomp/rsp.hpp"') != 1 or text.count('#include "librecomp/rsp_vu_impl.hpp"') != 1:
@@ -91,4 +91,5 @@ def prepare(root: Path, output: Path):
     # dispatch. This bounds malformed command lists independently of a process timeout.
     text = re.sub(r'^(L_[0-9A-F]+:)', r'\1 audio_step();', text, flags=re.M)
     # A tool-generated __FILE__ would embed the local build directory.
-    (output / 'audio.cpp').write_text(text.replace('debug_file = __FILE__;', 'debug_file = "audio.cpp";'))
+    text = text.replace('debug_file = __FILE__;', 'debug_file = "audio.cpp";')
+    (output / 'audio.cpp').write_text(text, encoding='utf-8', newline='\n')

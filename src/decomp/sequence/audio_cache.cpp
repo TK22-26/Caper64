@@ -15,7 +15,7 @@ constexpr Word callbacks=revision(0x8009033c,0x8009039c);
 constexpr Word lastOutput=callbacks+4;
 constexpr Word cacheEntry=20;
 }
-void initialize_sample_cache(uint8_t* ram,recomp_context* c) {
+void initialize_sample_cache(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,56,6,24);
     const Word count=c->r4, bytes=c->r5;
     c->r18=c->r4; c->r19=c->r5;
@@ -61,7 +61,7 @@ void initialize_sample_cache(uint8_t* ram,recomp_context* c) {
     f.finish();
 }
 
-void age_sample_cache(uint8_t* ram,recomp_context* c) {
+void age_sample_cache(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     c->r2=extend(m.u32(pending));
     Frame f(ram,c,__func__,32,0,24);
@@ -90,7 +90,7 @@ void age_sample_cache(uint8_t* ram,recomp_context* c) {
 
 // Cached pages stay ordered by their starting ROM address. Two successive
 // audio frames can share the same transfer without issuing another PI request.
-void find_sample_page(uint8_t* ram,recomp_context* c) {
+void find_sample_page(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,24,1);
     auto find=[&]() -> Word {
         c->r3=extend(0xff000000);
@@ -142,7 +142,7 @@ void find_sample_page(uint8_t* ram,recomp_context* c) {
     f.finish();
 }
 
-void run_audio_task(uint8_t* ram,recomp_context* c) {
+void run_audio_task(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,160,0,152);
     const Word input=c->r4;
     c->r5=c->r4; c->r4=extend(f.u32(scheduler));
@@ -169,7 +169,7 @@ void run_audio_task(uint8_t* ram,recomp_context* c) {
     f.finish();
 }
 
-void create_audio_worker(uint8_t* ram,recomp_context* c) {
+void create_audio_worker(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,__func__,80,3,64);
     const Word config=c->r4;
     c->r18=c->r4; c->r17=c->r5; c->r16=c->r6;
@@ -214,7 +214,7 @@ void create_audio_worker(uint8_t* ram,recomp_context* c) {
     f.finish();
 }
 
-void audio_worker_loop(uint8_t* ram,recomp_context* c) {
+void audio_worker_loop(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     c->r3=extend(m.u32(commandList)); c->r4=extend(m.u32(callbacks));
     Frame f(ram,c,__func__,64,4,40);

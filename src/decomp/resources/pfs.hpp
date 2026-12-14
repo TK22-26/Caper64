@@ -33,7 +33,7 @@ constexpr uint32_t swap_error=2, transfer_error=4, uninitialized=5, wrong_device
 
 struct Session : Frame {
     Address handle;
-    Session(uint8_t* ram, recomp_context* ctx, const char* name, uint32_t bytes, uint32_t base, uint32_t count)
+    Session(uint8_t* ram, CpuContext* ctx, const char* name, uint32_t bytes, uint32_t base, uint32_t count)
         : Frame(ram,ctx,name,bytes,base,count), handle(uint32_t(ctx->r4)) {}
 
     Address queue() const { return mem.u32(handle+4); }

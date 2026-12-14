@@ -8,9 +8,9 @@ namespace {
 // Unclassified flags retain their record offsets until their uses are known.
 struct Track {
     Memory m;
-    recomp_context& c;
+    CpuContext& c;
     uint32_t voice, cursor;
-    Track(uint8_t* ram,recomp_context* ctx)
+    Track(uint8_t* ram,CpuContext* ctx)
         :m{ram,"track"},c(*ctx),voice(ctx->r4),cursor(ctx->r5) {}
 
     enum Offset : unsigned {
@@ -51,12 +51,12 @@ struct Track {
 };
 }
 
-void clear_track(uint8_t* ram,recomp_context* c) {
+void clear_track(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     for (unsigned field : {0x38u,0x34u,0x74u,0x78u,0x44u,8u}) m.put32(uint32_t(c->r4)+field,0);
     c->r2=0;
 }
-void change_voice_flags(uint8_t* ram,recomp_context* c) {
+void change_voice_flags(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const int32_t voices=m.s32(revision(0x800b0604,0x800b0664));
     uint32_t voice=m.u32(revision(0x800b060c,0x800b066c));
@@ -67,7 +67,7 @@ void change_voice_flags(uint8_t* ram,recomp_context* c) {
     c->r2=voices<=0?extend(voices):0;
     c->r3=extend(voice);
 }
-void reset_pan_sweep(uint8_t* ram,recomp_context* c) {
+void reset_pan_sweep(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     c->r3=extend(t.m.u32(t.voice+0x40));
     c->r2=t.m.u8(t.voice+Track::pan)&0x40;
@@ -75,24 +75,24 @@ void reset_pan_sweep(uint8_t* ram,recomp_context* c) {
     t.m.put32(t.voice+0x94,c->r3);
     t.m.put8(t.voice+0xda,c->r2);
 }
-void track_instrument(uint8_t* ram,recomp_context* c) {
+void track_instrument(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     const auto id=t.takePacked();
     t.m.put16(t.voice+Track::instrument,id);
     t.finish();
 }
-void track_length(uint8_t* ram,recomp_context* c) {
+void track_length(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     c->r3=t.takePacked();
     t.m.put16(t.voice+Track::noteLength,c->r3);
     t.finish();
 }
-void track_clear_length(uint8_t* ram,recomp_context* c) {
+void track_clear_length(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     t.m.put16(t.voice+Track::noteLength,0);
     t.finish();
 }
-void track_hold_pitch(uint8_t* ram,recomp_context* c) {
+void track_hold_pitch(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     const auto hold=t.take();
     t.m.put8(t.voice+0xb8,hold);
@@ -102,15 +102,15 @@ void track_hold_pitch(uint8_t* ram,recomp_context* c) {
     }
     t.finish();
 }
-void track_release_pitch(uint8_t* ram,recomp_context* c) { Track(ram,c).byte(0xb8,0); }
-void track_small_offset(uint8_t* ram,recomp_context* c) {
+void track_release_pitch(uint8_t* ram,CpuContext* c) { Track(ram,c).byte(0xb8,0); }
+void track_small_offset(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     const auto offset=t.take();
     t.m.put16(t.voice+0xb2,0);
     t.m.put16(t.voice+0xb4,offset);
     t.finish();
 }
-void track_large_offset(uint8_t* ram,recomp_context* c) {
+void track_large_offset(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     const auto offset=t.take16();
     t.m.put16(t.voice+0xb4,0);
@@ -118,20 +118,20 @@ void track_large_offset(uint8_t* ram,recomp_context* c) {
     c->r3=offset&0xff00;
     t.finish();
 }
-void track_clear_modulation(uint8_t* ram,recomp_context* c) {
+void track_clear_modulation(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     t.m.put8(t.voice+0xd5,0);
     t.m.put32(t.voice+0x68,0);
     t.finish();
 }
-void track_mark_note(uint8_t* ram,recomp_context* c) { Track(ram,c).byte(0xb7,1); }
-void track_note(uint8_t* ram,recomp_context* c) { Track(ram,c).set(Track::note); }
-void track_mark_parameter(uint8_t* ram,recomp_context* c) { Track(ram,c).byte(0xba,1); }
-void track_enable_d6(uint8_t* ram,recomp_context* c) { Track(ram,c).byte(0xd6,1); }
-void track_disable_d6(uint8_t* ram,recomp_context* c) { Track(ram,c).byte(0xd6,0); }
-void track_enable_d7(uint8_t* ram,recomp_context* c) { Track(ram,c).byte(0xd7,1); }
-void track_disable_d7(uint8_t* ram,recomp_context* c) { Track(ram,c).byte(0xd7,0); }
-void track_loop_start(uint8_t* ram,recomp_context* c) {
+void track_mark_note(uint8_t* ram,CpuContext* c) { Track(ram,c).byte(0xb7,1); }
+void track_note(uint8_t* ram,CpuContext* c) { Track(ram,c).set(Track::note); }
+void track_mark_parameter(uint8_t* ram,CpuContext* c) { Track(ram,c).byte(0xba,1); }
+void track_enable_d6(uint8_t* ram,CpuContext* c) { Track(ram,c).byte(0xd6,1); }
+void track_disable_d6(uint8_t* ram,CpuContext* c) { Track(ram,c).byte(0xd6,0); }
+void track_enable_d7(uint8_t* ram,CpuContext* c) { Track(ram,c).byte(0xd7,1); }
+void track_disable_d7(uint8_t* ram,CpuContext* c) { Track(ram,c).byte(0xd7,0); }
+void track_loop_start(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     const auto index=t.m.u8(t.voice+Track::loopDepth);
     const auto count=t.take();
@@ -150,28 +150,28 @@ void track_loop_start(uint8_t* ram,recomp_context* c) {
     t.m.put8(t.voice+Track::loopDepth,c->r3);
     t.finish();
 }
-void track_sweep_settings(uint8_t* ram,recomp_context* c) {
+void track_sweep_settings(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     t.m.put8(t.voice+0xd8,t.take());
     t.m.put8(t.voice+0xce,t.take());
     t.m.put8(t.voice+0xcf,t.take());
     t.finish();
 }
-void track_stop_sweep(uint8_t* ram,recomp_context* c) { Track(ram,c).byte(0xce,0); }
-void track_enable_override(uint8_t* ram,recomp_context* c) { Track(ram,c).byte(Track::pending,1); }
-void track_disable_override(uint8_t* ram,recomp_context* c) { Track(ram,c).byte(Track::pending,0); }
-void track_override_value(uint8_t* ram,recomp_context* c) {
+void track_stop_sweep(uint8_t* ram,CpuContext* c) { Track(ram,c).byte(0xce,0); }
+void track_enable_override(uint8_t* ram,CpuContext* c) { Track(ram,c).byte(Track::pending,1); }
+void track_disable_override(uint8_t* ram,CpuContext* c) { Track(ram,c).byte(Track::pending,0); }
+void track_override_value(uint8_t* ram,CpuContext* c) {
     Track t(ram,c); const auto value=t.take();
     t.m.put8(t.voice+Track::pending,0);
     t.byte(0xd3,value);
 }
-void track_pan(uint8_t* ram,recomp_context* c) {
+void track_pan(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     t.byte(Track::pan,t.take()>>1);
 }
-void track_skip_pair(uint8_t*,recomp_context* c) { c->r2=extend(c->r5+2); }
-void track_skip_byte(uint8_t*,recomp_context* c) { c->r2=extend(c->r5+1); }
-void track_select_curve(uint8_t* ram,recomp_context* c) {
+void track_skip_pair(uint8_t*,CpuContext* c) { c->r2=extend(c->r5+2); }
+void track_skip_byte(uint8_t*,CpuContext* c) { c->r2=extend(c->r5+1); }
+void track_select_curve(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     const auto index=t.takePacked();
     const auto bank=t.m.u32(t.voice+0x74);
@@ -180,10 +180,10 @@ void track_select_curve(uint8_t* ram,recomp_context* c) {
     t.m.put32(t.voice+Track::curve,table+6*index);
     t.finish();
 }
-void track_clear_curve(uint8_t* ram,recomp_context* c) {
+void track_clear_curve(uint8_t* ram,CpuContext* c) {
     Track t(ram,c); t.m.put32(t.voice+Track::curve,0); t.finish();
 }
-void track_jump(uint8_t* ram,recomp_context* c) {
+void track_jump(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     const auto destination=t.take16();
     const auto first=t.take16();
@@ -198,13 +198,13 @@ void track_jump(uint8_t* ram,recomp_context* c) {
     t.m.put32(t.voice+0x34,c->r3);
     c->r2=extend(base+destination);
 }
-void track_parameter_ca(uint8_t* ram,recomp_context* c) { Track(ram,c).set(0xca); }
-void track_vary_note(uint8_t* ram,recomp_context* c) { Track(ram,c).varied(Track::note); }
-void track_vary_level(uint8_t* ram,recomp_context* c) { Track(ram,c).varied(Track::level); }
-void track_vary_pan(uint8_t* ram,recomp_context* c) { Track(ram,c).varied(Track::pan); }
-void track_level(uint8_t* ram,recomp_context* c) { Track(ram,c).set(Track::level); }
-void track_pan_step(uint8_t* ram,recomp_context* c) { Track(ram,c).set(Track::panStep); }
-void track_effect_index(uint8_t* ram,recomp_context* c) {
+void track_parameter_ca(uint8_t* ram,CpuContext* c) { Track(ram,c).set(0xca); }
+void track_vary_note(uint8_t* ram,CpuContext* c) { Track(ram,c).varied(Track::note); }
+void track_vary_level(uint8_t* ram,CpuContext* c) { Track(ram,c).varied(Track::level); }
+void track_vary_pan(uint8_t* ram,CpuContext* c) { Track(ram,c).varied(Track::pan); }
+void track_level(uint8_t* ram,CpuContext* c) { Track(ram,c).set(Track::level); }
+void track_pan_step(uint8_t* ram,CpuContext* c) { Track(ram,c).set(Track::panStep); }
+void track_effect_index(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     const auto frame=uint32_t(c->r29)-24; c->r29=extend(frame);
     t.m.put32(frame+16,c->r16); t.m.put32(frame+20,c->r31);
@@ -215,7 +215,7 @@ void track_effect_index(uint8_t* ram,recomp_context* c) {
     c->r31=extend(t.m.u32(frame+20)); c->r16=extend(t.m.u32(frame+16));
     c->r29=extend(frame+24);
 }
-void track_emit_event(uint8_t* ram,recomp_context* c) {
+void track_emit_event(uint8_t* ram,CpuContext* c) {
     Track t(ram,c);
     const auto frame=uint32_t(c->r29)-24; c->r29=extend(frame);
     t.m.put32(frame+16,c->r16); t.m.put32(frame+20,c->r31);

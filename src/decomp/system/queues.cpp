@@ -3,7 +3,7 @@
 namespace recovered {
 // The queue is a forward list ending in a lower-priority sentinel. The new
 // thread must be placed after *all* equal-priority waiters, preserving FIFO.
-void enqueue_thread(uint8_t* ram,recomp_context* c) {
+void enqueue_thread(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t head=c->r4, thread=c->r5;
     uint32_t link=head;
@@ -18,7 +18,7 @@ void enqueue_thread(uint8_t* ram,recomp_context* c) {
     mem.put32(link,thread);
     mem.put32(thread+8,head);
 }
-void pop_thread(uint8_t* ram,recomp_context* c) {
+void pop_thread(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t head=c->r4;
     const auto first=mem.u32(head);
@@ -27,20 +27,20 @@ void pop_thread(uint8_t* ram,recomp_context* c) {
     c->r2=extend(first);
 }
 
-void active_callback_value(uint8_t* ram,recomp_context* c) {
+void active_callback_value(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     constexpr auto slot=revision(0x80090610,0x80090670);
     c->r3=extend(mem.u32(slot));
     c->r2=c->r3 ? extend(mem.u32(slot+8)) : 0;
 }
-void current_vi_context(uint8_t* ram,recomp_context* c) {
+void current_vi_context(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     c->r2=extend(mem.u32(revision(0x80091c60,0x80091cc0)));
 }
 
 // Decompose an IEEE double in guest storage for formatted output. This
 // helper has four status codes, and leaves denormalized fractions intact.
-void unpack_double(uint8_t* ram,recomp_context* c) {
+void unpack_double(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     const uint32_t exponentOut=c->r4, value=c->r5;
     const uint16_t top=mem.u16(value);

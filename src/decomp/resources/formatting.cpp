@@ -28,7 +28,7 @@ void store_pair(Memory m,Address at,uint64_t value) {
 struct Output : Frame {
     Address record;
     char specifier;
-    Output(uint8_t* ram,recomp_context* ctx,const char* name,uint32_t bytes,uint32_t base,uint32_t count)
+    Output(uint8_t* ram,CpuContext* ctx,const char* name,uint32_t bytes,uint32_t base,uint32_t count)
         : Frame(ram,ctx,name,bytes,base,count), record(uint32_t(ctx->r4)), specifier(char(ctx->r5)) {}
     Address destination() const {return mem.u32(record+8);}
     int32_t used() const {return mem.s32(record+20);}
@@ -69,7 +69,7 @@ struct Output : Frame {
 };
 } // namespace
 
-void divide_long_pair(uint8_t* ram,recomp_context* ctx) {
+void divide_long_pair(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,56,32,5};
     const auto dst=uint32_t(ctx->r4);
     const auto high=uint32_t(ctx->r6), low=uint32_t(ctx->r7);
@@ -96,7 +96,7 @@ void divide_long_pair(uint8_t* ram,recomp_context* ctx) {
     ctx->r3=extend(uint32_t(q));
 }
 
-void format_integer_digits(uint8_t* ram,recomp_context* ctx) {
+void format_integer_digits(uint8_t* ram,CpuContext* ctx) {
     Output f{ram,ctx,__func__,96,64,7};
     const auto code=f.specifier;
     const Address digits=code=='X' ? revision(0x80091D74,0x80091DD4) : revision(0x80091D60,0x80091DC0);
@@ -243,7 +243,7 @@ void exponential_fields(Output& f,Address digits,int n,int exponent,bool general
 }
 } // namespace
 
-void format_real_fields(uint8_t* ram,recomp_context* ctx) {
+void format_real_fields(uint8_t* ram,CpuContext* ctx) {
     Output f{ram,ctx,__func__,48,16,6};
     const int exponent=int16_t(f.mem.u32(f.sp+64));
     Address digits=uint32_t(ctx->r6);
@@ -261,7 +261,7 @@ void format_real_fields(uint8_t* ram,recomp_context* ctx) {
 namespace {
 struct RealOutput : Output {
     Address exponent, first;
-    RealOutput(uint8_t* ram,recomp_context* ctx,const char* name)
+    RealOutput(uint8_t* ram,CpuContext* ctx,const char* name)
         : Output(ram,ctx,name,128,72,6), exponent(sp+56), first(sp+24) {
         scooby_memory_write(ram,extend(sp+120),8,cpu.f24.u64,name);
         scooby_memory_write(ram,extend(sp+112),8,cpu.f22.u64,name);
@@ -379,7 +379,7 @@ struct RealOutput : Output {
 };
 } // namespace
 
-void format_real_digits(uint8_t* ram,recomp_context* ctx) {
+void format_real_digits(uint8_t* ram,CpuContext* ctx) {
     RealOutput f{ram,ctx,__func__};
     const auto precision=f.precision();
     ctx->f20.u64=read_pair(f.mem,f.record);

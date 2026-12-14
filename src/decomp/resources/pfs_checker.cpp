@@ -18,7 +18,7 @@ struct Check : Session {
     Address rebuilt, table, entry, heads, index;
     unsigned cached=0xfe, cleared=0;
 
-    Check(uint8_t* ram,recomp_context* ctx,const char* name)
+    Check(uint8_t* ram,CpuContext* ctx,const char* name)
         : Session(ram,ctx,name,0x4a0,0x478,9), rebuilt(sp+0x18), table(sp+0x118),
           entry(sp+0x218), heads(sp+0x238), index(sp+0x258) {}
 
@@ -153,14 +153,14 @@ struct Check : Session {
 };
 } // namespace
 
-void pfs_check_files(uint8_t* ram,recomp_context* ctx) {
+void pfs_check_files(uint8_t* ram,CpuContext* ctx) {
     Check f{ram,ctx,__func__};
     ctx->r2=extend(f.run());
 }
 
 // Index incoming cross-bank links by destination bank and groups of four
 // pages. This lets the reference counter skip banks with no possible match.
-void pfs_index_links(uint8_t* ram,recomp_context* ctx) {
+void pfs_index_links(uint8_t* ram,CpuContext* ctx) {
     Session f{ram,ctx,__func__,0x130,0x110,7};
     const Address index=uint32_t(ctx->r5), table=f.sp+16;
     for (unsigned i=256;i>0;--i) f.mem.put8(index+256+i,0);
@@ -183,7 +183,7 @@ void pfs_index_links(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=0;
 }
 
-void pfs_count_links(uint8_t* ram,recomp_context* ctx) {
+void pfs_count_links(uint8_t* ram,CpuContext* ctx) {
     Session f{ram,ctx,__func__,64,24,8};
     const auto link=uint16_t(ctx->r5>>16);
     const auto target=unsigned(link>>8);
@@ -217,7 +217,7 @@ void pfs_count_links(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=count;
 }
 
-void pfs_detect_devices(uint8_t* ram,recomp_context* ctx) {
+void pfs_detect_devices(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,96,56,8};
     const Address queue=uint32_t(ctx->r4), out=uint32_t(ctx->r5), samples=f.sp+16;
     constexpr auto count=revision(0x800BAFB8,0x800BB018);

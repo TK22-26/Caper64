@@ -169,34 +169,34 @@ void toss_prop(Scene scene, Actor actor, uint32_t stack, bool left) {
 
 } // namespace
 
-void disable_prop_toss(uint8_t* ram, recomp_context* ctx) {
+void disable_prop_toss(uint8_t* ram, CpuContext* ctx) {
     Memory{ram, __func__}.put32(ctx->r4 + 164, 0);
 }
 
-void enable_prop_toss(uint8_t* ram, recomp_context* ctx) {
+void enable_prop_toss(uint8_t* ram, CpuContext* ctx) {
     ctx->r2 = 1;
     Memory{ram, __func__}.put32(ctx->r4 + 164, 1);
 }
 
-void toss_contact(uint8_t* ram, recomp_context* ctx) {
+void toss_contact(uint8_t* ram, CpuContext* ctx) {
     slow_contact({{ram, __func__}, *ctx});
 }
 
-void falling_prop_contact(uint8_t* ram, recomp_context* ctx) {
+void falling_prop_contact(uint8_t* ram, CpuContext* ctx) {
     slow_contact({{ram, __func__}, *ctx});
 }
 
-void on_toss_contact(uint8_t* ram, recomp_context* ctx) {
+void on_toss_contact(uint8_t* ram, CpuContext* ctx) {
     SavedFrame frame{{ram, __func__}, *ctx, 24, 16, 0};
     invoke(0x80053614, ram, ctx);
 }
 
-void on_falling_prop_contact(uint8_t* ram, recomp_context* ctx) {
+void on_falling_prop_contact(uint8_t* ram, CpuContext* ctx) {
     SavedFrame frame{{ram, __func__}, *ctx, 24, 16, 0};
     invoke(0x80053C20, ram, ctx);
 }
 
-void tick_prop_toss(uint8_t* ram, recomp_context* ctx) {
+void tick_prop_toss(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 96, 80, 2};
     Scene scene{mem, *ctx};
@@ -222,18 +222,18 @@ void tick_prop_toss(uint8_t* ram, recomp_context* ctx) {
     if (!ctx->r3) mem.put32(cursor, 0);
 }
 
-void spawn_prop_toss(uint8_t* ram, recomp_context* ctx) {
+void spawn_prop_toss(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 48, 32, 3};
     ctx->r2 = extend(spawn_prop({mem, *ctx}, PropType::animated));
 }
 
-void set_prop_gravity(uint8_t* ram, recomp_context* ctx) {
+void set_prop_gravity(uint8_t* ram, CpuContext* ctx) {
     ctx->r2 = extend(-2 * unit);
     Memory{ram, __func__}.put32(ctx->r5 + 4, ctx->r2);
 }
 
-void accelerate_falling_prop(uint8_t* ram, recomp_context* ctx) {
+void accelerate_falling_prop(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const Actor actor{uint32_t(ctx->r4)};
     for (unsigned axis : {0u, 4u, 8u}) {
@@ -244,7 +244,7 @@ void accelerate_falling_prop(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void move_falling_prop(uint8_t* ram, recomp_context* ctx) {
+void move_falling_prop(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 24, 16, 0};
     const Actor actor{uint32_t(ctx->r4)};
@@ -263,7 +263,7 @@ void move_falling_prop(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void tick_falling_prop(uint8_t* ram, recomp_context* ctx) {
+void tick_falling_prop(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 2};
     const Actor actor{uint32_t(ctx->r4)};
@@ -276,7 +276,7 @@ void tick_falling_prop(uint8_t* ram, recomp_context* ctx) {
     mem.put32(actor.base + 68, 0);
 }
 
-void spawn_falling_prop(uint8_t* ram, recomp_context* ctx) {
+void spawn_falling_prop(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 48, 32, 3};
     ctx->r2 = extend(spawn_prop({mem, *ctx}, PropType::falling));

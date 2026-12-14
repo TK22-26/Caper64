@@ -4,7 +4,7 @@ namespace recovered {
 using namespace geometry;
 namespace {
 
-bool heading_out(Memory mem, recomp_context& cpu, Triangle face, unsigned edge, uint32_t delta) {
+bool heading_out(Memory mem, CpuContext& cpu, Triangle face, unsigned edge, uint32_t delta) {
     const float nx = mem.f32(face.normal(edge)), nz = mem.f32(face.normal(edge) + 4);
     const float dot = mem.f32(delta) * nx + mem.f32(delta + 8) * nz;
     cpu.f0.fl = 0.0f;
@@ -13,7 +13,7 @@ bool heading_out(Memory mem, recomp_context& cpu, Triangle face, unsigned edge, 
 
 // The game passes the first segment in registers and the other one on
 // the stack. Intersection coordinates occupy two independent float slots.
-bool cross_edge(Memory mem, recomp_context& cpu, Triangle face, unsigned edge,
+bool cross_edge(Memory mem, CpuContext& cpu, Triangle face, unsigned edge,
                 float x, uint32_t from, uint32_t to, uint32_t hit_x, uint32_t hit_z) {
     const uint32_t stack = cpu.r29;
     mem.putf(stack + 16, x);
@@ -38,7 +38,7 @@ int32_t height_error(uint32_t height, uint32_t y) {
 
 } // namespace
 
-void find_floor_triangle(uint8_t* ram, recomp_context* ctx) {
+void find_floor_triangle(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 56, 24, 6};
     const uint32_t mesh = ctx->r4, point = ctx->r5;
@@ -74,7 +74,7 @@ void find_floor_triangle(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(best);
 }
 
-void trace_walk_segment(uint8_t* ram, recomp_context* ctx) {
+void trace_walk_segment(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 88, 48, 8};
     const auto stack = frame.base;
@@ -114,7 +114,7 @@ void trace_walk_segment(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = blocked;
 }
 
-void clip_walk_segment(uint8_t* ram, recomp_context* ctx) {
+void clip_walk_segment(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 104, 96, 1};
     const auto stack = frame.base;
@@ -146,7 +146,7 @@ void clip_walk_segment(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void separate_from_walls(uint8_t* ram, recomp_context* ctx) {
+void separate_from_walls(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 112, 88, 3, 104, 1};
     const Triangle face{uint32_t(ctx->r5)};
@@ -191,14 +191,14 @@ constexpr std::array<uint32_t,3> boundary_tests{
 // in an adjacent triangle, or cross a link into a different triangle.
 struct Walk {
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     uint32_t stack, movement, velocity, start, target;
     Triangle origin, face;
     float radius, bounce;
     int last_wall = -1, entry_edge = -1;
     unsigned slides = 0;
 
-    Walk(Memory memory, recomp_context& context, uint32_t first, float clearance, float elasticity)
+    Walk(Memory memory, CpuContext& context, uint32_t first, float clearance, float elasticity)
         : mem(memory), cpu(context), stack(cpu.r29), movement(stack + 40), velocity(stack + 56),
           start(stack + 104), target(stack + 120), origin{first}, face{first},
           radius(clearance), bounce(elasticity) {}
@@ -306,7 +306,7 @@ struct Walk {
 
 } // namespace
 
-void move_on_triangle_mesh(uint8_t* ram, recomp_context* ctx) {
+void move_on_triangle_mesh(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 264, 208, 9, 248, 2};
     const auto stack = frame.base;

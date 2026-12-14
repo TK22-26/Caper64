@@ -14,7 +14,7 @@ Word squared_gain(Word gain) { return Word(int32_t(gain*gain)>>15); }
 
 struct Block {
     Call& f;
-    recomp_context& c;
+    CpuContext& c;
     Word voice;
     Word current() { return f.u32(voice+124); }
 
@@ -137,7 +137,7 @@ struct Block {
     }
 };
 }
-void render_voice_updates(uint8_t* ram,recomp_context* c) {
+void render_voice_updates(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,72,9,32);
     Block block{f,*c,Word(c->r4)};
     c->r18=c->r6; c->r16=c->r4; c->r22=c->r5;

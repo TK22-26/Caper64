@@ -2,7 +2,7 @@
 
 namespace recovered {
 using namespace mixer;
-void pull_aux_bus(uint8_t* ram,recomp_context* c) {
+void pull_aux_bus(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const Word synth=m.u32(driver);
     Call f(ram,c,__func__,48,4,24);
@@ -31,7 +31,7 @@ void pull_aux_bus(uint8_t* ram,recomp_context* c) {
     c->r2=c->r6;
     f.finish();
 }
-void create_bus_effect(uint8_t* ram,recomp_context* c) {
+void create_bus_effect(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const auto synth=m.u32(driver);
     Call f(ram,c,__func__,24,1);
@@ -44,7 +44,7 @@ void create_bus_effect(uint8_t* ram,recomp_context* c) {
     c->r2=extend(f.u32(c->r16+36));
     f.finish();
 }
-void mix_output_channels(uint8_t* ram,recomp_context* c) {
+void mix_output_channels(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,24,0);
     c->r3=extend(f.u32(driver));
     f.put32(c->r5,0x020004e0); f.put32(c->r5+4,0x2e0);
@@ -61,7 +61,7 @@ void mix_output_channels(uint8_t* ram,recomp_context* c) {
     f.put32(c->r3,c->r6); f.put32(c->r3+4,c->r7);
     f.finish();
 }
-void write_audio_buffer(uint8_t* ram,recomp_context* c) {
+void write_audio_buffer(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,24,0);
     f.call(revision(0x800712a0,0x800712f0));
     f.put32(c->r2,0x0d000000);

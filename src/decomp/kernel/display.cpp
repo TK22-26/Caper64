@@ -2,7 +2,7 @@
 
 namespace recovered {
 using namespace kernel;
-void set_video_blackout(uint8_t* ram,recomp_context* c) {
+void set_video_blackout(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,24,__func__);
     f.push(1);
     c->r16=c->r4;
@@ -16,7 +16,7 @@ void set_video_blackout(uint8_t* ram,recomp_context* c) {
     f.call(restoreIrq);
     f.pop(1);
 }
-void pack_fixed_matrix(uint8_t* ram,recomp_context* c) {
+void pack_fixed_matrix(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     c->f0.fl=65536.f;
     // The RSP stores four rows of integer halves, followed by the fractions.

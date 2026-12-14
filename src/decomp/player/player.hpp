@@ -92,7 +92,7 @@ enum class Action : Word {
 struct Frame {
     enum Saved { s0, s1, s2, s3, s4, s5, s6, s7, fp, ra };
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     const Address sp;
 private:
     const Word bytes;
@@ -100,7 +100,7 @@ private:
     const unsigned count;
     std::array<gpr*,10> registers;
 public:
-    Frame(uint8_t* ram, recomp_context* ctx, const char* name, Word size,
+    Frame(uint8_t* ram, CpuContext* ctx, const char* name, Word size,
           Word saveOffset, std::initializer_list<Saved> order)
         : mem{ram,name}, cpu(*ctx), sp(Word(ctx->r29)-size), bytes(size),
           firstSave(saveOffset), count(unsigned(order.size())),
@@ -145,8 +145,8 @@ struct FloatingFrame {
     FloatingFrame(const Frame& caller,Word offset,unsigned n)
         : frame(caller),base(frame.sp+offset),count(n),
           pairs{&frame.cpu.f20,&frame.cpu.f22,&frame.cpu.f24,&frame.cpu.f26,&frame.cpu.f28,&frame.cpu.f30} {
-        auto* rdram=frame.mem.ram;
-        for(unsigned i=count; i>0; --i) SD(pairs[i-1]->u64,0,extend(base+8*(i-1)));
+        for(unsigned i=count; i>0; --i)
+            scooby_memory_write(frame.mem.ram,extend(base+8*(i-1)),8,pairs[i-1]->u64,__func__);
     }
     ~FloatingFrame() {
         for(unsigned i=count; i>0; --i)

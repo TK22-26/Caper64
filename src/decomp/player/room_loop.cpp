@@ -1,4 +1,5 @@
 #include "scene.hpp"
+#include "frame_events.hpp"
 
 namespace recovered {
 using namespace player;
@@ -35,6 +36,7 @@ struct RoomLoop {
                 break;
             }
         }
+        caper::timing::notify(caper::timing::Event::suspend);
         mem.put32(finishRoom,0);
         frame.cpu.r2=1;
         frame.cpu.r3=0;
@@ -42,6 +44,8 @@ struct RoomLoop {
 
     void openMenus() {
         if(mem.u32(events)) pause=inventory=false;
+        if((pause || inventory) && !inFlight)
+            caper::timing::notify(caper::timing::Event::suspend);
         if(pause && !inFlight) {
             pause=false;
             if(mem.u32(musicActive)) {
@@ -119,6 +123,7 @@ struct RoomLoop {
     }
 
     void tick() {
+        if(int32_t(inFlight)<2) caper::timing::notify(caper::timing::Event::begin);
         pollPad(frame);
         readShortcuts();
         frame.call(0x8003BB98,{world::pad,world::previousButtons,inFlight});
@@ -144,7 +149,7 @@ struct RoomLoop {
 };
 } // namespace
 
-void run_room_loop(uint8_t* ram,recomp_context* ctx) {
+void run_room_loop(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x48,0x28,{Frame::s4,Frame::s5,Frame::s1,Frame::s6,
                                           Frame::s0,Frame::ra,Frame::s3,Frame::s2});
     RoomLoop{frame,frame.mem}.run();

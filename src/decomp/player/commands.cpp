@@ -9,28 +9,28 @@ constexpr Address actionActive = revision(0x800BB110,0x800BB170);
 constexpr Address setListener = 0x80039F78;
 constexpr Address holdActor = revision(0x8005B3E8,0x8005B438);
 
-Word field(Memory mem, const recomp_context& cpu, Word offset) {
+Word field(Memory mem, const CpuContext& cpu, Word offset) {
     return mem.u32(Word(cpu.r4)+actor::state+offset);
 }
 } // namespace
 
-void player_floor(uint8_t* ram, recomp_context* ctx) {
+void player_floor(uint8_t* ram, CpuContext* ctx) {
     ctx->r2 = extend(field({ram,__func__},*ctx,state::floor));
 }
-void player_camera_yaw(uint8_t* ram, recomp_context* ctx) {
+void player_camera_yaw(uint8_t* ram, CpuContext* ctx) {
     ctx->r2 = extend(field({ram,__func__},*ctx,state::cameraYaw));
 }
-void player_pace(uint8_t* ram, recomp_context* ctx) {
+void player_pace(uint8_t* ram, CpuContext* ctx) {
     ctx->r2 = extend(field({ram,__func__},*ctx,state::pace));
 }
-void player_action(uint8_t* ram, recomp_context* ctx) {
+void player_action(uint8_t* ram, CpuContext* ctx) {
     ctx->r2 = extend(field({ram,__func__},*ctx,state::action));
 }
-void player_can_take_hit(uint8_t* ram, recomp_context* ctx) {
+void player_can_take_hit(uint8_t* ram, CpuContext* ctx) {
     ctx->r2 = field({ram,__func__},*ctx,state::cooldown)==0;
 }
 
-void reposition_player(uint8_t* ram, recomp_context* ctx) {
+void reposition_player(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x58,0x48,{Frame::s0,Frame::s1,Frame::ra});
     const auto mem = frame.mem;
     const Address body = Word(ctx->r4);
@@ -71,7 +71,7 @@ void reposition_player(uint8_t* ram, recomp_context* ctx) {
     mem.put32(body+actor::transformValid,0);
 }
 
-void sync_player_heading(uint8_t* ram, recomp_context* ctx) {
+void sync_player_heading(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::s0,Frame::ra});
     const Address body = Word(ctx->r4), data = body+actor::state;
     ctx->r16 = extend(body);
@@ -86,7 +86,7 @@ void sync_player_heading(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(yaw);
 }
 
-void player_pose_sound(uint8_t* ram, recomp_context* ctx) {
+void player_pose_sound(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s0,Frame::s1,Frame::ra});
     const auto mem = frame.mem;
     const Address body = Word(ctx->r4);
@@ -105,7 +105,7 @@ void player_pose_sound(uint8_t* ram, recomp_context* ctx) {
     frame.call(setListener,{body+actor::position});
 }
 
-void adjust_player_courage(uint8_t* ram, recomp_context* ctx) {
+void adjust_player_courage(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram,__func__};
     const int change = int32_t(ctx->r4);
     bool applied = false;
@@ -126,7 +126,7 @@ void adjust_player_courage(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = applied;
 }
 
-void hit_player(uint8_t* ram, recomp_context* ctx) {
+void hit_player(uint8_t* ram, CpuContext* ctx) {
     const auto blocked = Memory{ram,__func__}.u32(damageBlocked);
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s0,Frame::s1,Frame::ra});
     const auto mem = frame.mem;
@@ -160,7 +160,7 @@ void hit_player(uint8_t* ram, recomp_context* ctx) {
     mem.put32(data+state::frame,0);
 }
 
-void refresh_player_lighting(uint8_t* ram, recomp_context* ctx) {
+void refresh_player_lighting(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     const Address cell = field(frame.mem,*ctx,state::floor);
     ctx->r2 = extend(cell);
@@ -209,14 +209,14 @@ void beginAction(const Frame& frame, Player player, Word argument, bool pickup) 
 }
 } // namespace
 
-void player_start_cue(uint8_t* ram, recomp_context* ctx) {
+void player_start_cue(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x18,{Frame::s0,Frame::ra,Frame::s1});
     const Address body = Word(ctx->r4);
     ctx->r16 = extend(body);
     ctx->r17 = extend(Word(ctx->r5));
     beginAction(frame,{body,body+actor::state},Word(ctx->r5),false);
 }
-void player_start_pickup(uint8_t* ram, recomp_context* ctx) {
+void player_start_pickup(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x18,{Frame::s1,Frame::ra,Frame::s2,Frame::s0});
     const Address body = Word(ctx->r4);
     ctx->r17 = extend(body);
@@ -224,7 +224,7 @@ void player_start_pickup(uint8_t* ram, recomp_context* ctx) {
     beginAction(frame,{body,body+actor::state},Word(ctx->r5),true);
 }
 
-void lock_player(uint8_t* ram, recomp_context* ctx) {
+void lock_player(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x18,{Frame::s0,Frame::ra});
     const auto mem = frame.mem;
     const Address body = Word(ctx->r4), data = body+actor::state;
@@ -241,7 +241,7 @@ void lock_player(uint8_t* ram, recomp_context* ctx) {
     mem.put32(body+actor::transformValid,0);
 }
 
-void unlock_player(uint8_t* ram, recomp_context* ctx) {
+void unlock_player(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Address data = Word(ctx->r4)+actor::state;
     mem.put32(data+state::lock,0);

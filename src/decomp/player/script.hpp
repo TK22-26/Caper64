@@ -26,7 +26,7 @@ constexpr Word mode=0xD8, step=0xE4, frame=0xE8, path=0xEC, clip=0x11C, joints=0
 struct Machine {
     const Frame& frame;
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     Address pc;
     const Address body, state, trigger, result, stopped;
     const bool attached;

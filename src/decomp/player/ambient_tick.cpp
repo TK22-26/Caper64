@@ -5,7 +5,7 @@ namespace {
 struct ScriptActor {
     const Frame& frame;
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     Address body, state;
     ScriptActor(const Frame& owner)
         : frame(owner),mem(owner.mem),cpu(owner.cpu),body(Word(cpu.r4)),state(Word(cpu.r5)) {}
@@ -290,7 +290,7 @@ struct ScriptActor {
 } // namespace recovered::player::script
 
 namespace recovered {
-void advance_script_actor(uint8_t* ram,recomp_context* ctx) {
+void advance_script_actor(uint8_t* ram,CpuContext* ctx) {
     using namespace player;
     Frame frame(ram,ctx,__func__,0x138,0x120,{Frame::s3,Frame::ra,Frame::s4,Frame::s2,Frame::s1,Frame::s0});
     script::ScriptActor(frame).advance();

@@ -5,7 +5,7 @@
 namespace recovered {
 using namespace pfs;
 
-void initialize_controller_ports(uint8_t* ram,recomp_context* ctx) {
+void initialize_controller_ports(uint8_t* ram,CpuContext* ctx) {
     constexpr auto initialized=revision(0x80090930,0x80090990);
     constexpr auto port_count=revision(0x800BAFB8,0x800BB018);
     constexpr auto request=revision(0x800B3250,0x800B32B0);
@@ -43,7 +43,7 @@ void initialize_controller_ports(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(error);
 }
 
-void prepare_signal_task(uint8_t* ram,recomp_context* ctx) {
+void prepare_signal_task(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     constexpr Address task=revision(0x800B1A70,0x800B1AD0);
     constexpr Address start_dma=revision(0x8007D930,0x8007D990);
@@ -111,7 +111,7 @@ void capture_bus_timing(Frame& f) {
 }
 } // namespace
 
-void initialize_console(uint8_t* ram,recomp_context* ctx) {
+void initialize_console(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,24,0};
     constexpr Address pif=0x1fc007fc, clock=revision(0x80091B60,0x80091BC0);
     f.mem.put32(revision(0x800C0B70,0x800C0BD0),1);
@@ -148,9 +148,9 @@ void initialize_console(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=15;
 }
 
-void console_post_init(uint8_t*,recomp_context*) {}
+void console_post_init(uint8_t*,CpuContext*) {}
 
-void destroy_system_thread(uint8_t* ram,recomp_context* ctx) {
+void destroy_system_thread(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,32,16,2};
     constexpr auto active=revision(0x8009097C,0x800909DC);
     constexpr auto current=active+4;
@@ -181,7 +181,7 @@ void destroy_system_thread(uint8_t* ram,recomp_context* ctx) {
     f.call(revision(0x8007C390,0x8007C3F0),mask);
 }
 
-void initialize_video_contexts(uint8_t* ram,recomp_context* ctx) {
+void initialize_video_contexts(uint8_t* ram,CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     constexpr auto current=revision(0x80091C00,0x80091C60);
     constexpr auto next=current+48;
@@ -227,7 +227,7 @@ double sine_kernel(Memory m,double x) {
 }
 } // namespace
 
-void sine_single(uint8_t* ram,recomp_context* ctx) {
+void sine_single(uint8_t* ram,CpuContext* ctx) {
     Memory m{ram,__func__};
     const auto sp=uint32_t(ctx->r29);
     const float value=ctx->f12.fl;

@@ -109,7 +109,7 @@ struct PageLoop : Menu {
 
 } // namespace
 
-void run_menu_pages(uint8_t* ram,recomp_context* ctx) {
+void run_menu_pages(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,48,24,5};
     constexpr uint32_t start_pages[] = {5,2,1};
@@ -127,7 +127,7 @@ void run_menu_pages(uint8_t* ram,recomp_context* ctx) {
     ctx->r2 = loop.timed_out;
 }
 
-void open_options_menu(uint8_t* ram,recomp_context* ctx) {
+void open_options_menu(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,24,16,0};
     Calls menu{mem,*ctx};
@@ -135,7 +135,7 @@ void open_options_menu(uint8_t* ram,recomp_context* ctx) {
     menu.call(0x8004FEF4,0);
 }
 
-void open_title_menu(uint8_t* ram,recomp_context* ctx) {
+void open_title_menu(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,24,16,0};
     Calls{mem,*ctx}.call(0x8004FEF4,1);

@@ -12,9 +12,9 @@ constexpr auto error=extend(-1u);
 // Retain stack-visible spills and reloads across calls into the original host.
 struct Frame {
     Memory mem;
-    recomp_context& cpu;
+    CpuContext& cpu;
     uint32_t size, base;
-    Frame(uint8_t* ram, recomp_context* c, uint32_t bytes, const char* from)
+    Frame(uint8_t* ram, CpuContext* c, uint32_t bytes, const char* from)
         :mem{ram,from},cpu(*c),size(bytes),base(uint32_t(c->r29)-bytes) {
         cpu.r29=extend(base);
     }
@@ -23,7 +23,7 @@ struct Frame {
     void call(uint32_t target) const { invoke(target,mem.ram,&cpu); }
     void finish() const { cpu.r29=extend(base+size); }
 };
-void change_mask(uint8_t* ram,recomp_context* c,bool add) {
+void change_mask(uint8_t* ram,CpuContext* c,bool add) {
     Frame frame(ram,c,24,__func__);
     frame.save(16,c->r16);
     frame.save(20,c->r31);
@@ -41,7 +41,7 @@ void change_mask(uint8_t* ram,recomp_context* c,bool add) {
     c->r16=frame.restore(16);
     frame.finish();
 }
-void serial_access(uint8_t* ram,recomp_context* c,bool write) {
+void serial_access(uint8_t* ram,CpuContext* c,bool write) {
     Frame frame(ram,c,32,__func__);
     frame.save(16,c->r16);
     frame.save(20,c->r17);
@@ -65,13 +65,13 @@ void serial_access(uint8_t* ram,recomp_context* c,bool write) {
 }
 } // namespace
 
-void read_cpu_status(uint8_t*,recomp_context* c) { c->r2=cop0_status_read(c); }
-void set_cpu_status(uint8_t*,recomp_context* c) { cop0_status_write(c,c->r4); }
-void exchange_fp_control(uint8_t*,recomp_context* c) {
+void read_cpu_status(uint8_t*,CpuContext* c) { c->r2=cop0_status_read(c); }
+void set_cpu_status(uint8_t*,CpuContext* c) { cop0_status_write(c,c->r4); }
+void exchange_fp_control(uint8_t*,CpuContext* c) {
     c->r2=get_cop1_cs();
     set_cop1_cs(c->r4);
 }
-void disable_interrupts(uint8_t* ram,recomp_context* c) {
+void disable_interrupts(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     const auto before=mem.u32(BOOT_GLOBAL_MASK)&0xff00;
     const auto status=cop0_status_read(c);
@@ -84,26 +84,26 @@ void disable_interrupts(uint8_t* ram,recomp_context* c) {
         cop0_status_write(c,extend(runningStatus&(0xffff00fe|after)));
     }
 }
-void restore_interrupts(uint8_t*,recomp_context* c) {
+void restore_interrupts(uint8_t*,CpuContext* c) {
     cop0_status_write(c,cop0_status_read(c)|c->r4);
 }
-void enable_interrupt_mask(uint8_t* ram,recomp_context* c) { change_mask(ram,c,true); }
-void clear_interrupt_mask(uint8_t* ram,recomp_context* c) { change_mask(ram,c,false); }
+void enable_interrupt_mask(uint8_t* ram,CpuContext* c) { change_mask(ram,c,true); }
+void clear_interrupt_mask(uint8_t* ram,CpuContext* c) { change_mask(ram,c,false); }
 
-void read_rsp_status(uint8_t* ram,recomp_context* c) {
+void read_rsp_status(uint8_t* ram,CpuContext* c) {
     c->r2=extend(Memory{ram,__func__}.u32(rsp+16));
 }
-void write_rsp_status(uint8_t* ram,recomp_context* c) {
+void write_rsp_status(uint8_t* ram,CpuContext* c) {
     c->r2=extend(rsp+16);
     Memory{ram,__func__}.put32(rsp+16,c->r4);
 }
-void set_rsp_pc(uint8_t* ram,recomp_context* c) {
+void set_rsp_pc(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     if (!(mem.u32(rsp+16)&1)) { c->r2=error; return; }
     mem.put32(pc,c->r4);
     c->r2=0;
 }
-void reset_rsp_pc(uint8_t* ram,recomp_context* c) {
+void reset_rsp_pc(uint8_t* ram,CpuContext* c) {
     Frame frame(ram,c,24,__func__);
     frame.save(16,c->r31);
     c->r4=0;
@@ -112,14 +112,14 @@ void reset_rsp_pc(uint8_t* ram,recomp_context* c) {
     frame.finish();
 }
 
-void audio_queue_full(uint8_t* ram,recomp_context* c) { c->r2=Memory{ram,__func__}.s32(audio+12)<0; }
-void display_list_busy(uint8_t* ram,recomp_context* c) { c->r2=bool(Memory{ram,__func__}.u32(display+12)&0x100); }
-void serial_busy(uint8_t* ram,recomp_context* c) { c->r2=bool(Memory{ram,__func__}.u32(serial+24)&3); }
-void rsp_transfer_busy(uint8_t* ram,recomp_context* c) { c->r2=bool(Memory{ram,__func__}.u32(rsp+16)&0x1c); }
-void serial_read(uint8_t* ram,recomp_context* c) { serial_access(ram,c,false); }
-void serial_write(uint8_t* ram,recomp_context* c) { serial_access(ram,c,true); }
+void audio_queue_full(uint8_t* ram,CpuContext* c) { c->r2=Memory{ram,__func__}.s32(audio+12)<0; }
+void display_list_busy(uint8_t* ram,CpuContext* c) { c->r2=bool(Memory{ram,__func__}.u32(display+12)&0x100); }
+void serial_busy(uint8_t* ram,CpuContext* c) { c->r2=bool(Memory{ram,__func__}.u32(serial+24)&3); }
+void rsp_transfer_busy(uint8_t* ram,CpuContext* c) { c->r2=bool(Memory{ram,__func__}.u32(rsp+16)&0x1c); }
+void serial_read(uint8_t* ram,CpuContext* c) { serial_access(ram,c,false); }
+void serial_write(uint8_t* ram,CpuContext* c) { serial_access(ram,c,true); }
 
-void read_pi_timings(uint8_t* ram,recomp_context* c) {
+void read_pi_timings(uint8_t* ram,CpuContext* c) {
     Memory mem{ram,__func__};
     struct Timings { uint32_t latency, pulse, page, release; };
     auto read=[&](uint32_t at) {
@@ -140,7 +140,7 @@ void read_pi_timings(uint8_t* ram,recomp_context* c) {
     c->r3=extend(b.page);
 }
 
-void start_rsp_transfer(uint8_t* ram,recomp_context* c) {
+void start_rsp_transfer(uint8_t* ram,CpuContext* c) {
     Frame frame(ram,c,40,__func__);
     frame.save(24,c->r18); frame.save(16,c->r16); frame.save(20,c->r17);
     frame.save(28,c->r19); frame.save(32,c->r31);
@@ -161,7 +161,7 @@ void start_rsp_transfer(uint8_t* ram,recomp_context* c) {
     c->r17=frame.restore(20); c->r16=frame.restore(16);
     frame.finish();
 }
-void start_pi_transfer(uint8_t* ram,recomp_context* c) {
+void start_pi_transfer(uint8_t* ram,CpuContext* c) {
     Frame frame(ram,c,32,__func__);
     frame.save(16,c->r16); frame.save(20,c->r17);
     frame.save(28,c->r31); frame.save(24,c->r18);
@@ -184,7 +184,7 @@ void start_pi_transfer(uint8_t* ram,recomp_context* c) {
     c->r17=frame.restore(20); c->r16=frame.restore(16);
     frame.finish();
 }
-void submit_display_list(uint8_t* ram,recomp_context* c) {
+void submit_display_list(uint8_t* ram,CpuContext* c) {
     Frame frame(ram,c,32,__func__);
     frame.save(16,c->r16); frame.save(24,c->r19);
     frame.save(20,c->r18); frame.save(28,c->r31);

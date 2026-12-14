@@ -8,7 +8,7 @@ constexpr unsigned closed = 1, measured = 2;
 constexpr auto sample = revision(0x80066B58,0x80066BA8);
 constexpr auto length_lookup = revision(0x80066AB8,0x80066B08);
 
-void named_record(Memory mem, recomp_context& cpu, unsigned table, unsigned stride) {
+void named_record(Memory mem, CpuContext& cpu, unsigned table, unsigned stride) {
     SavedFrame frame{mem, cpu, 48, 16, 6};
     const uint32_t count = cpu.r4 + table;
     const auto key = cpu.r5;
@@ -35,7 +35,7 @@ struct Spline {
     uint32_t control(uint32_t index) const { return base + 12 + index * 12; }
 };
 
-void request_position(Memory mem, recomp_context& cpu, uint32_t path, uint32_t index,
+void request_position(Memory mem, CpuContext& cpu, uint32_t path, uint32_t index,
                       float fraction, uint32_t output) {
     cpu.r4 = extend(path);
     cpu.r5 = extend(index);
@@ -44,7 +44,7 @@ void request_position(Memory mem, recomp_context& cpu, uint32_t path, uint32_t i
     invoke(sample, mem.ram, &cpu);
 }
 
-void request_length(Memory mem, recomp_context& cpu, uint32_t path, uint32_t index) {
+void request_length(Memory mem, CpuContext& cpu, uint32_t path, uint32_t index) {
     cpu.r4 = extend(path);
     cpu.r5 = extend(index);
     invoke(length_lookup, mem.ram, &cpu);
@@ -52,15 +52,15 @@ void request_length(Memory mem, recomp_context& cpu, uint32_t path, uint32_t ind
 
 } // namespace
 
-void find_mesh_record_108(uint8_t* ram, recomp_context* ctx) {
+void find_mesh_record_108(uint8_t* ram, CpuContext* ctx) {
     named_record({ram, __func__}, *ctx, 8, 108);
 }
 
-void find_mesh_record_52(uint8_t* ram, recomp_context* ctx) {
+void find_mesh_record_52(uint8_t* ram, CpuContext* ctx) {
     named_record({ram, __func__}, *ctx, 16, 52);
 }
 
-void wrapped_control_index(uint8_t* ram, recomp_context* ctx) {
+void wrapped_control_index(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const Spline path{mem, uint32_t(ctx->r4)};
     const auto index = int32_t(ctx->r5 + ctx->r6);
@@ -72,7 +72,7 @@ void wrapped_control_index(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = ctx->r5;
 }
 
-void spline_length_float(uint8_t* ram, recomp_context* ctx) {
+void spline_length_float(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const Spline path{mem, uint32_t(ctx->r4)};
     const uint32_t offset = uint32_t(ctx->r5) * 4;
@@ -86,7 +86,7 @@ void spline_length_float(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void spline_length_uint(uint8_t* ram, recomp_context* ctx) {
+void spline_length_uint(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const Spline path{mem, uint32_t(ctx->r4)};
     if (!(path.flags() & measured)) {
@@ -104,7 +104,7 @@ void spline_length_uint(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = ctx->r3;
 }
 
-void sample_cubic_spline(uint8_t* ram, recomp_context* ctx) {
+void sample_cubic_spline(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 48, 16, 5, 40, 1};
     const Spline path{mem, uint32_t(ctx->r4)};
@@ -136,7 +136,7 @@ void sample_cubic_spline(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void sample_cubic_spline_q12(uint8_t* ram, recomp_context* ctx) {
+void sample_cubic_spline_q12(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 32, 1};
     const uint32_t output = ctx->r7, temporary = frame.base + 16;
@@ -154,7 +154,7 @@ void sample_cubic_spline_q12(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void measure_spline(uint8_t* ram, recomp_context* ctx) {
+void measure_spline(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 104, 48, 4, 72, 4};
     const Spline path{mem, uint32_t(ctx->r4)};
@@ -178,7 +178,7 @@ void measure_spline(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
-void step_spline_index(uint8_t* ram, recomp_context* ctx) {
+void step_spline_index(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t cursor = ctx->r4, index = ctx->r5;
     const bool loop = mem.u32(mem.u32(cursor)) & closed;
@@ -201,7 +201,7 @@ void step_spline_index(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-void set_spline_speed(uint8_t* ram, recomp_context* ctx) {
+void set_spline_speed(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 1, 24, 1};
     const uint32_t cursor = ctx->r4;
@@ -235,7 +235,7 @@ struct Cursor {
     void set_delta(float dt) const { mem.putf(base + 12, dt); }
 };
 
-void store_angle(Memory mem, recomp_context& cpu, uint32_t output, uint32_t mode) {
+void store_angle(Memory mem, CpuContext& cpu, uint32_t output, uint32_t mode) {
     const int32_t angle = -int16_t(cpu.r2);
     mem.put32(output, angle);
     if (mem.s32(mode) < 0) mem.put32(output, angle + unit / 2);
@@ -243,7 +243,7 @@ void store_angle(Memory mem, recomp_context& cpu, uint32_t output, uint32_t mode
 
 } // namespace
 
-void spline_position_and_angles(uint8_t* ram, recomp_context* ctx) {
+void spline_position_and_angles(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 136, 112, 5};
     const Cursor state{mem, uint32_t(ctx->r4)};
@@ -302,7 +302,7 @@ void spline_position_and_angles(uint8_t* ram, recomp_context* ctx) {
     store(mem, state.previous(), words);
 }
 
-void advance_spline_cursor(uint8_t* ram, recomp_context* ctx) {
+void advance_spline_cursor(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 56, 24, 3, 40, 2};
     const Cursor state{mem, uint32_t(ctx->r4)};
@@ -345,7 +345,7 @@ void advance_spline_cursor(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(wrapped);
 }
 
-void initialize_spline_cursor(uint8_t* ram, recomp_context* ctx) {
+void initialize_spline_cursor(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 80, 32, 6, 64, 2};
     const Cursor state{mem, uint32_t(ctx->r4)};
@@ -384,7 +384,7 @@ void initialize_spline_cursor(uint8_t* ram, recomp_context* ctx) {
     mem.put32(state.base + 20, pitch);
 }
 
-void free_spline_lengths(uint8_t* ram, recomp_context* ctx) {
+void free_spline_lengths(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 24, 3};
     const uint32_t collection = ctx->r4;
@@ -404,7 +404,7 @@ void free_spline_lengths(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
-void initialize_splines(uint8_t* ram, recomp_context* ctx) {
+void initialize_splines(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 16, 4};
     const uint32_t collection = ctx->r4;

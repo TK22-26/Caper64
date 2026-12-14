@@ -141,7 +141,7 @@ void rider_pose(Scene scene, Actor actor, uint32_t state, uint32_t stack) {
 
 } // namespace
 
-void accelerate_rider(uint8_t* ram, recomp_context* ctx) {
+void accelerate_rider(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 136, 112, 5};
     Scene scene{mem, *ctx};
@@ -165,7 +165,7 @@ void accelerate_rider(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void damp_rider_speed(uint8_t* ram, recomp_context* ctx) {
+void damp_rider_speed(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t actor = ctx->r4, state = ctx->r5;
     ctx->r2 = extend(mem.u32(state + 28));
@@ -180,7 +180,7 @@ void damp_rider_speed(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = extend(brake_z);
 }
 
-void integrate_rider_velocity(uint8_t* ram, recomp_context* ctx) {
+void integrate_rider_velocity(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 224, 192, 6};
     Scene scene{mem, *ctx};
@@ -226,7 +226,7 @@ void integrate_rider_velocity(uint8_t* ram, recomp_context* ctx) {
     scene.call(0x80051A80, actor.base, state);
 }
 
-void update_rider_motion(uint8_t* ram, recomp_context* ctx) {
+void update_rider_motion(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 192, 168, 5};
     Scene scene{mem, *ctx};
@@ -237,7 +237,7 @@ void update_rider_motion(uint8_t* ram, recomp_context* ctx) {
     align_path(scene, actor, state, frame.base);
 }
 
-void finish_rider_reaction(uint8_t* ram, recomp_context* ctx) {
+void finish_rider_reaction(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t state = ctx->r5;
     ctx->r3 = extend(mem.u32(state));
@@ -251,7 +251,7 @@ void finish_rider_reaction(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void tick_rider(uint8_t* ram, recomp_context* ctx) {
+void tick_rider(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 24, 2};
     Scene scene{mem, *ctx};

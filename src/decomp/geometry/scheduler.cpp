@@ -130,7 +130,7 @@ struct Scheduler : Calls {
 
 } // namespace
 
-void create_frame_scheduler(uint8_t* ram, recomp_context* ctx) {
+void create_frame_scheduler(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 56, 24, 6};
     Scheduler queue{{mem,*ctx}, uint32_t(ctx->r4)};
@@ -160,7 +160,7 @@ void create_frame_scheduler(uint8_t* ram, recomp_context* ctx) {
     queue.call(revision(0x80077A00,0x80077A50), thread);
 }
 
-void add_scheduler_client(uint8_t* ram, recomp_context* ctx) {
+void add_scheduler_client(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 32, 16, 3};
     Scheduler queue{{mem,*ctx}, uint32_t(ctx->r4)};
@@ -173,7 +173,7 @@ void add_scheduler_client(uint8_t* ram, recomp_context* ctx) {
     queue.call(interrupt_mask, ctx->r2);
 }
 
-void remove_scheduler_client(uint8_t* ram, recomp_context* ctx) {
+void remove_scheduler_client(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 16, 4};
     Scheduler queue{{mem,*ctx}, uint32_t(ctx->r4)};
@@ -193,13 +193,13 @@ void remove_scheduler_client(uint8_t* ram, recomp_context* ctx) {
     queue.call(interrupt_mask, previous);
 }
 
-void scheduler_command_queue(uint8_t*, recomp_context* ctx) {
+void scheduler_command_queue(uint8_t*, CpuContext* ctx) {
     ctx->r2 = extend(ctx->r4 + 120);
 }
 
 // The scheduler thread has a permanent frame. Keep its live event constants
 // and client pointer in the saved registers when a blocking receive suspends it.
-void scheduler_event_loop(uint8_t* ram, recomp_context* ctx) {
+void scheduler_event_loop(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     Scheduler queue{{mem,*ctx}, uint32_t(ctx->r4)};
     const uint32_t stack = ctx->r29 - 56;
@@ -231,7 +231,7 @@ void scheduler_event_loop(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void scheduler_retrace(uint8_t* ram, recomp_context* ctx) {
+void scheduler_retrace(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 48, 32, 2};
     Scheduler queue{{mem,*ctx}, uint32_t(ctx->r4)};
@@ -252,7 +252,7 @@ void scheduler_retrace(uint8_t* ram, recomp_context* ctx) {
         queue.call(send_message, mem.u32(client + 4), queue.base, 0);
 }
 
-void scheduler_sp_done(uint8_t* ram, recomp_context* ctx) {
+void scheduler_sp_done(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 24, 2};
     Scheduler queue{{mem,*ctx}, uint32_t(ctx->r4)};
@@ -278,7 +278,7 @@ void scheduler_sp_done(uint8_t* ram, recomp_context* ctx) {
     queue.run_ready(frame.base + 16, mem.u32(queue.current_sp()));
 }
 
-void scheduler_dp_done(uint8_t* ram, recomp_context* ctx) {
+void scheduler_dp_done(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem, *ctx, 40, 24, 2};
     Scheduler queue{{mem,*ctx}, uint32_t(ctx->r4)};
@@ -290,14 +290,14 @@ void scheduler_dp_done(uint8_t* ram, recomp_context* ctx) {
     queue.run_ready(frame.base + 16, mem.u32(queue.current_sp()));
 }
 
-void scheduler_ready_frame(uint8_t* ram, recomp_context* ctx) {
+void scheduler_ready_frame(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem,*ctx,32,16,2};
     Scheduler queue{{mem,*ctx}, uint32_t(ctx->r4)};
     ctx->r2 = queue.base && queue.frame_available() ? extend(queue.base) : 0;
 }
 
-void complete_scheduler_task(uint8_t* ram, recomp_context* ctx) {
+void complete_scheduler_task(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem,*ctx,24,16,1};
     const uint32_t task = ctx->r5;
@@ -319,7 +319,7 @@ void complete_scheduler_task(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-void enqueue_scheduler_task(uint8_t* ram, recomp_context* ctx) {
+void enqueue_scheduler_task(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     Scheduler queue{{mem,*ctx}, uint32_t(ctx->r4)};
     const uint32_t task = ctx->r5;
@@ -337,7 +337,7 @@ void enqueue_scheduler_task(uint8_t* ram, recomp_context* ctx) {
     mem.put32(task + 4, ctx->r2);
 }
 
-void dispatch_scheduler_tasks(uint8_t* ram, recomp_context* ctx) {
+void dispatch_scheduler_tasks(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem,*ctx,40,16,4};
     Scheduler queue{{mem,*ctx}, uint32_t(ctx->r4)};
@@ -365,7 +365,7 @@ void dispatch_scheduler_tasks(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void yield_scheduler_graphics(uint8_t* ram, recomp_context* ctx) {
+void yield_scheduler_graphics(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem,*ctx,24,16,0};
     ctx->r4 = extend(mem.u32(ctx->r4 + 628));
@@ -378,7 +378,7 @@ void yield_scheduler_graphics(uint8_t* ram, recomp_context* ctx) {
     }
 }
 
-void choose_scheduler_tasks(uint8_t* ram, recomp_context* ctx) {
+void choose_scheduler_tasks(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem,*ctx,48,16,7};
     Scheduler queue{{mem,*ctx}, uint32_t(ctx->r4)};

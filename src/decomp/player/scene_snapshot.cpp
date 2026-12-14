@@ -89,49 +89,49 @@ struct PickupBit {
 };
 } // namespace
 
-void read_save_episode(uint8_t* ram,recomp_context* ctx) {
+void read_save_episode(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     frame.call(copy,{saveArea,episode,4});
 }
 
-void unpack_episode_save(uint8_t* ram,recomp_context* ctx) {
+void unpack_episode_save(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x18,{Frame::s0,Frame::ra,Frame::s1});
     Transfer{frame,Direction::restore}.packed();
     frame.call(0x8003DE4C);
 }
 
-void pack_episode_save(uint8_t* ram,recomp_context* ctx) {
+void pack_episode_save(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x18,{Frame::ra,Frame::s1,Frame::s0});
     frame.call(0x8003F1EC);
     Transfer{frame,Direction::save}.packed();
     ctx->r2=extend(saveArea);
 }
 
-void episode_save_size(uint8_t* ram,recomp_context* ctx) {
+void episode_save_size(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Word bytes = mem.u32(pickupBytes), tail = mem.u32(tailBytes);
     ctx->r2=extend(0x7C+bytes+tail);
     ctx->r3=extend(tail);
 }
 
-void save_episode_checkpoint(uint8_t* ram,recomp_context* ctx) {
+void save_episode_checkpoint(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     Transfer{frame,Direction::save}.checkpoint();
 }
 
-void restore_episode_checkpoint(uint8_t* ram,recomp_context* ctx) {
+void restore_episode_checkpoint(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     Transfer{frame,Direction::restore}.checkpoint();
 }
 
-void pickup_available(uint8_t* ram,recomp_context* ctx) {
+void pickup_available(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const PickupBit bit(mem,Word(ctx->r4));
     ctx->r2=(mem.u8(bit.byte)&bit.mask)==0;
     ctx->r3=bit.mask;
 }
 
-void mark_pickup_collected(uint8_t* ram,recomp_context* ctx) {
+void mark_pickup_collected(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const PickupBit bit(mem,Word(ctx->r4));
     const Word updated=mem.u8(bit.byte)|bit.mask;
@@ -140,13 +140,13 @@ void mark_pickup_collected(uint8_t* ram,recomp_context* ctx) {
     ctx->r3=updated;
 }
 
-void release_pickup_bits(uint8_t* ram,recomp_context* ctx) {
+void release_pickup_bits(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     frame.call(release,{frame.mem.u32(savedBits)});
     frame.call(release,{frame.mem.u32(pickupBits)});
 }
 
-void allocate_pickup_bits(uint8_t* ram,recomp_context* ctx) {
+void allocate_pickup_bits(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x18,0x10,{Frame::ra});
     const Word bytes = (Word(ctx->r4)+7)/8;
     frame.mem.put32(pickupBytes,bytes);

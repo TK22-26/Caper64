@@ -38,5 +38,114 @@
       "sha256": "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d",
       "license": "OFL-1.1"
     }
+  ],
+  "derived_files": [
+    {
+      "file": "CaperUI-Fallback.ttf",
+      "family": "Caper UI Fallback",
+      "version": "1.000",
+      "sha256": "e675ed28802e3da80d89e1477dd22a5b98742469e15a6214ae715a5171aafefb",
+      "license": "OFL-1.1",
+      "sources": [
+        {
+          "repository": "https://github.com/notofonts/noto-fonts",
+          "revision": "ffebf8c1ee449e544955a7e813c54f9b73848eac",
+          "version": "2.008",
+          "license": {
+            "source": "LICENSE",
+            "file": "Noto-Sans-LICENSE",
+            "sha256": "0dab92d0544f7b233403f14b84a663bdbfa746982eda629e7f4f9ffe1b036feb"
+          },
+          "inputs": [
+            {
+              "source": "hinted/ttf/NotoSans/NotoSans-Bold.ttf",
+              "sha256": "c976e4b1b99edc88775377fcc21692ca4bfa46b6d6ca6522bfda505b28ff9d6a",
+              "codepoints": 621
+            }
+          ]
+        },
+        {
+          "repository": "https://github.com/notofonts/noto-cjk",
+          "revision": "523d033d6cb47f4a80c58a35753646f5c3608a78",
+          "version": "2.004",
+          "license": {
+            "source": "LICENSE",
+            "file": "Noto-CJK-LICENSE",
+            "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
+          },
+          "inputs": [
+            {
+              "source": "Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Medium.otf",
+              "sha256": "ca094f6b0001fb048ca39ddd797a0cdb0179e1e55c6561e111c49c3e6a61d7b7",
+              "codepoints": 490
+            },
+            {
+              "source": "Sans/OTF/Japanese/NotoSansCJKjp-Medium.otf",
+              "sha256": "dd523e580e3413c480b2d701bf64e534c20f8419e3cfb6a44c2bdcd8d2a6c052",
+              "codepoints": 261
+            },
+            {
+              "source": "Sans/OTF/Korean/NotoSansCJKkr-Medium.otf",
+              "sha256": "15c12166634936c31307b91bd049d95b4ba30c248e8c389b5388f75ae8ba90d6",
+              "codepoints": 364
+            }
+          ]
+        }
+      ],
+      "conversion": {
+        "tool": "fontTools 4.69.1",
+        "changes": "Combined a renamed subset of the four fonts. Expanded composite glyphs and converted CFF curves to quadratic TrueType outlines at a maximum error of 0.6 font units. Preserved advances and copyright notices, omitted hinting and matched Fredoka's vertical line metrics.",
+        "regions": "Noto Sans Bold supplies Latin, Cyrillic and common punctuation. CJK Medium supplies the remaining symbols, Hangul from KR, kana and Japanese-only kanji from JP, and Chinese and shared Han characters from SC.",
+        "ui_sources": [
+          "include/scooby/ui/*.inc",
+          "include/scooby/languages.hpp",
+          "include/scooby/pad_profiles.hpp",
+          "include/scooby/display_sizes.hpp"
+        ],
+        "ui_codepoints": 1279,
+        "ui_non_ascii_codepoints": 1205,
+        "total_codepoints": 1736,
+        "additional_coverage": "Printable ASCII, Latin-1, Latin Extended-A, Cyrillic, punctuation, spaces, arrows, controller symbols and the replacement character.",
+        "additional_ranges": [
+          "U+0020-007E", "U+00A0-017F", "U+0400-04FF", "U+2007", "U+2009", "U+2010-2027",
+          "U+202F-203F", "U+20AC", "U+2122", "U+2190-2199", "U+21D0", "U+21D2", "U+21D4",
+          "U+21E6-21E9", "U+2212", "U+25A0-25A1", "U+25B2-25B3", "U+25B6-25B7", "U+25BC-25BD",
+          "U+25C0-25C1", "U+25C6-25C7", "U+25CB", "U+25CF", "U+25EF", "U+2713", "U+3000", "U+FFFD"
+        ]
+      }
+    },
+    {
+      "file": "CaperUI-Medium.ttf",
+      "family": "Caper UI Medium",
+      "version": "2.001",
+      "sha256": "6d2826fa14830d6a07417aaa1dcf813a0894d4e0863a2e1d651afe3412c9560b",
+      "license": "OFL-1.1",
+      "sources": [
+        {
+          "repository": "https://github.com/google/fonts",
+          "revision": "66928797f271fed5ee428544e7229685e2d90127",
+          "version": "2.001",
+          "license": {
+            "source": "ofl/fredoka/OFL.txt",
+            "file": "fredoka-OFL.txt",
+            "sha256": "5c9e7eee5c6b25f4b05b8d53b2e470ea4962f9ced742d044a98f7d95d1375bab"
+          },
+          "inputs": [
+            {
+              "source": "ofl/fredoka/Fredoka[wdth,wght].ttf",
+              "sha256": "2ba02e68b152868aef9ba28e24b3648c7d457fe6f25c761f2c2c53fb61a73fc8",
+              "codepoints": 320
+            }
+          ]
+        }
+      ],
+      "conversion": {
+        "tool": "fontTools 4.69.1",
+        "changes": "Instantiated the Medium face at its standard width, removed the variation tables and renamed the static family. Preserved the original glyph set, layout tables, copyright, designer credits and license.",
+        "wght": 500,
+        "wdth": 100,
+        "total_codepoints": 320
+      }
+    }
   ]
 }

@@ -65,12 +65,12 @@ double approximate_root(Memory mem,uint32_t work,double ratio,double reciprocal)
 }
 } // namespace
 
-void split_envelope_ratio(uint8_t* ram,recomp_context* ctx) {
+void split_envelope_ratio(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     ctx->f0.d = normalize(mem,ctx->f12.d,ctx->r6,rate_data,&ctx->r2);
 }
 
-void compute_envelope_rate(uint8_t* ram,recomp_context* ctx) {
+void compute_envelope_rate(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const uint32_t work = uint32_t(ctx->r29)-72;
     ctx->r29 = extend(work);

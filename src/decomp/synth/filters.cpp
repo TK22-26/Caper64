@@ -22,7 +22,7 @@ void allocate_state(Call& f,Word heap,Word bytes) {
     f.put32(f.base+16,bytes);
     f.call(allocate);
 }
-void bus_filter(uint8_t* ram,recomp_context* c,bool main) {
+void bus_filter(uint8_t* ram,CpuContext* c,bool main) {
     Call f(ram,c,__func__,32,3);
     c->r16=c->r4; c->r18=c->r5; c->r17=c->r6;
     if (main) chain(f,revision(0x800741c0,0x80074210),revision(0x80074300,0x80074350),7);
@@ -32,7 +32,7 @@ void bus_filter(uint8_t* ram,recomp_context* c,bool main) {
     f.put32(c->r16+28,c->r18);
     f.finish();
 }
-void append_source(uint8_t* ram,recomp_context* c) {
+void append_source(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     c->r7=extend(m.u32(c->r4+28));
     if (c->r5==2) {
@@ -44,13 +44,13 @@ void append_source(uint8_t* ram,recomp_context* c) {
     c->r2=0;
 }
 } // namespace
-void initialize_signal_filter(uint8_t* ram,recomp_context* c) {
+void initialize_signal_filter(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const Word filter=c->r4;
     m.put32(filter,0); m.put32(filter+4,c->r5); m.put32(filter+8,c->r6);
     m.put16(filter+12,0); m.put16(filter+14,0); m.put32(filter+16,c->r7);
 }
-void create_envelope_filter(uint8_t* ram,recomp_context* c) {
+void create_envelope_filter(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,40,2,24);
     const Word filter=c->r4;
     c->r16=c->r4; c->r17=c->r5;
@@ -71,7 +71,7 @@ void create_envelope_filter(uint8_t* ram,recomp_context* c) {
     for (Word at : {60,64,68}) f.put32(filter+at,0);
     f.finish();
 }
-void create_decoder_filter(uint8_t* ram,recomp_context* c) {
+void create_decoder_filter(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,48,4,24);
     const Word filter=c->r4;
     c->r16=c->r4; c->r19=c->r5; c->r18=c->r6;
@@ -88,7 +88,7 @@ void create_decoder_filter(uint8_t* ram,recomp_context* c) {
     f.put32(filter+60,0); f.put32(filter+64,1); f.put32(filter+68,0);
     f.finish();
 }
-void create_resample_filter(uint8_t* ram,recomp_context* c) {
+void create_resample_filter(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,40,2,24);
     const Word filter=c->r4;
     c->r16=c->r4; c->r17=c->r5;
@@ -102,9 +102,9 @@ void create_resample_filter(uint8_t* ram,recomp_context* c) {
     f.putf(filter+24,c->f0.fl);
     f.finish();
 }
-void create_aux_filter(uint8_t* ram,recomp_context* c) { bus_filter(ram,c,false); }
-void create_main_filter(uint8_t* ram,recomp_context* c) { bus_filter(ram,c,true); }
-void create_output_filter(uint8_t* ram,recomp_context* c) {
+void create_aux_filter(uint8_t* ram,CpuContext* c) { bus_filter(ram,c,false); }
+void create_main_filter(uint8_t* ram,CpuContext* c) { bus_filter(ram,c,true); }
+void create_output_filter(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,24,1);
     c->r16=c->r4;
     chain(f,revision(0x80075180,0x800751d0),revision(0x80075228,0x80075278),3);
@@ -112,14 +112,14 @@ void create_output_filter(uint8_t* ram,recomp_context* c) {
     f.put32(c->r16+20,0); f.put32(c->r16+24,1);
     f.finish();
 }
-void connect_aux_source(uint8_t* ram,recomp_context* c) { append_source(ram,c); }
-void connect_main_source(uint8_t* ram,recomp_context* c) { append_source(ram,c); }
-void connect_effect_source(uint8_t* ram,recomp_context* c) {
+void connect_aux_source(uint8_t* ram,CpuContext* c) { append_source(ram,c); }
+void connect_main_source(uint8_t* ram,CpuContext* c) { append_source(ram,c); }
+void connect_effect_source(uint8_t* ram,CpuContext* c) {
     if (c->r5==1) Memory{ram,__func__}.put32(c->r4,c->r6);
     c->r2=0;
 }
 
-void build_low_pass_coefficients(uint8_t* ram,recomp_context* c) {
+void build_low_pass_coefficients(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     const Word filter=c->r4;
     const int half=m.s16(filter)>>1;
@@ -138,12 +138,12 @@ void build_low_pass_coefficients(uint8_t* ram,recomp_context* c) {
     }
     c->r5=16; c->r6=extend(filter+32); c->r7=c->r3; c->r2=0;
 }
-void scale_double_by_power(uint8_t*,recomp_context* c) {
+void scale_double_by_power(uint8_t*,CpuContext* c) {
     c->r2=extend(1u<<(c->r6&31));
     if (c->r6) c->f12.d*=double(int32_t(c->r2));
     c->f0.d=c->f12.d;
 }
-void apply_envelope_rate(uint8_t*,recomp_context* c) {
+void apply_envelope_rate(uint8_t*,CpuContext* c) {
     c->r5=extend(int32_t(c->r5)>>3);
     c->r2=extend(Word(c->r6)<<16);
     if (!c->r5) { c->f0.fl=c->f12.fl; return; }
@@ -161,7 +161,7 @@ void apply_envelope_rate(uint8_t*,recomp_context* c) {
     }
     c->f0.fl=c->f12.fl*gain;
 }
-void advance_effect_phase(uint8_t* ram,recomp_context* c) {
+void advance_effect_phase(uint8_t* ram,CpuContext* c) {
     Memory m{ram,__func__};
     constexpr auto constants=revision(0x80094378,0x800943d8);
     const auto phase=Word(c->r4)+20;
@@ -178,7 +178,7 @@ void advance_effect_phase(uint8_t* ram,recomp_context* c) {
     c->f0.fl=m.f32(phase+8)*shifted;
 }
 
-void emit_pole_filter(uint8_t* ram,recomp_context* c) {
+void emit_pole_filter(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,32,2);
     const Word state=c->r4, out=c->r7;
     c->r17=c->r4; c->r16=c->r7;
@@ -201,7 +201,7 @@ void emit_pole_filter(uint8_t* ram,recomp_context* c) {
     f.put32(state+44,0);
     f.finish();
 }
-void emit_output_commands(uint8_t* ram,recomp_context* c) {
+void emit_output_commands(uint8_t* ram,CpuContext* c) {
     Call f(ram,c,__func__,40,2,24);
     c->r17=c->r4; c->r16=c->r6;
     const auto fifth=f.u32(f.base+56);

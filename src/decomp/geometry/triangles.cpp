@@ -6,7 +6,7 @@ namespace {
 
 enum class Collision { edge, caps, both };
 
-void test_edge(Memory mem, recomp_context& cpu, unsigned edge, Collision mode) {
+void test_edge(Memory mem, CpuContext& cpu, unsigned edge, Collision mode) {
     const bool both = mode == Collision::both;
     const Triangle face{uint32_t(cpu.r4)};
     const auto start = cpu.r5, end = cpu.r6, hit = cpu.r7;
@@ -47,7 +47,7 @@ void test_edge(Memory mem, recomp_context& cpu, unsigned edge, Collision mode) {
     test(revision(0x80063CC8, 0x80063D18));
 }
 
-void pass_position(Memory mem, recomp_context& cpu, uint32_t point, bool integer = false) {
+void pass_position(Memory mem, CpuContext& cpu, uint32_t point, bool integer = false) {
     for (uint32_t component : {0u, 8u}) {
         const auto source = point + component;
         cpu.f0.fl = integer ? float(mem.s32(source)) : mem.f32(source);
@@ -55,7 +55,7 @@ void pass_position(Memory mem, recomp_context& cpu, uint32_t point, bool integer
     }
 }
 
-void test_side(Memory mem, recomp_context& cpu, uint32_t a, uint32_t b) {
+void test_side(Memory mem, CpuContext& cpu, uint32_t a, uint32_t b) {
     cpu.f12.fl = mem.f32(a);
     cpu.f14.fl = mem.f32(a + 8);
     cpu.r6 = extend(mem.u32(b));
@@ -63,7 +63,7 @@ void test_side(Memory mem, recomp_context& cpu, uint32_t a, uint32_t b) {
     invoke(revision(0x8006483C, 0x8006488C), mem.ram, &cpu);
 }
 
-void contains(Memory mem, recomp_context& cpu, bool integer) {
+void contains(Memory mem, CpuContext& cpu, bool integer) {
     const Triangle face{uint32_t(cpu.r4)};
     const auto point = uint32_t(cpu.r5);
     SavedFrame frame{mem, cpu, 40, 24, 2};
@@ -77,51 +77,51 @@ void contains(Memory mem, recomp_context& cpu, bool integer) {
 
 } // namespace
 
-void intersect_edge_ab(uint8_t* ram, recomp_context* ctx) {
+void intersect_edge_ab(uint8_t* ram, CpuContext* ctx) {
     test_edge({ram, __func__}, *ctx, 0, Collision::edge);
 }
 
-void intersect_edge_bc(uint8_t* ram, recomp_context* ctx) {
+void intersect_edge_bc(uint8_t* ram, CpuContext* ctx) {
     test_edge({ram, __func__}, *ctx, 1, Collision::edge);
 }
 
-void intersect_edge_ca(uint8_t* ram, recomp_context* ctx) {
+void intersect_edge_ca(uint8_t* ram, CpuContext* ctx) {
     test_edge({ram, __func__}, *ctx, 2, Collision::edge);
 }
 
-void intersect_caps_ab(uint8_t* ram, recomp_context* ctx) {
+void intersect_caps_ab(uint8_t* ram, CpuContext* ctx) {
     test_edge({ram, __func__}, *ctx, 0, Collision::caps);
 }
 
-void intersect_caps_bc(uint8_t* ram, recomp_context* ctx) {
+void intersect_caps_bc(uint8_t* ram, CpuContext* ctx) {
     test_edge({ram, __func__}, *ctx, 1, Collision::caps);
 }
 
-void intersect_caps_ca(uint8_t* ram, recomp_context* ctx) {
+void intersect_caps_ca(uint8_t* ram, CpuContext* ctx) {
     test_edge({ram, __func__}, *ctx, 2, Collision::caps);
 }
 
-void intersect_boundary_ab(uint8_t* ram, recomp_context* ctx) {
+void intersect_boundary_ab(uint8_t* ram, CpuContext* ctx) {
     test_edge({ram, __func__}, *ctx, 0, Collision::both);
 }
 
-void intersect_boundary_bc(uint8_t* ram, recomp_context* ctx) {
+void intersect_boundary_bc(uint8_t* ram, CpuContext* ctx) {
     test_edge({ram, __func__}, *ctx, 1, Collision::both);
 }
 
-void intersect_boundary_ca(uint8_t* ram, recomp_context* ctx) {
+void intersect_boundary_ca(uint8_t* ram, CpuContext* ctx) {
     test_edge({ram, __func__}, *ctx, 2, Collision::both);
 }
 
-void contains_int_xz(uint8_t* ram, recomp_context* ctx) {
+void contains_int_xz(uint8_t* ram, CpuContext* ctx) {
     contains({ram, __func__}, *ctx, true);
 }
 
-void contains_float_xz(uint8_t* ram, recomp_context* ctx) {
+void contains_float_xz(uint8_t* ram, CpuContext* ctx) {
     contains({ram, __func__}, *ctx, false);
 }
 
-void inside_boundary_xz(uint8_t* ram, recomp_context* ctx) {
+void inside_boundary_xz(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const Triangle face{uint32_t(ctx->r4)};
     const uint32_t point = ctx->r5;
@@ -146,7 +146,7 @@ void inside_boundary_xz(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = ctx->r3;
 }
 
-void clears_boundary_vertices(uint8_t* ram, recomp_context* ctx) {
+void clears_boundary_vertices(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const Triangle face{uint32_t(ctx->r4)};
     const uint32_t point = ctx->r5;
@@ -188,7 +188,7 @@ void clears_boundary_vertices(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = accepted;
 }
 
-void load_triangle_mesh(uint8_t* ram, recomp_context* ctx) {
+void load_triangle_mesh(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     preserve_double(mem, ctx->r29 - 8, ctx->f20);
     const uint32_t mesh = ctx->r4;
@@ -229,7 +229,7 @@ void load_triangle_mesh(uint8_t* ram, recomp_context* ctx) {
     ctx->f20.d = read_double(mem, ctx->r29 - 8);
 }
 
-void slide_along_boundary(uint8_t* ram, recomp_context* ctx) {
+void slide_along_boundary(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     const uint32_t from = ctx->r4, to = ctx->r5, hit = ctx->r6, normal = ctx->r7;
     const uint32_t frame = ctx->r29 - 32;
@@ -285,7 +285,7 @@ constexpr std::array<uint32_t, 3> edge_routines{
 constexpr std::array<uint32_t, 3> cap_routines{
     revision(0x80064458,0x800644A8), revision(0x800644C8,0x80064518), revision(0x80064538,0x80064588)};
 
-void resolve_adjacent(Memory mem, recomp_context& cpu, bool caps) {
+void resolve_adjacent(Memory mem, CpuContext& cpu, bool caps) {
     const auto origin = cpu.r4;
     const Triangle face{uint32_t(cpu.r5)};
     const uint32_t from = cpu.r6, to = cpu.r7;
@@ -359,11 +359,11 @@ void resolve_adjacent(Memory mem, recomp_context& cpu, bool caps) {
 
 } // namespace
 
-void resolve_adjacent_edges(uint8_t* ram, recomp_context* ctx) {
+void resolve_adjacent_edges(uint8_t* ram, CpuContext* ctx) {
     resolve_adjacent({ram, __func__}, *ctx, false);
 }
 
-void resolve_adjacent_caps(uint8_t* ram, recomp_context* ctx) {
+void resolve_adjacent_caps(uint8_t* ram, CpuContext* ctx) {
     resolve_adjacent({ram, __func__}, *ctx, true);
 }
 

@@ -260,7 +260,7 @@ struct PakDialog : Menu {
 
 } // namespace
 
-void show_pak_dialog(uint8_t* ram,recomp_context* ctx) {
+void show_pak_dialog(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,160,120,9};
     PakDialog prompt{{{mem,*ctx},frame.base},0};

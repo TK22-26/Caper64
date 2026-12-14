@@ -14,7 +14,7 @@ constexpr Address fitLine = 0x8003E620;
 // A bank contains a relocated directory with 256 buckets. Each bucket stores
 // the index of its first name and a count. A value is an offset from the bank,
 // while its key becomes an absolute pointer during relocation.
-void resolve_text_key(uint8_t* ram,recomp_context* ctx) {
+void resolve_text_key(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x10,{Frame::s4,Frame::s5,Frame::ra,Frame::s3,
                                           Frame::s2,Frame::s1,Frame::s0});
     const auto mem = frame.mem;
@@ -38,7 +38,7 @@ void resolve_text_key(uint8_t* ram,recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
-void relocate_text_directory(uint8_t* ram,recomp_context* ctx) {
+void relocate_text_directory(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Address bank = Word(ctx->r4);
     const Address directory = bank+mem.u32(bank+4);
@@ -58,7 +58,7 @@ void relocate_text_directory(uint8_t* ram,recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
-void count_leading_spaces(uint8_t* ram,recomp_context* ctx) {
+void count_leading_spaces(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Address text = Word(ctx->r4);
     Word offset = 0;
@@ -66,7 +66,7 @@ void count_leading_spaces(uint8_t* ram,recomp_context* ctx) {
     ctx->r2 = ctx->r3 = extend(offset);
 }
 
-void measure_line_break(uint8_t* ram,recomp_context* ctx) {
+void measure_line_break(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x48,0x20,{Frame::fp,Frame::s4,Frame::s1,Frame::s3,Frame::s2,
                                           Frame::s6,Frame::s7,Frame::s5,Frame::ra,Frame::s0});
     const auto mem = frame.mem;
@@ -97,7 +97,7 @@ void measure_line_break(uint8_t* ram,recomp_context* ctx) {
     ctx->r3 = 0;
 }
 
-void measure_wrapped_height(uint8_t* ram,recomp_context* ctx) {
+void measure_wrapped_height(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x10,{Frame::s2,Frame::s3,Frame::s5,Frame::s1,
                                           Frame::s4,Frame::ra,Frame::s0});
     const Address font = Word(ctx->r4), string = Word(ctx->r5);

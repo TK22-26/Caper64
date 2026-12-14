@@ -1,6 +1,8 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include "languages.hpp"
+#include "pad_profiles.hpp"
 
 namespace scooby::frontend {
 inline constexpr unsigned action_count = 18;
@@ -23,6 +25,12 @@ struct Settings {
     // Some drivers expose the bottom button as A even when it is marked B.
     // Keep raw bindings stable. This conversion works in both directions.
     bool reverse_ab = false;
+
+    // A missing enhancement key preserves Classic behavior on older profiles.
+    bool backups=false, auto_profiles=false, pad_icons=false;
+    int language=0, aspect=0, refresh=0, upscaler=0;
+    int sensitivity=100, rumble=0;
+    PadProfiles profiles{};
     int face_button(int code) const {
         return reverse_ab && (code==13 || code==14) ? 27-code : code;
     }
@@ -31,9 +39,22 @@ struct Settings {
         pad=defaults.pad;
         for(auto& code:pad)code=face_button(code);
         deadzone=defaults.deadzone;
+        sensitivity=defaults.sensitivity;
     }
 };
+// 0 is native, 1 follows the display, 2 requests the separate DLSS path.
+// Explicit rates and display matching use RT64 interpolation exclusively.
+inline constexpr int dlss_frame_generation = 2;
+inline constexpr std::array<int,9> refresh_rates{0,1,60,90,120,144,165,240,dlss_frame_generation};
+inline bool interpolate(const Settings& s) {
+    return s.refresh != 0 && s.refresh != dlss_frame_generation;
+}
 inline bool valid(const Settings& s) {
+    if(unsigned(s.language)>=language_codes.size() || unsigned(s.aspect)>5 ||
+       unsigned(s.upscaler)>1 || s.sensitivity<50 || s.sensitivity>150 || unsigned(s.rumble)>100) return false;
+    bool supported=false;
+    for(int rate:refresh_rates) if(s.refresh==rate) supported=true;
+    if(!supported) return false;
     if(s.resolution<0 || s.resolution>6 || s.filtering<0 || s.filtering>2 || s.volume<0 || s.volume>100 ||
        s.muted<0 || s.muted>1 || s.device< -1 || s.device>4 || s.deadzone<5 || s.deadzone>40) return false;
     for(auto k:s.keys) if(k<0 || k>255 || k==27 || k==121 || k==122) return false;

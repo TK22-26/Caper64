@@ -258,6 +258,13 @@ body.page-audio #volume-value { font-weight: 700; }
 .binding-row button { min-width: 0; }
 .binding-symbol { width: 25dp; height: 24dp; border: 1dp #5a4f78; border-radius: 6dp; font-size: 12dp; text-align: center; line-height: 22dp; margin-right: 8dp; flex-shrink: 0; color: #a3e36a; }
 .binding-name { flex: 1; overflow: hidden; }
+body.localized .binding-name { font-size: 12dp; line-height: 1.12; white-space: normal; }
+body.cjk .case-copy p, body.cjk .case-eyebrow, body.cjk .controller-hint > span,
+body.cjk .panel-note, body.cjk #rom-status, body.cjk .language-help { word-break: break-all; }
+body.localized .eyebrow { letter-spacing: 2dp; }
+body.localized #popup { width: 330dp; }
+body.localized .section-title { letter-spacing: 1.4dp; }
+body.localized #action-copy-build { padding: 0 5dp; font-size: 12dp; }
 .duplicate { font-size: 10dp; color: #f2c94c; }
 .binding-row .clear-binding { width: 26dp; flex: none; border: 0; padding: 0; background: transparent; color: #7d739a; font-size: 16dp; }
 .diagram-bindings .binding-selected { border: 1dp #a3e36a; border-radius: 9dp; }
@@ -309,7 +316,7 @@ body.native-panel #dialog { border: 0; border-radius: 0; }
 body.page-about #dialog-body, body.page-about-licenses #dialog-body { padding-top: 12dp; }
 .control-icon { width: 20dp; height: 14dp; margin-right: 8dp; flex-shrink: 0; }
 #action-reset-controls .control-icon { width: 15dp; height: 15dp; }
-.controller-toolbar > .segments { width: 254dp; }
+.controller-toolbar > .segments { width: 282dp; }
 .device-info { flex: 1; min-width: 0; }
 .controller-toolbar #setting-device { width: 282dp; max-width: 100%; height: 32dp; padding: 0 10dp; line-height: 30dp; border: 1dp #3a2f57; border-radius: 7dp; background: #1f1832; font-size: 14dp; }
 .controller-toolbar #setting-device:hover { border-color: #5a4f78; background: #2a2145; }
@@ -418,13 +425,13 @@ body.rom-ready #footer #footer-play { display: flex; }
 .binding-row .clear-binding.disabled { visibility: hidden; }
 
 /* Linux cartridge browser, hosted in the shared settings window. */
-.page-rom .linux-path { display: flex; align-items: center; margin: 4dp 0 10dp; }
-.page-rom .linux-path button { width: 76dp; height: 36dp; padding: 0; margin-right: 8dp; flex-shrink: 0; }
-.page-rom .linux-path > span { flex: 1; min-width: 0; margin-left: 6dp; font-family: JetBrains Mono; font-size: 13dp; color: #d1c8e2; word-break: break-all; }
-.page-rom .linux-files > button { width: 100%; padding: 9dp 14dp; margin-bottom: 5dp; justify-content: flex-start; }
-.page-rom .linux-files .type { width: 70dp; flex-shrink: 0; color: #a69cc0; font-size: 11dp; font-weight: 600; letter-spacing: 1dp; }
-.page-rom .linux-files .cartridge { color: #c2f08f; }
-.page-rom .linux-files .entry { flex: 1; min-width: 0; white-space: normal; word-break: break-all; }
+.linux-path { display: flex; align-items: center; margin: 4dp 0 10dp; }
+.linux-path button { width: 76dp; height: 36dp; padding: 0; margin-right: 8dp; flex-shrink: 0; }
+.linux-path > span { flex: 1; min-width: 0; margin-left: 6dp; font-family: JetBrains Mono; font-size: 13dp; color: #d1c8e2; word-break: break-all; }
+.linux-files > button { width: 100%; padding: 9dp 14dp; margin-bottom: 5dp; justify-content: flex-start; }
+.linux-files .type { width: 70dp; flex-shrink: 0; color: #a69cc0; font-size: 11dp; font-weight: 600; letter-spacing: 1dp; }
+.linux-files .cartridge { color: #c2f08f; }
+.linux-files .entry { flex: 1; min-width: 0; white-space: normal; word-break: break-all; }
 
 .language-help { color: #d1c8e2; margin: 0 0 14dp; }
 .language-note { flex: 1; align-self: center; font-size: 13dp; color: #a69cc0; }
@@ -432,3 +439,20 @@ body.rom-ready #footer #footer-play { display: flex; }
 .language-options button { display: flex; align-items: center; justify-content: flex-start; width: 49%; min-height: 44dp; margin-bottom: 8dp; text-align: left; white-space: normal; padding: 8dp 14dp; }
 .language-dot { display: block; width: 12dp; height: 12dp; border: 2dp #7d739a; border-radius: 6dp; margin-right: 10dp; flex-shrink: 0; }
 .language-options button.selected .language-dot { background: #a3e36a; border-color: #a3e36a; }
+
+/* The enhancement controls and backup history share the native settings shell. */
+body.page-enhancements .row > label, body.page-video .row > label { flex: 0 0 224dp; }
+body.page-enhancements .toggle-row > label, body.page-video .toggle-row > label { flex: 1; }
+body.page-enhancements .row { min-height: 46dp; padding: 3dp 0; }
+body.page-enhancements .rumble input { flex: 1; width: 80dp; }
+body.page-enhancements #rumble-value { width: 58dp; text-align: right; color: #c2f08f; }
+.upgrade-actions, .backup-row { display: flex; align-items: center; justify-content: space-between; }
+.upgrade-actions button { height: 36dp; padding: 0 18dp; }
+.folder-path { font-family: JetBrains Mono; color: #c2f08f; word-break: break-all; font-size: 15dp; line-height: 1.45; margin: 12dp 0; }
+.folder-actions { display: flex; flex-wrap: wrap; margin-top: 15dp; }
+.folder-actions button { height: 38dp; padding: 0 12dp; margin: 0 8dp 8dp 0; }
+body.cjk.page-storage p, body.cjk.page-enhancements p { word-break: break-all; }
+.backup-row { border-bottom: 1dp #372d51; height: 42dp; padding: 0 10dp; }
+.backup-row .backup-time { flex: 1; margin-left: 22dp; font-family: JetBrains Mono; font-size: 14dp; }
+.backup-row button { height: 32dp; padding: 0 16dp; }
+.restore-date { font-family: JetBrains Mono; font-size: 18dp; color: #b5ed7c; padding: 18dp 0; }

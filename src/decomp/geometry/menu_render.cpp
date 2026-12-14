@@ -185,7 +185,7 @@ struct MenuPainter : Menu {
 
 } // namespace
 
-void draw_menu_page(uint8_t* ram, recomp_context* ctx) {
+void draw_menu_page(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram, __func__};
     SavedFrame frame{mem,*ctx,152,112,9};
     MenuPainter painter{{{mem,*ctx},frame.base},0,255,255};

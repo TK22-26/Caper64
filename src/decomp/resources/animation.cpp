@@ -83,7 +83,7 @@ struct Animation {
 };
 } // namespace
 
-void animation_apply_frame(uint8_t* ram, recomp_context* ctx) {
+void animation_apply_frame(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,64,32,7};
     const Address stream = uint32_t(ctx->r6);
     const uint32_t index = uint32_t(ctx->r7);
@@ -98,7 +98,7 @@ void animation_apply_frame(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
-void animation_seek_frame(uint8_t* ram, recomp_context* ctx) {
+void animation_seek_frame(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,64,24,8};
     Animation animation{f,uint32_t(ctx->r4),0,0,false};
     const Address stream = uint32_t(ctx->r5);

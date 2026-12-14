@@ -52,7 +52,7 @@ void spawnPickup(const Frame& frame, Address definition, bool snack) {
 }
 } // namespace
 
-void collect_snack(uint8_t* ram, recomp_context* ctx) {
+void collect_snack(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x38,0x30,{Frame::s0,Frame::ra});
     const Address snack = Word(ctx->r4);
     const Address other = Word(ctx->r5);
@@ -73,7 +73,7 @@ void collect_snack(uint8_t* ram, recomp_context* ctx) {
     ctx->r2 = 1;
 }
 
-void pulse_snack(uint8_t* ram, recomp_context* ctx) {
+void pulse_snack(uint8_t* ram, CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Address snack = Word(ctx->r4);
     ctx->r2 = extend(mem.u32(snack+actor::suspended));
@@ -94,7 +94,7 @@ void pulse_snack(uint8_t* ram, recomp_context* ctx) {
     ctx->r3 = extend(step);
 }
 
-void spawn_snack(uint8_t* ram, recomp_context* ctx) {
+void spawn_snack(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x20,{Frame::s2,Frame::ra,Frame::s1,Frame::s0});
     const Address def = Word(ctx->r4);
     ctx->r18 = extend(def);
@@ -103,14 +103,14 @@ void spawn_snack(uint8_t* ram, recomp_context* ctx) {
     else ctx->r2 = 0;
 }
 
-void pickup_name(uint8_t*, recomp_context* ctx) {
+void pickup_name(uint8_t*, CpuContext* ctx) {
     ctx->r2 = extend(Word(ctx->r4)+clueName);
 }
-void pickup_id(uint8_t* ram, recomp_context* ctx) {
+void pickup_id(uint8_t* ram, CpuContext* ctx) {
     ctx->r2 = extend(Memory{ram,__func__}.u32(Word(ctx->r4)+clueId));
 }
 
-void check_pickup(uint8_t* ram, recomp_context* ctx) {
+void check_pickup(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x80,0x70,{Frame::s2,Frame::ra,Frame::s1,Frame::s0});
     const auto mem = frame.mem;
     const Address item = Word(ctx->r4);
@@ -156,7 +156,7 @@ void check_pickup(uint8_t* ram, recomp_context* ctx) {
     if(int32_t(ctx->r2)<0) frame.call(0x800496B0,{mem.u32(world::playerBody),item});
 }
 
-void spawn_pickup(uint8_t* ram, recomp_context* ctx) {
+void spawn_pickup(uint8_t* ram, CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x20,{Frame::s1,Frame::ra,Frame::s2,Frame::s0});
     const Address def = Word(ctx->r4);
     ctx->r17 = extend(def);

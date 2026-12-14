@@ -1,16 +1,33 @@
-"""Bind the two revision maps to the C++ CPU routines in src/decomp."""
+"""Build one address table for the recovered C++ game and its host devices."""
 
 import argparse
+from collections import Counter
+import hashlib
 import json
 from pathlib import Path
 import re
 
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "src/decomp"
+TEXT_ROUTINES = {
+    "resolve_text_key", "prepare_dialogue_box", "measure_line_break",
+    "measure_wrapped_height", "draw_wrapped_text", "draw_text_line",
+    "resource_load_secondary_record", "begin_scene_list", "text_line_width", "draw_font_span",
+}
+DEVICE_KINDS = (
+    "cache", "watch", "tlb_unmap", "tlb_rdb", "cause", "dispatch",
+    "yield", "count", "compare", "tlb_probe", "exception_entry", "send_event",
+)
 
-SOURCE = Path(__file__).resolve().parents[1] / "src/decomp"
+
+def revisions():
+    return json.loads((ROOT / "config/roms.json").read_text(encoding="utf-8"))["roms"]
 
 
-def load_maps(source):
-    maps = {"1.0": {}, "1.1": {}}
+def load_maps(source=SOURCE):
+    """Read the reviewed address/name pairs. A swapped name is as bad as a missing one."""
+    versions = revisions()
+    maps = {v["revision"]: {} for v in versions}
     names = set()
     for path in sorted(source.glob("*/module.json")):
         for entry in json.loads(path.read_text(encoding="utf-8")):
@@ -20,46 +37,90 @@ def load_maps(source):
             names.add(name)
             for version, addresses in maps.items():
                 address = entry[version]
-                if not re.fullmatch(r"[0-9A-F]{8}", address) or address in addresses:
+                if not re.fullmatch(r"80[0-9A-F]{5}[048C]", address) or address in addresses:
                     raise ValueError(f"Invalid or duplicate USA {version} address {address} in {path}")
                 addresses[address] = name
+
+    for rom in versions:
+        version = rom["revision"]
+        table = maps[version]
+        pairs = "".join(address + table[address] for address in sorted(table))
+        if len(table) != 914 or hashlib.sha256(pairs.encode()).hexdigest() != rom["routines_sha256"]:
+            raise ValueError(f"USA {version} C++ routine map differs from the reviewed addresses and names")
     return maps
 
 
-def bindings(boot, source=SOURCE):
-    config = (boot / "boot_config.h").read_text()
-    revision = re.search(r"^#define BOOT_ROM_REVISION ([01])\s*$", config, re.M)
-    if not revision:
-        raise ValueError("Missing or unknown USA revision in boot_config.h")
-    version = "1." + revision[1]
-    names = load_maps(source)[version]
+def boot_layout(rom):
+    layout = json.loads((ROOT / "config/boot.json").read_text(encoding="utf-8"))[rom["id"]]
+    # Four cache entry points share one operation. All other kinds are unique.
+    hooks = layout["hooks"]
+    expected = Counter(DEVICE_KINDS)
+    expected["cache"] = 4
+    if (Counter(h["role"] for h in hooks) != expected
+            or any(h["kind"] != DEVICE_KINDS.index(h["role"]) + 1 for h in hooks)
+            or len({int(h["address"], 16) for h in hooks}) != len(hooks)):
+        raise ValueError(f"Invalid hardware entries for {rom['id']}")
+    return layout
 
-    # Use the local ABI declarations and registry. No generated CPU body is
-    # needed to build this target. The 14 device entries come from the host.
-    registry = (boot / "registry.cpp").read_text()
-    rows = re.findall(r"\{0x([0-9A-F]{8})u, (\w+)\}", registry)
-    symbols = {symbol for _, symbol in rows}
-    header = (boot / "recompiled/hardware_boundaries.h").read_text()
-    hardware = set(re.findall(r"void (\w+)\(", header))
-    cpu = {address: symbol for address, symbol in rows if symbol not in hardware}
-    if (len(rows) != 928 or len(dict(rows)) != len(rows) or len(symbols) != len(rows)
-            or len(hardware) != 14 or not hardware <= symbols or names.keys() != cpu.keys()):
-        raise ValueError(f"USA {version} registry and decomp maps disagree")
 
-    # A host wrapper owns the visible symbol for text, DMA and thread yield.
-    # Preserve the original_* alias for its underlying CPU implementation.
-    wrappers = set(re.findall(
-        r'extern "C" void (\w+)\(uint8_t\* \w+, recomp_context\* \w+\)\s*\{', registry))
-    if not hardware <= wrappers or not wrappers <= symbols or len(wrappers - hardware) != 11:
-        raise ValueError(f"Unexpected USA {version} wrapper list")
-    lines = ['#include "bridge.hpp"\n']
-    for address, symbol in sorted(cpu.items()):
-        name = names[address]
-        target = "original_" + symbol if symbol in wrappers else symbol
-        lines.append(f'namespace recovered {{ void {name}(uint8_t*, recomp_context*); }}\n'
-                     f'extern "C" void {target}(uint8_t* ram, recomp_context* cpu) '
-                     f'{{ recovered::{name}(ram, cpu); }}\n')
-    return "".join(lines)
+def boot_header(rom, layout):
+    lines = ["#pragma once"]
+    for group in ("entries", "threads"):
+        lines.extend(f"#define BOOT_{key.upper()} {value}u" for key, value in layout[group].items())
+    for hook in layout["hooks"]:
+        if hook["role"] in ("tlb_probe", "exception_entry", "send_event"):
+            lines.append(f"#define BOOT_{hook['role'].upper()} {hook['address']}u")
+    lines.append(f"#define BOOT_ROM_REVISION {rom['header_revision_byte']}")
+    lines.append(f"#define BOOT_LOADED_END {rom['bootstrap']['loaded_rom_end']}u")
+    words = ",".join(f"{{{a}u,{v}u}}" for a, v in layout["boot_words"].items())
+    domains = ",".join(str(v) for v in layout["pi_domains"])
+    lines.append("const uint32_t boot_words[][2] = {" + words + "};")
+    lines.append("const uint32_t boot_pi_domains[] = {" + domains + "};")
+    lines.append(f"#define BOOT_AUDIO_ROM_START {int(rom['audio']['rom_start'], 16)}u")
+    lines.append(f"#define BOOT_AUDIO_TEXT_SIZE {rom['audio']['text_size_bytes']}u")
+    # Require a fresh ROM identity check whenever a device entry changes.
+    hooks = json.dumps(layout["hooks"], sort_keys=True).encode()
+    lines.append("// Verified devices " + hashlib.sha256(hooks).hexdigest())
+    return "\n".join(lines) + "\n"
+
+
+def registry(boot, source=SOURCE):
+    header = (boot / "boot_config.h").read_text(encoding="utf-8")
+    rom = next((r for r in revisions() if r["revision"] == boot.name), None)
+    layout = boot_layout(rom) if rom else None
+    if not rom or header != boot_header(rom, layout):
+        raise ValueError("Missing or outdated cartridge layout. Run scripts.build --rom for this revision.")
+    maps = load_maps(source)
+    names = maps[rom["revision"]]
+    addresses = {name: address for address, name in names.items()}
+    normalized = {name: address for address, name in maps["1.1"].items()}
+    if (not TEXT_ROUTINES <= addresses.keys()
+            or int(addresses["submit_pi_dma"], 16) != int(rom["pi_start_dma"], 16)
+            or int(addresses["clear_bss_and_enter"], 16) != int(rom["bootstrap"]["entry"], 16)):
+        raise ValueError("Missing or misplaced game entry point")
+
+    targets = {addr: "recovered::" + name for addr, name in names.items()}
+    for name in TEXT_ROUTINES:
+        targets[addresses[name]] = f"caper::with_text<0x{normalized[name]}u, recovered::{name}>"
+    targets[addresses["submit_pi_dma"]] = "caper::with_dma<recovered::submit_pi_dma>"
+    for hook in layout["hooks"]:
+        address = f"{int(hook['address'], 16):08X}"
+        # Yield must switch host stacks. All other device entries live outside the game map.
+        if hook["role"] == "yield":
+            if names.get(address) != "save_thread_context":
+                raise ValueError("Unexpected thread yield address")
+        elif address in names:
+            raise ValueError(f"Hardware entry overlaps {names[address]}")
+        targets[address] = f"caper::device<{hook['kind']}, 0x{address}u>"
+    if len(targets) != 928:
+        raise ValueError("Expected 914 C++ routines and 14 device entries")
+
+    lines = ['#include "dispatch.hpp"', "#include <iterator>", "", "namespace recovered {"]
+    lines.extend(f"void {name}(uint8_t*, CpuContext*);" for name in sorted(names.values()))
+    lines.extend(["}", "", "const ScoobyFunction scooby_functions[] = {"])
+    lines.extend(f"    {{0x{addr}u, {target}}}," for addr, target in sorted(targets.items()))
+    lines.extend(["};", "const unsigned scooby_function_count = std::size(scooby_functions);"])
+    return "\n".join(lines) + "\n"
 
 
 if __name__ == "__main__":
@@ -67,4 +128,4 @@ if __name__ == "__main__":
     parser.add_argument("boot", type=Path)
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    args.output.write_text(bindings(args.boot), encoding="utf-8", newline="\n")
+    args.output.write_text(registry(args.boot), encoding="utf-8", newline="\n")

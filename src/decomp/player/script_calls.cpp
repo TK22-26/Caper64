@@ -37,7 +37,7 @@ void runBlock(const Frame& frame,bool initialize) {
 }
 } // namespace
 
-void find_actors_by_name(uint8_t* ram,recomp_context* ctx) {
+void find_actors_by_name(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x20,0x10,{Frame::s0,Frame::s2,Frame::s1,Frame::ra});
     const Address name=Word(ctx->r4);
     const auto match=[&](Address actor) {
@@ -46,7 +46,7 @@ void find_actors_by_name(uint8_t* ram,recomp_context* ctx) {
     ctx->r2=extend(matchingActors(frame.mem,match));
 }
 
-void find_actors_by_id(uint8_t* ram,recomp_context* ctx) {
+void find_actors_by_id(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     const Word id=Word(ctx->r4);
     const auto match=[&](Address actor) { return mem.u32(actor+0x11C)==id; };
@@ -54,7 +54,7 @@ void find_actors_by_id(uint8_t* ram,recomp_context* ctx) {
     ctx->r3=0;
 }
 
-void start_actor_approach(uint8_t* ram,recomp_context* ctx) {
+void start_actor_approach(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x10,{Frame::s1,Frame::s2,Frame::s0,Frame::s3,Frame::ra});
     const auto mem=frame.mem;
     const Address command=Word(ctx->r4), body=Word(ctx->r5), state=Word(ctx->r6), target=Word(ctx->r7);
@@ -92,17 +92,17 @@ void start_actor_approach(uint8_t* ram,recomp_context* ctx) {
     mem.put32(state+0xD8,4);
 }
 
-void initialize_script(uint8_t* ram,recomp_context* ctx) {
+void initialize_script(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x20,{Frame::ra});
     runBlock(frame,true);
 }
 
-void update_script(uint8_t* ram,recomp_context* ctx) {
+void update_script(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x28,0x20,{Frame::ra});
     runBlock(frame,false);
 }
 
-void update_room_script(uint8_t* ram,recomp_context* ctx) {
+void update_room_script(uint8_t* ram,CpuContext* ctx) {
     Frame frame(ram,ctx,__func__,0x30,0x20,{Frame::s0,Frame::s1,Frame::ra});
     const auto mem=frame.mem;
     const Address base=Word(ctx->r4), local=Word(ctx->r6);

@@ -261,7 +261,7 @@ struct EnvelopeTimeline : Envelope {
 };
 } // namespace
 
-void pull_legacy_envelope(uint8_t* ram,recomp_context* ctx) {
+void pull_legacy_envelope(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,80,40,9};
     EnvelopeTimeline timeline{{{mem,*ctx},uint32_t(ctx->r4),frame.base},
@@ -269,7 +269,7 @@ void pull_legacy_envelope(uint8_t* ram,recomp_context* ctx) {
     timeline.run();
 }
 
-void configure_legacy_envelope(uint8_t* ram,recomp_context* ctx) {
+void configure_legacy_envelope(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,24,16,0};
     const uint32_t filter = ctx->r4, command = ctx->r5;
@@ -294,7 +294,7 @@ void configure_legacy_envelope(uint8_t* ram,recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
-void mix_legacy_envelope(uint8_t* ram,recomp_context* ctx) {
+void mix_legacy_envelope(uint8_t* ram,CpuContext* ctx) {
     Memory mem{ram,__func__};
     SavedFrame frame{mem,*ctx,56,32,5};
     CommandList commands{mem,mem.u32(frame.base+76)};

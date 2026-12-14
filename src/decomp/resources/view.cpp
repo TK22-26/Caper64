@@ -5,7 +5,7 @@ using namespace graphics;
 
 // Prepare the transposed camera basis plus eight facing transforms. The
 // three low bits of the node flags select the corresponding matrix.
-void set_scene_view(uint8_t* ram, recomp_context* ctx) {
+void set_scene_view(uint8_t* ram, CpuContext* ctx) {
     Frame f{ram,ctx,__func__,24,16,1};
     const auto m = f.mem;
     if (const Address source = uint32_t(ctx->r4)) {

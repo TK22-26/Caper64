@@ -28,7 +28,7 @@ void restore(Frame& f) {
     c.r29=extend(f.base+48);
 }
 }
-void create_video_manager(uint8_t* ram,recomp_context* c) {
+void create_video_manager(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,48,__func__);
     save(f);
     c->r20=extend(viManager);
@@ -86,7 +86,7 @@ void create_video_manager(uint8_t* ram,recomp_context* c) {
     restore(f);
 }
 
-void video_manager_loop(uint8_t* ram,recomp_context* c) {
+void video_manager_loop(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,48,__func__);
     save(f);
     c->r16=c->r4;
@@ -140,7 +140,7 @@ void video_manager_loop(uint8_t* ram,recomp_context* c) {
     }
 }
 
-void swap_video_context(uint8_t* ram,recomp_context* c) {
+void swap_video_context(uint8_t* ram,CpuContext* c) {
     Frame f(ram,c,40,__func__);
     f.push(5);
     const Word pending=f.u32(viCurrent+4);

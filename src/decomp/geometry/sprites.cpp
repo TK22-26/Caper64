@@ -109,7 +109,7 @@ void draw_rows(Memory mem, uint32_t frame, unsigned row, unsigned rows, Tint tin
     dl.emit(0xE1000000, uint32_t(-clipped) << 16);
 }
 
-void draw_sprite(Memory mem, recomp_context& cpu, Tint tint) {
+void draw_sprite(Memory mem, CpuContext& cpu, Tint tint) {
     const uint32_t frame = cpu.r29 - 88;
     const uint32_t image_address = cpu.r4, x = cpu.r5;
     const std::array<gpr*,9> saved{&cpu.r16,&cpu.r17,&cpu.r18,&cpu.r19,&cpu.r20,
@@ -165,11 +165,11 @@ void draw_sprite(Memory mem, recomp_context& cpu, Tint tint) {
 
 } // namespace
 
-void draw_ambient_sprite(uint8_t* ram, recomp_context* ctx) {
+void draw_ambient_sprite(uint8_t* ram, CpuContext* ctx) {
     draw_sprite({ram, __func__}, *ctx, Tint::ambient);
 }
 
-void draw_tinted_sprite(uint8_t* ram, recomp_context* ctx) {
+void draw_tinted_sprite(uint8_t* ram, CpuContext* ctx) {
     draw_sprite({ram, __func__}, *ctx, Tint::explicit_rgba);
 }
 
