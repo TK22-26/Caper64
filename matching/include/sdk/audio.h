@@ -1,6 +1,8 @@
 #ifndef CAPER64_SDK_AUDIO_H
 #define CAPER64_SDK_AUDIO_H
 
+#include "common.h"
+
 typedef struct AudioLink AudioLink;
 struct AudioLink {
     AudioLink *next;
@@ -123,12 +125,9 @@ typedef struct {
     s32 first;
 } AudioMixer;
 
-extern AudioMixer *D_80090660;
-extern AudioMixer *D_80090664;
-extern AudioSynth *D_80090980;
-
-#define AUDIO_MIXER D_80090664
-#define AUDIO_SYNTH D_80090980
+extern AudioMixer *gActiveMixer;
+extern AudioMixer *gAudioMixer;
+extern AudioSynth *gAudioSynth;
 
 void insert_audio_link(AudioLink *node, AudioLink *after);
 void remove_audio_link(AudioLink *node);

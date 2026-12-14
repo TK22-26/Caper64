@@ -4,66 +4,24 @@
 #include "room_catch.h"
 #include "room_inventory.h"
 #include "room_motion.h"
+#include "audio_transition.h"
+#include "game_strings.h"
+#include "riders.h"
+#include "sequence/playback.h"
 
-extern RoomActor *D_800BBA70[];
-extern RoomBlock D_80086630[];
-extern s32 D_80086DDC[];
-extern s32 D_800B2FCC, D_800B3298, D_800BB004, D_800BB0A0;
-extern s32 D_800BFB98, D_800C06C4;
-extern char D_800B2FD8[], D_800BB2B0[], D_800BB878[][16];
-extern ScreenSprite *D_800BB9E4;
-extern TextAlign D_800BFB8C;
-extern RoomTextDirectory *D_800C02CC, *D_800C06BC;
-extern RoomPad D_800BFB50, D_800BAFC0;
-extern u8 D_800BB6F8, D_800BB0A4, D_800B2FF4, D_800BB0F0;
-extern u8 D_800B7968, D_800C0BA1, D_800B5871, D_800B5870;
-extern u8 D_800B5954, D_800C0958, D_800C08C0, D_800C06B0;
+extern RoomBlock gSongTable[];
+extern s32 gButtonCodeFlags[];
+extern s32 gDialogueSpriteY, gLightScale, gCreditsRequested, gHorizonOffset;
+extern s32 gDialogueSpriteX, gFogStartScale;
+extern char gHorizonName[], gPreviousRoomName[], gScriptNames[][16];
+extern ScreenSprite *gDialogueSprite;
+extern TextAlign gDialogueAlign;
+extern RoomTextDirectory *gSharedTextDirectory, *gEpisodePaths;
+extern RoomPad gPad, gPrevPad;
+extern u8 gDialogueFrameRed, gDialogueFrameGreen, gDialogueFrameBlue, gDialogueFrameAlpha;
+extern u8 gDialogueRed, gDialogueGreen, gDialogueBlue, gDialogueAlpha;
+extern u8 gHudSpriteRed, gHudSpriteGreen, gHudSpriteBlue, gHudSpriteAlpha;
 
-s32 item_held(const char *name);
-s32 item_spent(const char *name);
-s32 item_absent(const char *name);
-s32 selected_item_matches(const char *name);
-RoomFloor *player_floor(RoomPlayer *player);
-s32 player_pace(RoomPlayer *player);
-s32 player_action(RoomPlayer *player);
-s32 player_can_take_hit(RoomPlayer *player);
-s32 music_count_handle(s32 handle);
-RoomActor *find_actors_by_name(const char *name);
-RoomActor *find_actors_by_id(s32 id);
-SoundSource *create_fixed_sound(s32 effect);
-SoundSource *create_actor_sound(SoundActor *actor, s32 effect);
-s32 random_below(s32 limit);
-void animation_seek_frame(void **joints, RoomClip *clip, u32 frame);
-void object_update_motion(RoomActor *actor);
-void object_set_update(RoomActor *actor, RoomUpdate update);
-void hit_player(RoomPlayer *player, s32 delta, s32 cooldown);
-void player_start_pickup(RoomPlayer *player, RoomActor *item);
-void consume_item(const char *name);
-void reset_item(const char *name);
-MeshRecord52 *find_mesh_record_52(MeshIndex *index, const char *name);
-void *resource_allocate_high(u32 bytes);
-void resource_rom_transfer(u32 offset, void *dest, u32 size);
-void defer_music_start(void *data, s32 *destination);
-void object_pause_group(RoomActor *except, s32 group);
-s32 start_catch_round(RoomActor *player, const char *camera, const char *leftName,
-                      const char *rightName, const char *lowName, const char *highName,
-                      const char *throwerName, s32 song);
-s32 start_chase_course(RoomActor *actor, s32 mode);
-void lock_player(RoomPlayer *player);
-void unlock_player(RoomPlayer *player);
-MeshRecord108 *find_mesh_record_108(MeshIndex *index, const char *name);
-void set_player_camera(RoomPlayer *player, RoomShot *shot);
-void refresh_player_lighting(RoomPlayer *player);
-RoomScriptActor *create_script_actor(RoomSpawn *spawn);
-void *resource_load_secondary(void *archive, const char *name);
-void node_detach(RoomNode *node);
-void node_destroy(RoomNode *node);
-void release_inventory_buffers(void);
-s32 load_inventory(s32 count, ItemName *names, const u8 *initial);
-void separate_from_walls(void *navigation, Triangle *current, Vector3 *point,
-                         Vector3 *out, s32 range);
-void player_start_cue(RoomPlayer *player, s32 ticks);
-void node_attach_child(RoomActor *owner, RoomNode *parent, RoomNode *node);
 /* Each handler advances pc explicitly. Failed tests skip a count of four-byte
  * words measured from the current opcode, including its inline operands. */
 #define SBYTE(offset) (((s8 *)pc)[offset])
@@ -96,11 +54,11 @@ void node_attach_child(RoomActor *owner, RoomNode *parent, RoomNode *node);
 
 #define TEST_ITEM_GROUP(status) { \
     u16 *group = (u16 *)(pc + 2); \
-    u8 *item = D_800B595C; \
+    u8 *item = gInventoryFlags; \
     s32 end; \
     s32 matches = 1; \
     skip = JUMP_BYTES; \
-    end = D_800B3310 + (s32)item; \
+    end = gInventoryCount + (s32)item; \
     while (matches) { \
         if ((s32)item >= end) { \
             break; \
@@ -122,16 +80,16 @@ void node_attach_child(RoomActor *owner, RoomNode *parent, RoomNode *node);
     skip = JUMP_BYTES; \
     if (body && !body->hidden) { \
         if (flat) { \
-            player.x = D_800BBA80->actor.position.x; \
+            player.x = gPlayer->actor.position.x; \
             player.y = 0; \
-            player.z = D_800BBA80->actor.position.z; \
+            player.z = gPlayer->actor.position.z; \
             actor.x = body->position.x; \
             actor.y = 0; \
             actor.z = body->position.z; \
         } else { \
-            player.x = D_800BBA80->actor.position.x; \
-            player.y = D_800BBA80->actor.position.y; \
-            player.z = D_800BBA80->actor.position.z; \
+            player.x = gPlayer->actor.position.x; \
+            player.y = gPlayer->actor.position.y; \
+            player.z = gPlayer->actor.position.z; \
             actor.x = body->position.x; \
             actor.y = body->position.y; \
             actor.z = body->position.z; \
@@ -179,10 +137,10 @@ void node_attach_child(RoomActor *owner, RoomNode *parent, RoomNode *node);
 }
 
 #define REBUILD(actor) { \
-    (actor)->transformValid = 0; \
+    (actor)->transformsReady = 0; \
     object_build_transforms(actor); \
     object_update_motion(actor); \
-    (actor)->motionValid = 0; \
+    (actor)->motionReady = 0; \
     object_update_motion(actor); \
 }
 
@@ -226,20 +184,20 @@ void node_attach_child(RoomActor *owner, RoomNode *parent, RoomNode *node);
 }
 
 #define STOP_MUSIC() { \
-    if (D_800BFB80) { \
-        retire_music_buffer(D_800BFB80, D_800B3280, 0); \
-        D_800BFB80 = NULL; \
-        D_800B3280 = 0; \
-        D_800BBB10 = -1; \
+    if (gSongData) { \
+        retire_music_buffer(gSongData, gSongHandle, 0); \
+        gSongData = NULL; \
+        gSongHandle = 0; \
+        gScriptMusicTrack = -1; \
     } \
 }
 
 #define FADE_COLOR() { \
     duration = SHORT(2); \
-    D_800B2E44 = duration; \
-    D_800BAFE0 = BYTE(5); \
-    D_800C0BA2 = BYTE(6); \
-    D_800BB16C = BYTE(7); \
+    gFadeFramesLeft = duration; \
+    gFadeRed = BYTE(5); \
+    gFadeGreen = BYTE(6); \
+    gFadeBlue = BYTE(7); \
 }
 
 s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
@@ -273,7 +231,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 skip = JUMP_BYTES;
                 byte = SBYTE(2);
                 mask = BYTE(3);
-                if (!(mask & D_800948EC[byte])) {
+                if (!(mask & gScriptFlags[byte])) {
                     pc += skip;
                 } else {
                     pc += 4;
@@ -285,7 +243,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 skip = JUMP_BYTES;
                 byte = SBYTE(2);
                 mask = BYTE(3);
-                if (mask & D_800948EC[byte]) {
+                if (mask & gScriptFlags[byte]) {
                     pc += skip;
                 } else {
                     pc += 4;
@@ -304,7 +262,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 skip = JUMP_BYTES;
                 if (!state) {
                     pc += 4;
-                } else if (!(mask & D_800948E0[byte])) {
+                } else if (!(mask & gEpisodeFlags[byte])) {
                     pc += skip;
                 } else {
                     pc += 4;
@@ -317,7 +275,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 skip = JUMP_BYTES;
                 if (!state) {
                     pc += 4;
-                } else if (mask & D_800948E0[byte]) {
+                } else if (mask & gEpisodeFlags[byte]) {
                     pc += skip;
                 } else {
                     pc += 4;
@@ -325,22 +283,22 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 break;
             }
             case 0x09:
-                TEST(D_800948D4[SBYTE(2)] == SHORT(4), 8);
+                TEST(gScriptVariables[SBYTE(2)] == SHORT(4), 8);
                 break;
             case 0x0A:
-                TEST(D_800948D4[SBYTE(2)] != SHORT(4), 8);
+                TEST(gScriptVariables[SBYTE(2)] != SHORT(4), 8);
                 break;
             case 0x0B:
-                TEST(D_800948D4[SBYTE(2)] > SHORT(4), 8);
+                TEST(gScriptVariables[SBYTE(2)] > SHORT(4), 8);
                 break;
             case 0x0C:
-                TEST(D_800948D4[SBYTE(2)] < SHORT(4), 8);
+                TEST(gScriptVariables[SBYTE(2)] < SHORT(4), 8);
                 break;
             case 0x0D:
-                TEST(D_800948D4[SBYTE(2)] >= SHORT(4), 8);
+                TEST(gScriptVariables[SBYTE(2)] >= SHORT(4), 8);
                 break;
             case 0x0E:
-                TEST(D_800948D4[SBYTE(2)] <= SHORT(4), 8);
+                TEST(gScriptVariables[SBYTE(2)] <= SHORT(4), 8);
                 break;
             case 0x0F:
                 TEST(state && state->variables[SBYTE(2)] == SHORT(4), 8);
@@ -363,7 +321,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
 
             /* Input edges, distances, clips, contacts and inventory tests. */
             case 0x15:
-                TEST((D_800BFB50.buttons & USHORT(2)) && !(D_800BAFC0.buttons & USHORT(2)), 4);
+                TEST((gPad.buttons & USHORT(2)) && !(gPrevPad.buttons & USHORT(2)), 4);
                 break;
             case 0x16:
                 TEST_DISTANCE(1, <);
@@ -420,13 +378,13 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 TEST(selected_item_matches(NAME(4)), 20);
                 break;
             case 0x22:
-                TEST(!D_800BAFF4, 4);
+                TEST(!gPlayerCourage, 4);
                 break;
             case 0x23:
-                TEST_FACING(&D_800BBA80->actor, body);
+                TEST_FACING(&gPlayer->actor, body);
                 break;
             case 0x24:
-                TEST_FACING(body, &D_800BBA80->actor);
+                TEST_FACING(body, &gPlayer->actor);
                 break;
             case 0x25:
                 TEST(state && state->completed, 4);
@@ -438,27 +396,27 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 TEST(direction == -1, 4);
                 break;
             case 0x28:
-                TEST(compare_strings(D_800BB2B0, NAME(4)) == 0, 20);
+                TEST(compare_strings(gPreviousRoomName, NAME(4)) == 0, 20);
                 break;
             case 0x29:
-                TEST(compare_strings(D_800C0DD8, NAME(4)) == 0, 20);
+                TEST(compare_strings(gRoomName, NAME(4)) == 0, 20);
                 break;
             case 0x2A:
                 TEST(value == USHORT(2), 20);
                 break;
             case 0x2B: {
                 u16 floor = USHORT(2);
-                TEST(player_floor(D_800BBA80)->id == floor, 20);
+                TEST(player_floor(gPlayer)->id == floor, 20);
                 break;
             }
             case 0x2C:
-                TEST(player_pace(D_800BBA80) == 1, 4);
+                TEST(player_pace(gPlayer) == 1, 4);
                 break;
             case 0x2D:
-                TEST(player_pace(D_800BBA80) == 2, 4);
+                TEST(player_pace(gPlayer) == 2, 4);
                 break;
             case 0x2E:
-                TEST((u32)(player_pace(D_800BBA80) - 1) < 2, 4);
+                TEST((u32)(player_pace(gPlayer) - 1) < 2, 4);
                 break;
             case 0x2F:
                 TEST_ITEM_GROUP(ITEM_ABSENT);
@@ -470,44 +428,44 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 TEST_ITEM_GROUP(ITEM_SPENT);
                 break;
             case 0x32:
-                TEST(D_800C0BA4 >= 0 && (D_800B595C[D_800C0BA4] & 0xF0) == USHORT(2), 4);
+                TEST(gSelectedItemId >= 0 && (gInventoryFlags[gSelectedItemId] & 0xF0) == USHORT(2), 4);
                 break;
             case 0x33:
-                TEST(D_800C0BA4 >= 0, 4);
+                TEST(gSelectedItemId >= 0, 4);
                 break;
             case 0x34:
-                TEST(player_action(D_800BBA80) == PLAYER_HOLD, 4);
+                TEST(player_action(gPlayer) == PLAYER_HOLD, 4);
                 break;
             case 0x35:
-                TEST(player_can_take_hit(D_800BBA80), 4);
+                TEST(player_can_take_hit(gPlayer), 4);
                 break;
             case 0x36:
-                TEST(D_800BBB10 != SBYTE(2), 4);
+                TEST(gScriptMusicTrack != SBYTE(2), 4);
                 break;
             case 0x37:
-                TEST(D_800BAFF4 == SBYTE(2), 4);
+                TEST(gPlayerCourage == SBYTE(2), 4);
                 break;
             case 0x38:
-                TEST(!D_800BFB80 || !music_count_handle(D_800B3280), 4);
+                TEST(!gSongData || !music_count_handle(gSongHandle), 4);
                 break;
             case 0x39:
-                TEST(!D_800B2E44, 4);
+                TEST(!gFadeFramesLeft, 4);
                 break;
             case 0x3A:
-                TEST(D_80086DDC[SBYTE(2)], 4);
+                TEST(gButtonCodeFlags[SBYTE(2)], 4);
                 break;
 
             /* Episode and actor variables. */
             case 0x3B:
-                D_800948EC[SBYTE(2)] |= BYTE(3);
+                gScriptFlags[SBYTE(2)] |= BYTE(3);
                 pc += 4;
                 break;
             case 0x3C:
-                D_800948EC[SBYTE(2)] &= BYTE(3);
+                gScriptFlags[SBYTE(2)] &= BYTE(3);
                 pc += 4;
                 break;
             case 0x3D:
-                D_800948EC[SBYTE(2)] ^= BYTE(3);
+                gScriptFlags[SBYTE(2)] ^= BYTE(3);
                 pc += 4;
                 break;
             case 0x3E:
@@ -532,7 +490,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 if (state) {
                     s32 mask = BYTE(3);
                     s32 byte = SBYTE(2);
-                    D_800948E0[byte] |= mask;
+                    gEpisodeFlags[byte] |= mask;
                 }
                 pc += 4;
                 break;
@@ -540,7 +498,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 if (state) {
                     s32 mask = BYTE(3);
                     s32 byte = SBYTE(2);
-                    D_800948E0[byte] &= mask;
+                    gEpisodeFlags[byte] &= mask;
                 }
                 pc += 4;
                 break;
@@ -548,16 +506,16 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 if (state) {
                     s32 mask = BYTE(3);
                     s32 byte = SBYTE(2);
-                    D_800948E0[byte] ^= mask;
+                    gEpisodeFlags[byte] ^= mask;
                 }
                 pc += 4;
                 break;
             case 0x44:
-                D_800948D4[SBYTE(1)] = SHORT(2);
+                gScriptVariables[SBYTE(1)] = SHORT(2);
                 pc += 4;
                 break;
             case 0x45:
-                D_800948D4[SBYTE(1)] += SHORT(2);
+                gScriptVariables[SBYTE(1)] += SHORT(2);
                 pc += 4;
                 break;
             case 0x46:
@@ -581,7 +539,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                     if (actor == body) {
                         done = 1;
                     }
-                    next = actor->match;
+                    next = actor->matchNext;
                     object_destroy(actor);
                     actor = next;
                 }
@@ -605,7 +563,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 RoomActor *actor = find_actors_by_name(NAME(4));
                 while (actor) {
                     actor->hidden = 1;
-                    actor = actor->match;
+                    actor = actor->matchNext;
                 }
                 pc += 20;
                 break;
@@ -620,7 +578,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 RoomActor *actor = find_actors_by_name(NAME(4));
                 while (actor) {
                     actor->hidden = 0;
-                    actor = actor->match;
+                    actor = actor->matchNext;
                 }
                 pc += 20;
                 break;
@@ -666,7 +624,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
             /* Start a clip, stop it or seek a pose. */
             case 0x53:
                 if (body && state) {
-                    state->clip = resource_load_commands(D_800C0D88, NAME(4));
+                    state->clip = resource_load_commands(gResourceCatalog, NAME(4));
                     if (state->clip) {
                         RESET_MOTION();
                         state->frame = SBYTE(1);
@@ -695,7 +653,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 break;
             case 0x55:
                 if (body && state) {
-                    RoomClip *clip = resource_load_commands(D_800C0D88, NAME(4));
+                    RoomClip *clip = resource_load_commands(gResourceCatalog, NAME(4));
                     if (clip) {
                         s32 frame;
                         state->clip = NULL;
@@ -713,11 +671,11 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
 
             /* Room changes, cutscenes and inventory. */
             case 0x56:
-                copy_string(D_800BB2B0, D_800C0DD8);
-                copy_string(D_800C0DD8, NAME(4));
-                copy_string(D_800BB028, NAME(20));
-                D_800BFB88 = 1;
-                D_800BFDA8 = 1;
+                copy_string(gPreviousRoomName, gRoomName);
+                copy_string(gRoomName, NAME(4));
+                copy_string(gEntranceName, NAME(20));
+                gExitRoom = 1;
+                gStopObjectUpdates = 1;
                 pc += 36;
                 break;
             case 0x57:
@@ -733,7 +691,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 pc += 20;
                 break;
             case 0x58:
-                hit_player(D_800BBA80, SBYTE(1), SHORT(2));
+                hit_player(gPlayer, SBYTE(1), SHORT(2));
                 pc += 4;
                 break;
             case 0x59:
@@ -746,7 +704,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
             case 0x5A: {
                 RoomActor *item = find_actors_by_name(NAME(4));
                 if (item) {
-                    player_start_pickup(D_800BBA80, item);
+                    player_start_pickup(gPlayer, item);
                     if (state) {
                         state->resume = pc + 20;
                         state->resumePending = 1;
@@ -769,8 +727,8 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 pc += 20;
                 break;
             case 0x5E:
-                if (D_800C0BA4 != -1) {
-                    consume_item(D_800BFB28[D_800C0BA4]);
+                if (gSelectedItemId != -1) {
+                    consume_item(gInventoryItemNames[gSelectedItemId]);
                 }
                 pc += 4;
                 break;
@@ -779,11 +737,11 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
             case 0x5F: {
                 RoomActor *actor = find_actors_by_name(NAME(4));
                 if (actor) {
-                    MeshRecord52 *point = find_mesh_record_52(D_800B7960, NAME(20));
+                    MeshRecord52 *point = find_mesh_record_52(gActiveMesh, NAME(20));
                     if (point) {
                         while (actor) {
                             PLACE_AT_MARKER(actor, point);
-                            actor = actor->match;
+                            actor = actor->matchNext;
                         }
                     }
                 }
@@ -792,7 +750,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
             }
             case 0x60:
                 if (body && state) {
-                    MeshRecord52 *point = find_mesh_record_52(D_800B7960, NAME(4));
+                    MeshRecord52 *point = find_mesh_record_52(gActiveMesh, NAME(4));
                     if (point) {
                         state->clip = NULL;
                         RESET_MOTION();
@@ -808,10 +766,10 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 SplineCursor cursor;
                 RoomActor *actor = find_actors_by_name(NAME(4));
                 if (actor) {
-                    Spline *path = resolve_text_key(D_800C06BC, NAME(20));
+                    Spline *path = resolve_text_key(gEpisodePaths, NAME(20));
                     if (path) {
                         SAMPLE_PATH(path);
-                        /* Unlike 0x5F, the original never advances to actor->match. */
+                        /* Unlike 0x5F, the original never advances to actor->matchNext. */
                         while (actor) {
                             PLACE_ON_PATH(actor);
                         }
@@ -825,7 +783,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 Float3 position;
                 SplineCursor cursor;
                 if (body && state) {
-                    Spline *path = resolve_text_key(D_800C06BC, NAME(4));
+                    Spline *path = resolve_text_key(gEpisodePaths, NAME(4));
                     if (path) {
                         state->clip = NULL;
                         RESET_MOTION();
@@ -842,14 +800,14 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
             case 0x63: {
                 s32 track = SBYTE(1);
                 STOP_MUSIC();
-                D_800BFB80 = resource_allocate_high(
-                    D_80086630[track].end - D_80086630[track].start);
-                if (D_800BFB80) {
-                    resource_rom_transfer(D_80086630[track].start, D_800BFB80,
-                                          D_80086630[track].end - D_80086630[track].start);
-                    defer_music_start(D_800BFB80, &D_800B3280);
-                    D_800B3280 = 0;
-                    D_800BBB10 = track;
+                gSongData = resource_allocate_high(
+                    gSongTable[track].end - gSongTable[track].start);
+                if (gSongData) {
+                    resource_rom_transfer(gSongTable[track].start, gSongData,
+                                          gSongTable[track].end - gSongTable[track].start);
+                    defer_music_start(gSongData, &gSongHandle);
+                    gSongHandle = 0;
+                    gScriptMusicTrack = track;
                 }
                 pc += 4;
                 break;
@@ -861,7 +819,7 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
             case 0x65:
                 object_pause_group(NULL, 12);
                 object_pause_group(NULL, 4);
-                start_catch_round(&D_800BBA80->actor, NAME(4), NAME(20), NAME(36),
+                start_catch_round(&gPlayer->actor, NAME(4), NAME(20), NAME(36),
                                   NAME(52), NAME(68), NAME(84), SBYTE(1));
                 if (state) {
                     state->resume = pc + 100;
@@ -871,10 +829,10 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 pc += 100;
                 break;
             case 0x66:
-                D_800BBA80->actor.hidden = 1;
+                gPlayer->actor.hidden = 1;
                 object_pause_group(NULL, 12);
                 object_pause_group(NULL, 4);
-                start_chase_course(&D_800BBA80->actor, SBYTE(1));
+                start_chase_course(&gPlayer->actor, SBYTE(1));
                 if (state) {
                     state->resume = pc + 4;
                     state->resumePending = 1;
@@ -892,11 +850,11 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 pc += 4;
                 break;
             case 0x68:
-                lock_player(D_800BBA80);
+                lock_player(gPlayer);
                 pc += 4;
                 break;
             case 0x69:
-                unlock_player(D_800BBA80);
+                unlock_player(gPlayer);
                 pc += 4;
                 break;
             case 0x6A:
@@ -904,17 +862,17 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
                 save_episode_checkpoint();
                 break;
             case 0x6B:
-                D_800BFB88 = 1;
-                D_800BFDA8 = 1;
-                D_800BB9E8 = 1;
+                gExitRoom = 1;
+                gStopObjectUpdates = 1;
+                gRestoreCheckpoint = 1;
                 done = 1;
                 pc += 4;
                 break;
             case 0x6C:
                 if (body) {
-                    RoomShot *camera = find_mesh_record_108(D_800B7960, NAME(4));
+                    RoomShot *camera = find_mesh_record_108(gActiveMesh, NAME(4));
                     if (camera) {
-                        set_player_camera(D_800BBA80, camera);
+                        set_player_camera(gPlayer, camera);
                     }
                 }
                 pc += 20;
@@ -923,21 +881,21 @@ s32 execute_event_script(const u8 *pc, RoomActor *body, RoomScriptState *state,
             /* A fade already in progress starts from the current opacity. */
             case 0x6E: {
                 s32 start, duration;
-                if (D_800B2E44) {
-                    start = D_800BFB68;
+                if (gFadeFramesLeft) {
+                    start = gFadeAlpha;
                     if (start != BYTE(4)) {
                         FADE_COLOR();
                     } else {
-                        D_800B2E44 = 0;
+                        gFadeFramesLeft = 0;
                         goto fadeComplete;
                     }
                 } else {
                     FADE_COLOR();
-                    D_800BFB68 = BYTE(1);
+                    gFadeAlpha = BYTE(1);
                     start = BYTE(1);
                 }
-                D_800BB098 = ((BYTE(4) - start) * 65536) / duration;
-                D_800B2FC4 = start << 16;
+                gFadeStepQ16 = ((BYTE(4) - start) * 65536) / duration;
+                gFadeAlphaQ16 = start << 16;
 fadeComplete:
                 pc += 8;
                 break;
@@ -946,21 +904,21 @@ fadeComplete:
                 pc += 8;
                 break;
             case 0x6F:
-                D_800BBA80->actor.hidden = 0;
+                gPlayer->actor.hidden = 0;
                 pc += 4;
                 break;
             case 0x70:
-                D_800BBA80->actor.hidden = 1;
+                gPlayer->actor.hidden = 1;
                 pc += 4;
                 break;
             case 0x71:
-                D_800B3298 = USHORT(2);
-                refresh_player_lighting(D_800BBA80);
+                gLightScale = USHORT(2);
+                refresh_player_lighting(gPlayer);
                 pc += 4;
                 break;
             case 0x72:
-                D_800C06C4 = USHORT(2);
-                refresh_player_lighting(D_800BBA80);
+                gFogStartScale = USHORT(2);
+                refresh_player_lighting(gPlayer);
                 pc += 4;
                 break;
             case 0x73: {
@@ -985,14 +943,14 @@ fadeComplete:
             case 0x74:
                 if (body && state) {
                     Spline *path;
-                    state->clip = resource_load_commands(D_800C0D88, NAME(28));
-                    path = resolve_text_key(D_800C06BC, NAME(12));
+                    state->clip = resource_load_commands(gResourceCatalog, NAME(28));
+                    path = resolve_text_key(gEpisodePaths, NAME(12));
                     if (path) {
                         MeshRecord52 *origin;
                         s32 packed, frame, index;
                         f32 speed, t;
 
-                        origin = find_mesh_record_52(D_800B7960, NAME(44));
+                        origin = find_mesh_record_52(gActiveMesh, NAME(44));
                         if (origin) {
                             state->origin = origin->position;
                         } else {
@@ -1069,16 +1027,16 @@ fadeComplete:
                 if (state) {
                     s32 portraitX, portraitY, boxX, boxY, width, height;
 
-                    D_800B7968 = BYTE(1);
-                    D_800C0BA1 = BYTE(2);
-                    D_800B5871 = BYTE(3);
-                    D_800B5870 = BYTE(9);
-                    D_800BB6F8 = BYTE(4);
-                    D_800BB0A4 = BYTE(5);
-                    D_800B2FF4 = BYTE(6);
-                    D_800BB0F0 = BYTE(7);
-                    D_800BB01C = BYTE(8);
-                    D_800BFB8C = BYTE(10);
+                    gDialogueRed = BYTE(1);
+                    gDialogueGreen = BYTE(2);
+                    gDialogueBlue = BYTE(3);
+                    gDialogueAlpha = BYTE(9);
+                    gDialogueFrameRed = BYTE(4);
+                    gDialogueFrameGreen = BYTE(5);
+                    gDialogueFrameBlue = BYTE(6);
+                    gDialogueFrameAlpha = BYTE(7);
+                    gDialoguePadding = BYTE(8);
+                    gDialogueAlign = BYTE(10);
 
                     portraitX = SHORT(12);
                     boxX = COORD(16);
@@ -1087,22 +1045,22 @@ fadeComplete:
                     width = COORD(20);
                     height = COORD(22);
 
-                    D_800BFB98 = portraitX;
-                    D_800B2FCC = portraitY;
-                    D_800BFB24 = boxX;
-                    D_800BAFDC = boxY;
-                    D_800B2FF8 = width;
-                    D_800BFB90 = height;
+                    gDialogueSpriteX = portraitX;
+                    gDialogueSpriteY = portraitY;
+                    gDialogueFrameX = boxX;
+                    gDialogueFrameY = boxY;
+                    gDialogueWidth = width;
+                    gDialogueHeight = height;
                     if (SBYTE(24) < 0) {
-                        key = D_800BB878[(u8)-SBYTE(24)];
+                        key = gScriptNames[(u8)-SBYTE(24)];
                     }
-                    D_800BB9E4 = resource_load_secondary(D_800C0D88, NAME(40));
-                    D_800BB4F0 = resolve_text_key(D_800C02CC, key);
-                    if (D_800BB4F0) {
+                    gDialogueSprite = resource_load_secondary(gResourceCatalog, NAME(40));
+                    gDialogueText = resolve_text_key(gSharedTextDirectory, key);
+                    if (gDialogueText) {
                         state->resume = pc + 56;
                         state->resumePending = 1;
                         prepare_dialogue_box();
-                        D_800BB014 = 3;
+                        gHudMode = 3;
                         state->mode = 1;
                         object_pause_group(body, 12);
                         object_pause_group(NULL, 4);
@@ -1119,13 +1077,13 @@ fadeComplete:
                         node_detach(state->shadow);
                         node_destroy(state->shadow);
                     }
-                    model = resource_load_models(D_800C0D88, NAME(8));
-                    if (model && resource_populate_nodes(D_800C0D88, body, model,
+                    model = resource_load_models(gResourceCatalog, NAME(8));
+                    if (model && resource_populate_nodes(gResourceCatalog, body, model,
                                                          &state->shadow, NULL)) {
                         state->shadowX = SHORT(2) * 4;
                         state->shadowZ = SHORT(4) * 4;
                         state->groundY = SHORT(6) * 4;
-                        body->transformValid = 0;
+                        body->transformsReady = 0;
                         object_build_transforms(body);
                         object_compute_radius(body);
                     }
@@ -1137,14 +1095,14 @@ fadeComplete:
                     node_detach(state->shadow);
                     node_destroy(state->shadow);
                     state->shadow = NULL;
-                    body->transformValid = 0;
+                    body->transformsReady = 0;
                     object_build_transforms(body);
                     object_compute_radius(body);
                 }
                 pc += 4;
                 break;
             case 0x78:
-                D_800948D4[SBYTE(1)] = random_below(SHORT(2));
+                gScriptVariables[SBYTE(1)] = random_below(SHORT(2));
                 pc += 4;
                 break;
             case 0x79:
@@ -1156,14 +1114,14 @@ fadeComplete:
 
             /* Placement of the player and activation of an inventory list. */
             case 0x7A: {
-                MeshRecord52 *point = find_mesh_record_52(D_800B7960, NAME(4));
+                MeshRecord52 *point = find_mesh_record_52(gActiveMesh, NAME(4));
                 if (point) {
-                    D_800BBA80->actor.angles = point->angles;
-                    D_800BBA80->actor.scale = point->scale;
-                    if (D_800BBA80->actor.moveTo) {
-                        D_800BBA80->actor.moveTo(&D_800BBA80->actor, &point->position);
+                    gPlayer->actor.angles = point->angles;
+                    gPlayer->actor.scale = point->scale;
+                    if (gPlayer->actor.moveTo) {
+                        gPlayer->actor.moveTo(&gPlayer->actor, &point->position);
                     }
-                    sync_player_heading(D_800BBA80);
+                    sync_player_heading(gPlayer);
                 }
                 pc += 20;
                 break;
@@ -1172,22 +1130,22 @@ fadeComplete:
                 RoomPoint angles;
                 Float3 position;
                 SplineCursor cursor;
-                Spline *path = resolve_text_key(D_800C06BC, NAME(4));
+                Spline *path = resolve_text_key(gEpisodePaths, NAME(4));
                 if (path) {
                     RoomPoint *move;
                     RoomActor *player;
                     SAMPLE_PATH(path);
-                    D_800BBA80->actor.angles.y = angles.y;
+                    gPlayer->actor.angles.y = angles.y;
                     move = &angles;
                     move->x = position.x;
                     move->y = position.y;
                     move->z = position.z;
-                    /* Slot four is the player list head, also named D_800BBA80. */
-                    player = D_800BBA70[4];
+                    /* Slot four is the player list head, also named gPlayer. */
+                    player = gActorGroups[4];
                     if (player->moveTo) {
                         player->moveTo(player, move);
                     }
-                    sync_player_heading(D_800BBA80);
+                    sync_player_heading(gPlayer);
                 }
                 pc += 20;
                 break;
@@ -1210,12 +1168,12 @@ fadeComplete:
                 s32 turn, current, desired, delta;
                 if (body && state) {
                     object_set_update(body, body->update);
-                    state->floor = find_floor_triangle(D_800B2F70, &body->position);
+                    state->floor = find_floor_triangle(gRoomMesh, &body->position);
                     if (state->floor) {
                         u16 *timing;
                         state->floorId = state->floor->id;
                         state->path.spline = NULL;
-                        clip = resource_load_commands(D_800C0D88, NAME(16));
+                        clip = resource_load_commands(gResourceCatalog, NAME(16));
                         if (state->clip != clip) {
                             state->frame = 0;
                         }
@@ -1241,14 +1199,14 @@ fadeComplete:
                         target.z = state->targetDistance;
                         transform_q12(&matrix, &target, &target);
                         angles.x = 0;
-                        angles.y = D_800BBA80->actor.angles.y;
+                        angles.y = gPlayer->actor.angles.y;
                         angles.z = 0;
                         euler_rotation_q12(&angles, &matrix);
                         transform_q12(&matrix, &target, &target);
                         timing = (u16 *)(pc + 8);
-                        target.x += D_800BBA80->actor.position.x;
-                        target.y += D_800BBA80->actor.position.y;
-                        target.z += D_800BBA80->actor.position.z;
+                        target.x += gPlayer->actor.position.x;
+                        target.y += gPlayer->actor.position.y;
+                        target.z += gPlayer->actor.position.z;
                         turn = -heading_integer(-body->position.z, body->position.x,
                                                 -target.z, target.x);
                         desired = turn & 0xFFF;
@@ -1306,7 +1264,7 @@ fadeComplete:
                             done = 1;
                         }
                     }
-                    actor = actor->match;
+                    actor = actor->matchNext;
                 }
                 pc += 4;
                 break;
@@ -1318,7 +1276,7 @@ fadeComplete:
                     if (script->mode == 3) {
                         script->mode = script->previousMode;
                     }
-                    actor = actor->match;
+                    actor = actor->matchNext;
                 }
                 pc += 4;
                 break;
@@ -1327,7 +1285,7 @@ fadeComplete:
                 RoomActor *actor = find_actors_by_id(USHORT(2));
                 while (actor) {
                     actor->hidden = 0;
-                    actor = actor->match;
+                    actor = actor->matchNext;
                 }
                 pc += 4;
                 break;
@@ -1336,7 +1294,7 @@ fadeComplete:
                 RoomActor *actor = find_actors_by_id(USHORT(2));
                 while (actor) {
                     actor->hidden = 1;
-                    actor = actor->match;
+                    actor = actor->matchNext;
                 }
                 pc += 4;
                 break;
@@ -1348,7 +1306,7 @@ fadeComplete:
                     if (actor == body) {
                         done = 1;
                     }
-                    next = actor->match;
+                    next = actor->matchNext;
                     object_destroy(actor);
                     actor = next;
                 }
@@ -1362,9 +1320,9 @@ fadeComplete:
                 if (body && state) {
                     s32 distance = USHORT(2);
 
-                    floor = player_floor(D_800BBA80);
-                    body->angles = D_800BBA80->actor.angles;
-                    body->position = D_800BBA80->actor.position;
+                    floor = player_floor(gPlayer);
+                    body->angles = gPlayer->actor.angles;
+                    body->position = gPlayer->actor.position;
                     local.x = 0;
                     local.y = body->angles.y;
                     local.z = 0;
@@ -1380,27 +1338,27 @@ fadeComplete:
                     transform_wide_q12(&matrix, &local, &movement);
                     velocity = movement;
                     state->targetStep = distance;
-                    move_on_triangle_mesh(D_800B2F70, floor, &next, &body->position,
+                    move_on_triangle_mesh(gRoomMesh, floor, &next, &body->position,
                                           &movement, &velocity, distance, 0);
                     body->position.x += velocity.x / 4096;
                     body->position.z += velocity.z / 4096;
-                    separate_from_walls(D_800B2F70, next, &body->position,
+                    separate_from_walls(gRoomMesh, next, &body->position,
                                         &body->position, distance);
                     REBUILD(body);
-                    state->floor = find_floor_triangle(D_800B2F70, &body->position);
+                    state->floor = find_floor_triangle(gRoomMesh, &body->position);
                 }
                 pc += 4;
                 break;
             }
             case 0x86:
-                copy_string(D_800BB878[SBYTE(1)], NAME(4));
+                copy_string(gScriptNames[SBYTE(1)], NAME(4));
                 pc += 20;
                 break;
             case 0x87: {
                 RoomActor *actor = find_actors_by_id(USHORT(2));
                 while (actor) {
                     ((RoomScriptActor *)actor)->state.timer = 1;
-                    actor = actor->match;
+                    actor = actor->matchNext;
                 }
                 pc += 4;
                 break;
@@ -1408,42 +1366,42 @@ fadeComplete:
 
             /* Dialogue colors and their per-channel steps. */
             case 0x88:
-                D_800BB024 = BYTE(4);
-                D_800BBA1C = BYTE(5);
-                D_800C0DEC = BYTE(6);
-                D_800BFB84 = BYTE(7);
-                D_800C0BA0 = BYTE(8);
-                D_800B3398 = BYTE(9);
-                D_800BAFBC = BYTE(10);
-                D_800BB0B0 = BYTE(11);
-                D_800BBA6C = BYTE(12);
-                D_800C0E18 = BYTE(13);
-                D_800B31B0 = BYTE(14);
-                D_800C08C1 = BYTE(15);
-                D_800B5954 = BYTE(16);
-                D_800C0958 = BYTE(17);
-                D_800C08C0 = BYTE(18);
-                D_800C06B0 = BYTE(19);
-                D_800BAFFC = D_800BBA6C;
-                D_800BBA15 = D_800C0E18;
-                D_800C0E08 = D_800B31B0;
-                D_800B5872 = D_800C08C1;
-                if (D_800BB024) {
-                    D_800BAFFC++;
+                gCourageRedStep = BYTE(4);
+                gCourageGreenStep = BYTE(5);
+                gCourageBlueStep = BYTE(6);
+                gCourageAlphaStep = BYTE(7);
+                gCourageRedMin = BYTE(8);
+                gCourageGreenMin = BYTE(9);
+                gCourageBlueMin = BYTE(10);
+                gCourageAlphaMin = BYTE(11);
+                gCourageRedMax = BYTE(12);
+                gCourageGreenMax = BYTE(13);
+                gCourageBlueMax = BYTE(14);
+                gCourageAlphaMax = BYTE(15);
+                gHudSpriteRed = BYTE(16);
+                gHudSpriteGreen = BYTE(17);
+                gHudSpriteBlue = BYTE(18);
+                gHudSpriteAlpha = BYTE(19);
+                gCourageRed = gCourageRedMax;
+                gCourageGreen = gCourageGreenMax;
+                gCourageBlue = gCourageBlueMax;
+                gCourageAlpha = gCourageAlphaMax;
+                if (gCourageRedStep) {
+                    gCourageRed++;
                 }
-                if (D_800BBA1C) {
-                    D_800BBA15++;
+                if (gCourageGreenStep) {
+                    gCourageGreen++;
                 }
-                if (D_800C0DEC) {
-                    D_800C0E08++;
+                if (gCourageBlueStep) {
+                    gCourageBlue++;
                 }
-                if (D_800BFB84) {
-                    D_800B5872++;
+                if (gCourageAlphaStep) {
+                    gCourageAlpha++;
                 }
                 pc += 20;
                 break;
             case 0x89:
-                player_start_cue(D_800BBA80, SHORT(2));
+                player_start_cue(gPlayer, SHORT(2));
                 if (state) {
                     if (body) {
                         object_set_update(body, body->update);
@@ -1455,11 +1413,11 @@ fadeComplete:
                 pc += 4;
                 break;
             case 0x8A:
-                D_800BFB88 = 1;
-                D_800BFDA8 = 1;
-                D_800BBB0C = 1;
+                gExitRoom = 1;
+                gStopObjectUpdates = 1;
+                gExitEpisode = 1;
                 done = 1;
-                D_800BB9D0 = SBYTE(1);
+                gEpisodeIndex = SBYTE(1);
                 pc += 4;
                 break;
             case 0x8B:
@@ -1472,7 +1430,7 @@ fadeComplete:
                 if (state && state->shadow) {
                     node_detach(state->shadow);
                     node_attach_child(body, state->joints[SHORT(2)], state->shadow);
-                    body->transformValid = 0;
+                    body->transformsReady = 0;
                     object_build_transforms(body);
                     object_compute_radius(body);
                 }
@@ -1481,9 +1439,9 @@ fadeComplete:
             case 0x8D:
                 if (body) {
                     RoomPoint toward;
-                    toward.x = D_800BBA80->actor.position.x - body->position.x;
+                    toward.x = gPlayer->actor.position.x - body->position.x;
                     toward.y = 0;
-                    toward.z = D_800BBA80->actor.position.z - body->position.z;
+                    toward.z = gPlayer->actor.position.z - body->position.z;
                     body->angles.y = heading_integer(0, 0, -toward.z, toward.x);
                     REBUILD(body);
                 }
@@ -1505,7 +1463,7 @@ fadeComplete:
             /* Approach either the player or the actor that triggered the event. */
             case 0x90:
                 if (body && state) {
-                    start_actor_approach((ApproachCommand *)pc, body, state, &D_800BBA80->actor);
+                    start_actor_approach((ApproachCommand *)pc, body, state, &gPlayer->actor);
                 }
                 pc += 24;
                 break;
@@ -1516,15 +1474,15 @@ fadeComplete:
                 pc += 24;
                 break;
             case 0x92:
-                copy_string(D_800BB2B0, D_800C0DD8);
-                copy_string(D_800C0DD8, NAME(4));
-                copy_string(D_800BB028, NAME(20));
+                copy_string(gPreviousRoomName, gRoomName);
+                copy_string(gRoomName, NAME(4));
+                copy_string(gEntranceName, NAME(20));
                 pc += 36;
                 break;
             case 0x93:
-                D_800BB0A0 = SHORT(2);
-                copy_string(D_800B2FD8, NAME(4));
-                D_800B2E40 = resource_load_secondary(D_800C0D88, NAME(4));
+                gHorizonOffset = SHORT(2);
+                copy_string(gHorizonName, NAME(4));
+                gHorizonSprite = resource_load_secondary(gResourceCatalog, NAME(4));
                 pc += 20;
                 break;
             case 0x94:
@@ -1535,10 +1493,10 @@ fadeComplete:
                         state->song = NULL;
                     }
                     state->song = resource_allocate_high(
-                        D_80086630[track].end - D_80086630[track].start);
+                        gSongTable[track].end - gSongTable[track].start);
                     if (state->song) {
-                        resource_rom_transfer(D_80086630[track].start, state->song,
-                                              D_80086630[track].end - D_80086630[track].start);
+                        resource_rom_transfer(gSongTable[track].start, state->song,
+                                              gSongTable[track].end - gSongTable[track].start);
                         state->songHandle = music_start_song(state->song);
                     }
                 }
@@ -1548,23 +1506,23 @@ fadeComplete:
                 body->angles.x += SHORT(2);
                 body->angles.y += SHORT(4);
                 body->angles.z += SHORT(6);
-                body->transformValid = 0;
+                body->transformsReady = 0;
                 pc += 8;
                 break;
             case 0x96:
                 body->position.x += SHORT(2);
                 body->position.y += SHORT(4);
                 body->position.z += SHORT(6);
-                body->transformValid = 0;
+                body->transformsReady = 0;
                 state->floor = NULL;
                 pc += 8;
                 break;
             case 0x97:
-                D_800BB004 = 1;
-                D_800BB0B4 = 0;
-                D_800BFB88 = 1;
-                D_800BBB0C = 1;
-                D_800BB0E8 = 1;
+                gCreditsRequested = 1;
+                gLoadSaveRequested = 0;
+                gExitRoom = 1;
+                gExitEpisode = 1;
+                gReturnToTitle = 1;
                 pc += 4;
                 break;
             case 0x98:

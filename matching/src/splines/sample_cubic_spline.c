@@ -13,7 +13,10 @@ void sample_cubic_spline(Spline *spline, s32 index, f32 t, Float3 *result)
     f32 w2 = (((t * -3 + 3) * t + 3) * t + 1) / 6;
     f32 w3 = t * t * t / 6;
 
-    result->x = w0 * spline->points[a].x + w1 * spline->points[b].x + w2 * spline->points[c].x + w3 * spline->points[d].x;
-    result->y = w0 * spline->points[a].y + w1 * spline->points[b].y + w2 * spline->points[c].y + w3 * spline->points[d].y;
-    result->z = w0 * spline->points[a].z + w1 * spline->points[b].z + w2 * spline->points[c].z + w3 * spline->points[d].z;
+    result->x = w0 * spline->points[a].x + w1 * spline->points[b].x +
+                w2 * spline->points[c].x + w3 * spline->points[d].x;
+    result->y = w0 * spline->points[a].y + w1 * spline->points[b].y +
+                w2 * spline->points[c].y + w3 * spline->points[d].y;
+    result->z = w0 * spline->points[a].z + w1 * spline->points[b].z +
+                w2 * spline->points[c].z + w3 * spline->points[d].z;
 }

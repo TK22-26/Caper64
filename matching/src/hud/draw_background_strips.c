@@ -63,5 +63,5 @@ void draw_background_strips(ScreenSprite *sprite, s32 x, s32 y, s32 width, s32 h
         remaining -= rows;
         drawn += advance;
     }
-    EMIT(0xDE000000, (u32)D_0008FFD0);
+    EMIT(0xDE000000, (u32)gSpriteSetupList);
 }

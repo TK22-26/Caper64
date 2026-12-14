@@ -10,7 +10,7 @@ static inline void update_projection(ScreenViewport *view) {
     /* Each projection caller reserves eight unused bytes between the call area and saved s0. */
     u8 reserved[8];
     s32 halfAngle = (view->fieldOfView & 0xFFE) >> 1;
-    s32 cotangent = (D_80089EE0[halfAngle].cosine << 12) / D_80089EE0[halfAngle].sine;
+    s32 cotangent = (gSinCosTableQ12[halfAngle].cosine << 12) / gSinCosTableQ12[halfAngle].sine;
     s32 horizontal = (cotangent << 12) / view->aspect;
 
     (void)reserved;

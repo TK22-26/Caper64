@@ -3,9 +3,9 @@
 
 void stop_audio_mixer(void)
 {
-    if (D_80090660 != NULL) {
+    if (gActiveMixer != NULL) {
         clear_mixer_players();
-        D_80090660 = NULL;
-        AUDIO_MIXER = NULL;
+        gActiveMixer = NULL;
+        gAudioMixer = NULL;
     }
 }

@@ -6,7 +6,7 @@ void move_pursuer(Pursuer *pursuer, PursuitState *ride) {
     Triangle *next;
 
     movement = pursuer->actor.velocity;
-    move_on_triangle_mesh(D_800B2F70, ride->floor, &next, &pursuer->actor.position,
+    move_on_triangle_mesh(gRoomMesh, ride->floor, &next, &pursuer->actor.position,
                           &movement, &adjusted, 90, 0);
     pursuer->actor.velocity = movement;
     ride->floor = next;
@@ -14,5 +14,5 @@ void move_pursuer(Pursuer *pursuer, PursuitState *ride) {
     pursuer->actor.position.x += movement.x / 4096;
     pursuer->actor.position.y += movement.y / 4096;
     pursuer->actor.position.z += movement.z / 4096;
-    pursuer->actor.transformValid = 0;
+    pursuer->actor.transformsReady = 0;
 }

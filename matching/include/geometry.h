@@ -74,7 +74,10 @@ typedef struct {
     MeshRecord52 *records52;
 } MeshIndex;
 
-extern Triangle *D_800B0640;
+extern Triangle *gWalkMeshTriangles;
+
+MeshRecord52 *find_mesh_record_52(MeshIndex *index, const char *name);
+MeshRecord108 *find_mesh_record_108(MeshIndex *index, const char *name);
 
 s32 intersect_edge_ab(Triangle *face, Float3 *from, Float3 *to,
                       Float3 *hit, Float3 *normal, f32 radius);
@@ -117,7 +120,6 @@ s32 plane_height(Triangle *face, Vector3 *point);
 void project_plane_xz(Triangle *face, Vector3 *point, Vector3 *result);
 void load_triangle_mesh(void *data);
 Triangle *find_floor_triangle(void *navigation, Vector3 *position);
-s32 compare_strings(const char *a, const char *b);
 s32 offset_edge_intersection(Float3 *from, Float3 *to, Float3 *a, Float3 *b,
                              Float3 *normal, Float3 *hit, f32 radius);
 s32 edge_cap_intersection(Float3 *from, Float3 *to, Float3 *a, Float3 *b,
@@ -125,7 +127,6 @@ s32 edge_cap_intersection(Float3 *from, Float3 *to, Float3 *a, Float3 *b,
 s32 clockwise_or_collinear(f32 ax, f32 az, f32 bx, f32 bz, f32 cx, f32 cz);
 f32 distance_xz(Float3 *a, Float3 *b);
 f32 distance_float3(Float3 *a, Float3 *b);
-f32 sqrtf(f32 value);
 
 s32 initialize_splines(SplineSet *set);
 void free_spline_lengths(SplineSet *set);
@@ -139,5 +140,7 @@ void set_spline_speed(SplineCursor *cursor, f32 speed);
 void initialize_spline_cursor(SplineCursor *cursor, Spline *path, s32 index, f32 t,
                               s32 direction, s32 repeat, f32 speed, s32 pitch, s32 yaw);
 void spline_position_and_angles(SplineCursor *cursor, Float3 *position, Vector3 *angles);
+
+void separate_from_walls(void *navigation, Triangle *current, Vector3 *point, Vector3 *out, s32 range);
 
 #endif

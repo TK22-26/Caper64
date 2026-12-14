@@ -3,15 +3,13 @@
 #include "sdk/timers.h"
 #include "sdk/devices.h"
 
-extern DeviceManager D_80090A00;
-extern Thread D_800B1B28;
-extern u64 D_800B1CE0[512];
-extern MessageQueue D_800B2CE0;
-extern void *D_800B2CF8[5];
-extern DeviceMessage D_800B2D10;
-extern DeviceMessage D_800B2D28;
-
-void video_manager_loop(void *argument);
+extern DeviceManager gViManager;
+extern Thread gViManagerThread;
+extern u64 gViManagerStack[512];
+extern MessageQueue gViEventQueue;
+extern void *gViEventMessages[5];
+extern DeviceMessage gViRetraceMessage;
+extern DeviceMessage gViTimerMessage;
 
 void create_video_manager(s32 priority)
 {
@@ -20,21 +18,21 @@ void create_video_manager(s32 priority)
     MessageQueue *events;
     u32 saved;
 
-    if (D_80090A00.active) {
+    if (gViManager.active) {
         return;
     }
     initialize_timers();
-    events = &D_800B2CE0;
-    VIDEO_OFFSET = 0;
-    create_message_queue(events, D_800B2CF8, 5);
-    D_800B2D10.type = VIDEO_RETRACE;
-    D_800B2D10.priority = 0;
-    D_800B2D10.reply = NULL;
-    D_800B2D28.type = VIDEO_TIMER;
-    D_800B2D28.priority = 0;
-    D_800B2D28.reply = NULL;
-    register_event(7, events, &D_800B2D10);
-    register_event(3, events, &D_800B2D28);
+    events = &gViEventQueue;
+    gVerticalOffset = 0;
+    create_message_queue(events, gViEventMessages, 5);
+    gViRetraceMessage.type = VIDEO_RETRACE;
+    gViRetraceMessage.priority = 0;
+    gViRetraceMessage.reply = NULL;
+    gViTimerMessage.type = VIDEO_TIMER;
+    gViTimerMessage.priority = 0;
+    gViTimerMessage.reply = NULL;
+    register_event(7, events, &gViRetraceMessage);
+    register_event(3, events, &gViTimerMessage);
 
     restorePriority = -1;
     oldPriority = get_thread_priority(NULL);
@@ -43,17 +41,17 @@ void create_video_manager(s32 priority)
         set_thread_priority(NULL, priority);
     }
     saved = disable_interrupts();
-    D_80090A00.active = 1;
-    D_80090A00.thread = &D_800B1B28;
-    D_80090A00.commands = events;
-    D_80090A00.events = events;
-    D_80090A00.access = NULL;
-    D_80090A00.dma = NULL;
-    D_80090A00.handleDma = NULL;
-    initialize_thread(&D_800B1B28, 0, video_manager_loop, &D_80090A00,
-                      &D_800B1CE0[512], priority);
+    gViManager.active = 1;
+    gViManager.thread = &gViManagerThread;
+    gViManager.commands = events;
+    gViManager.events = events;
+    gViManager.access = NULL;
+    gViManager.dma = NULL;
+    gViManager.handleDma = NULL;
+    initialize_thread(&gViManagerThread, 0, video_manager_loop, &gViManager,
+                      &gViManagerStack[512], priority);
     initialize_video_contexts();
-    start_thread(&D_800B1B28);
+    start_thread(&gViManagerThread);
     restore_interrupts(saved);
     if (restorePriority != -1) {
         set_thread_priority(NULL, restorePriority);

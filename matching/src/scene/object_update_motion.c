@@ -8,7 +8,7 @@ void object_update_motion(SceneObject *object)
     if (!object->transformsReady) {
         object_build_transforms(object);
     }
-    if (!object->moving) {
+    if (!object->motionReady) {
         for (node = object->nodes; node; node = node->next) {
             if (node->data->counts.packed) {
                 /* Prime the previous center when buffers are first created. */
@@ -18,6 +18,6 @@ void object_update_motion(SceneObject *object)
                 node_update_motion(node);
             }
         }
-        object->moving = 1;
+        object->motionReady = 1;
     }
 }

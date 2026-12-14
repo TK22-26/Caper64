@@ -5,7 +5,7 @@ s32 pi_submit_request(PiHandle *handle, DeviceMessage *message, s32 direction)
 {
     s32 result;
 
-    if (!PI_MANAGER.active) {
+    if (!gPiManager.active) {
         return -1;
     }
     message->handle = handle;

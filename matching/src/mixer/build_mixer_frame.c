@@ -8,28 +8,28 @@ AudioCommand *build_mixer_frame(AudioCommand *commands, s32 *count, u32 address,
     AudioPlayer *player;
     s32 block;
 
-    if (!AUDIO_MIXER->players) {
+    if (!gAudioMixer->players) {
         *count = 0;
         return commands;
     }
 
-    player = AUDIO_MIXER->players;
-    while (player->time - AUDIO_MIXER->time < samples) {
-        AUDIO_MIXER->nextTime = player->time & ~15;
+    player = gAudioMixer->players;
+    while (player->time - gAudioMixer->time < samples) {
+        gAudioMixer->nextTime = player->time & ~15;
         player->time += mixer_samples(player->handler(player));
     }
 
-    AUDIO_MIXER->nextTime &= ~15;
+    gAudioMixer->nextTime &= ~15;
     while (samples > 0) {
-        block = AUDIO_MIXER->blockSize;
+        block = gAudioMixer->blockSize;
         if (samples < block) {
             block = samples;
         }
-        AUDIO_MIXER->destination = output;
-        cursor = write_audio_buffer(AUDIO_MIXER->time, cursor);
+        gAudioMixer->destination = output;
+        cursor = write_audio_buffer(gAudioMixer->time, cursor);
         samples -= block;
         output += 2 * block;
-        AUDIO_MIXER->time += block;
+        gAudioMixer->time += block;
     }
     *count = cursor - commands;
     recycle_mixer_voices();

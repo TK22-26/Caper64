@@ -9,7 +9,7 @@ AudioCommand *mix_output_channels(s32 time, AudioCommand *commands)
         cmd->op = 0x02000000 | 0x4E0;
         cmd->argument = MIXER_BLOCK * 4;
     }
-    cursor = AUDIO_MIXER->main->pull(time, cursor);
+    cursor = gAudioMixer->main->pull(time, cursor);
     {
         AudioCommand *cmd = cursor++;
         cmd->op = 0x0C000000 | 0x7FFF;

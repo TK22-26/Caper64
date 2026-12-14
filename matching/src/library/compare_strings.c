@@ -1,4 +1,5 @@
 #include "common.h"
+#include "game_strings.h"
 
 s32 compare_strings(const char *first, const char *second)
 {

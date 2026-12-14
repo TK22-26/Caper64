@@ -1,4 +1,5 @@
 #include "common.h"
+#include "heap.h"
 
 void resource_copy_bytes(const void *source, void *destination, u32 size)
 {

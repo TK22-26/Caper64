@@ -1,8 +1,8 @@
 /* Cooperative yield saves the running thread's callee-saved registers.
  * The dispatcher returns through EPC, so use RA as the resumption PC and
  * set EXL in the stored COP0 Status. A0 holds the optional wait queue. */
-    lui     $a1, %hi(D_800909E0)
-    lw      $a1, %lo(D_800909E0)($a1)
+    lui     $a1, %hi(gRunningThread)
+    lw      $a1, %lo(gRunningThread)($a1)
     mfc0    $t0, $12
     ori     $t0, $t0, 2
     sw      $t0, 0x118($a1)
@@ -39,8 +39,8 @@
     andi    $t1, $k1, 0xFF00
     beq     $t1, $zero, .Lsave_thread_context_rcp_mask
      nop
-    lui     $t0, %hi(D_80091BD0)
-    addiu   $t0, $t0, %lo(D_80091BD0)
+    lui     $t0, %hi(gGlobalInterruptMask)
+    addiu   $t0, $t0, %lo(gGlobalInterruptMask)
     lw      $t0, 0($t0)
     addiu   $at, $zero, -1
     xor     $t0, $t0, $at
@@ -58,8 +58,8 @@
     lw      $k1, 12($k1)
     beq     $k1, $zero, .Lsave_thread_context_queue
      nop
-    lui     $k0, %hi(D_80091BD0)
-    addiu   $k0, $k0, %lo(D_80091BD0)
+    lui     $k0, %hi(gGlobalInterruptMask)
+    addiu   $k0, $k0, %lo(gGlobalInterruptMask)
     lw      $k0, 0($k0)
     srl     $k0, $k0, 16
     addiu   $at, $zero, -1

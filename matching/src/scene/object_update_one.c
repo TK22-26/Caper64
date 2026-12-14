@@ -1,15 +1,15 @@
 #include "scene_object.h"
 
-extern ObjectWatch D_80095BE8;
+extern ObjectWatch gObjectUpdateWatch;
 
 void object_update_one(SceneObject *object)
 {
-    D_80095BE8.notify = object_watch_successor;
+    gObjectUpdateWatch.notify = object_watch_successor;
     if (object) {
-        object_watch(object->next, &D_80095BE8);
+        object_watch(object->updateNext, &gObjectUpdateWatch);
         if (!object->paused) {
             object->update(object);
         }
-        object_unwatch(&D_80095BE8);
+        object_unwatch(&gObjectUpdateWatch);
     }
 }

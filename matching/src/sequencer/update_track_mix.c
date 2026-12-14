@@ -11,9 +11,9 @@ void update_track_mix(MusicTrack *track, s32 index)
         volume = 0x7FFF;
     }
     if (!track->effects) {
-        volume *= D_800B067E;
+        volume *= gMusicMasterVolume;
     } else {
-        volume *= D_800B067C;
+        volume *= gEffectsMasterVolume;
     }
     volume >>= 15;
     if (track->fade != -1) {
@@ -21,11 +21,11 @@ void update_track_mix(MusicTrack *track, s32 index)
     }
     if (volume != track->lastVolume) {
         track->lastVolume = volume;
-        set_voice_volume(&D_800B0668[index], volume, D_800B0678);
+        set_voice_volume(&gSequenceVoices[index], volume, gMusicTickMicroseconds);
     }
     volume = ((track->pan * track->balance) >> 7) & 0x7F;
     if (volume != track->lastPan) {
         track->lastPan = volume;
-        set_voice_pan(&D_800B0668[index], volume);
+        set_voice_pan(&gSequenceVoices[index], volume);
     }
 }

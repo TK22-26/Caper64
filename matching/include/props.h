@@ -48,4 +48,10 @@ void tick_falling_prop(RoomActor *actor);
 ThrowingActor *spawn_prop_toss(TossSetup *setup);
 FallingProp *spawn_falling_prop(FallingSetup *setup);
 
+void enable_prop_toss(ThrowingActor *self);
+void disable_prop_toss(ThrowingActor *self);
+s32 test_prop_contact(RoomActor *prop, RoomActor *other);
+void animate_room_prop(RoomProp *prop);
+s32 handle_prop_contact(RoomActor *prop, RoomActor *other);
+
 #endif

@@ -179,6 +179,32 @@ class TestMap(unittest.TestCase):
             with self.subTest(index=invalid), self.assertRaises(Problem):
                 project.module_map(invalid, ['first'])
 
+    def test_shared_symbol_layout(self):
+        """Some code indexes a table, other code names an entry directly."""
+        groups = {
+            'gPlayer': 4, 'gFallingPropHead': 10, 'gScriptActorHead': 12,
+            'gCutsceneActorHead': 15, 'gRiderGroupHead': 17,
+        }
+        boundaries = [
+            ('gDefaultBankRomEnd', 'gDefaultSamplesRomStart'),
+            ('gEffectBankRomEnd', 'gEffectTableRomStart'),
+            ('gSharedTextRomEnd', 'gInspectionTextRomStart'),
+            ('gInspectionTextRomEnd', 'gItemTextRomStart'),
+            ('gCatalogRomEnd', 'gSecondaryRomStart'),
+        ]
+        for rom in revisions():
+            target = Target(rom)
+            symbols = target.addresses()
+            for entry, slot in groups.items():
+                with self.subTest(rev=target.rev, symbol=entry):
+                    self.assertEqual(symbols[entry], symbols['gActorGroups'] + 4 * slot)
+            for font in ('gGameFont', 'gPakFont'):
+                with self.subTest(rev=target.rev, symbol=font):
+                    self.assertEqual(symbols[font + 'Texture'], symbols[font] + 0x10)
+            for end, start in boundaries:
+                with self.subTest(rev=target.rev, boundary=end):
+                    self.assertEqual(symbols[end], symbols[start])
+
     def test_reviewed_layout(self):
         for rom in revisions():
             target = Target(rom)

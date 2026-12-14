@@ -36,14 +36,14 @@ AudioCommand *pull_legacy_envelope(AudioFilter *filter, s16 *offset, s32 count, 
             env->duration = start->duration;
             env->volume = (start->volume * start->volume) >> 15;
             env->pan = start->pan;
-            env->dry = PAN_GAIN[start->mix];
-            env->wet = PAN_GAIN[127 - start->mix];
+            env->dry = gLegacyPanGain[start->mix];
+            env->wet = gLegacyPanGain[127 - start->mix];
             if (start->duration) {
                 env->left = 1;
                 env->right = 1;
             } else {
-                env->left = (env->volume * PAN_GAIN[env->pan]) >> 15;
-                env->right = (env->volume * PAN_GAIN[127 - env->pan]) >> 15;
+                env->left = (env->volume * gLegacyPanGain[env->pan]) >> 15;
+                env->right = (env->volume * gLegacyPanGain[127 - env->pan]) >> 15;
             }
             if (base->source != NULL) {
                 base->source->set(base->source, SET_PITCH, start->pitch);
@@ -55,8 +55,8 @@ AudioCommand *pull_legacy_envelope(AudioFilter *filter, s16 *offset, s32 count, 
         case SET_EFFECT_MIX:
             cursor = mix_legacy_envelope(env, &input, &output, samples, time, cursor);
             if (env->elapsed >= env->duration) {
-                env->leftTarget = (env->volume * PAN_GAIN[env->pan]) >> 15;
-                env->rightTarget = (env->volume * PAN_GAIN[127 - env->pan]) >> 15;
+                env->leftTarget = (env->volume * gLegacyPanGain[env->pan]) >> 15;
+                env->rightTarget = (env->volume * gLegacyPanGain[127 - env->pan]) >> 15;
                 env->elapsed = env->duration;
                 env->left = env->leftTarget;
                 env->right = env->rightTarget;
@@ -81,8 +81,8 @@ AudioCommand *pull_legacy_envelope(AudioFilter *filter, s16 *offset, s32 count, 
                 env->duration = env->head->duration;
             }
             if (env->head->type == SET_EFFECT_MIX) {
-                env->dry = PAN_GAIN[env->head->value.number];
-                env->wet = PAN_GAIN[127 - env->head->value.number];
+                env->dry = gLegacyPanGain[env->head->value.number];
+                env->wet = gLegacyPanGain[127 - env->head->value.number];
             }
             env->first = 1;
             break;
@@ -100,7 +100,7 @@ AudioCommand *pull_legacy_envelope(AudioFilter *filter, s16 *offset, s32 count, 
             break;
         case 0: { /* Release the physical voice. */
             AudioUpdate *release = env->head;
-            AudioSynth *synth = AUDIO_SYNTH;
+            AudioSynth *synth = gAudioSynth;
 
             ((AudioVoice *)release->value.wave)->offset = 0;
             retire_voice(synth, release->value.wave);

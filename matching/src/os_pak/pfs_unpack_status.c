@@ -4,7 +4,7 @@
 void pfs_unpack_status(s32 port, PadStatus *status)
 {
     PakQuery reply;
-    u8 *data = (u8 *)&PAK_BUFFER;
+    u8 *data = (u8 *)&gPakCommandBuffer;
     s32 i;
 
     for (i = 0; i < port; i++) {

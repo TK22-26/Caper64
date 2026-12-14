@@ -7,11 +7,11 @@ s32 pfs_status(MessageQueue *queue, s32 port)
     void *message;
     s32 result;
 
-    INODE_CACHE_BANK = 0xFA;
+    gInodeCacheBank = 0xFA;
     pfs_pack_status(port, PAD_QUERY);
-    serial_start_dma(DMA_WRITE, &PAK_BUFFER);
+    serial_start_dma(DMA_WRITE, &gPakCommandBuffer);
     receive_message(queue, &message, BLOCK);
-    result = serial_start_dma(DMA_READ, &PAK_BUFFER);
+    result = serial_start_dma(DMA_READ, &gPakCommandBuffer);
     receive_message(queue, &message, BLOCK);
     pfs_unpack_status(port, &status);
     if ((status.status & 1) && (status.status & 2)) {

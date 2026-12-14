@@ -30,7 +30,6 @@ void emit_rectangle_bounds(TextClip *rect, u8 r, u8 g, u8 b, u8 a);
 void draw_font_line(ScreenFont *font, s32 x, s32 y, const char *text,
                     u8 r, u8 g, u8 b, u8 a);
 void load_glyph_tile(ScreenFont *font, u8 index);
-extern u32 string_length(const char *text);
 extern u32 glyph_width(ScreenFont *font, u8 character);
 extern u32 text_span_width(ScreenFont *font, const char *text, u32 length);
 extern void draw_font_span(ScreenFont *font, s32 x, s32 y, const char *text, u32 length,
@@ -48,5 +47,8 @@ void draw_wrapped_text(ScreenFont *font, const char *text, TextAlign align,
 void draw_text_line(ScreenFont *font, const char *text, u32 length, TextAlign align,
                     s32 left, s32 baseline, s32 width, s32 height,
                     u8 r, u8 g, u8 b, u8 a);
+
+s32 bind_font_textures(void);
+u32 text_line_width(ScreenFont *font, const char *text);
 
 #endif

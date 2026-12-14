@@ -1,7 +1,7 @@
 /* Search the entire address-ordered free list. Save the latest fit
  * in t0 and its remainder, predecessor and successor in t2..t4. */
-    lui     $v0, %hi(D_800C0E0C)
-    lw      $v0, %lo(D_800C0E0C)($v0)
+    lui     $v0, %hi(gHeapFreeList)
+    lw      $v0, %lo(gHeapFreeList)($v0)
     addiu   $a0, $a0, 31
     beqz    $v0, .Lhigh_empty
      srl    $a0, $a0, 4
@@ -35,13 +35,13 @@
     beqz    $a1, .Lhigh_whole
      nop
     /* Split the allocation off the top. Its link now holds the caller. */
-    lui     $t1, %hi(D_800BB870)
-    lw      $t1, %lo(D_800BB870)($t1)
+    lui     $t1, %hi(gHeapAllocationCount)
+    lw      $t1, %lo(gHeapAllocationCount)($t1)
     addu    $t8, $v0, $a1
     addu    $t9, $v0, $zero
     addiu   $t1, $t1, 1
-    lui     $at, %hi(D_800BB870)
-    sw      $t1, %lo(D_800BB870)($at)
+    lui     $at, %hi(gHeapAllocationCount)
+    sw      $t1, %lo(gHeapAllocationCount)($at)
     sw      $a0, 0($t8)
     sw      $ra, 4($t8)
     beqz    $a2, .Lhigh_split_head
@@ -51,24 +51,24 @@
     jr      $ra
      sw     $a3, 4($t9)
 .Lhigh_split_head:
-    lui     $at, %hi(D_800C0E0C)
-    sw      $t9, %lo(D_800C0E0C)($at)
+    lui     $at, %hi(gHeapFreeList)
+    sw      $t9, %lo(gHeapFreeList)($at)
     sw      $a1, 0($t9)
     jr      $ra
      sw     $a3, 4($t9)
 
 .Lhigh_unlink_head:
-    lui     $at, %hi(D_800C0E0C)
-    sw      $a3, %lo(D_800C0E0C)($at)
+    lui     $at, %hi(gHeapFreeList)
+    sw      $a3, %lo(gHeapFreeList)($at)
     jr      $ra
      nop
 .Lhigh_whole:
-    lui     $t1, %hi(D_800BB870)
-    lw      $t1, %lo(D_800BB870)($t1)
+    lui     $t1, %hi(gHeapAllocationCount)
+    lw      $t1, %lo(gHeapAllocationCount)($t1)
     sw      $a0, 0($v0)
     addiu   $t1, $t1, 1
-    lui     $at, %hi(D_800BB870)
-    sw      $t1, %lo(D_800BB870)($at)
+    lui     $at, %hi(gHeapAllocationCount)
+    sw      $t1, %lo(gHeapAllocationCount)($at)
     sw      $ra, 4($v0)
     addu    $t0, $v0, $a0
     beqz    $a2, .Lhigh_unlink_head

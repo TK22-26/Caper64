@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "catalog.h"
+#include "game_strings.h"
 
 static __inline__ s32 relocate_primary(ResourceCatalog *catalog, void *data, s32 commands)
 {

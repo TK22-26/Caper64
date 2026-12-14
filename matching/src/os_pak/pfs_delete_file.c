@@ -1,7 +1,6 @@
 #include "common.h"
 #include "sdk/pfs.h"
-
-void clear_bytes(void *buffer, s32 count);
+#include "sdk/memory.h"
 
 s32 pfs_delete_file(Pak *pak, u16 company, u32 game, const u8 *name, const u8 *extension)
 {

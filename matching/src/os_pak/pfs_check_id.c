@@ -1,5 +1,6 @@
 #include "common.h"
 #include "sdk/pfs.h"
+#include "sdk/memory.h"
 
 s32 pfs_check_id(Pak *pak)
 {

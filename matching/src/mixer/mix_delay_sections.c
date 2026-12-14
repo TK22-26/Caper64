@@ -4,7 +4,7 @@
 AudioCommand *mix_delay_sections(s32 time, AudioCommand *commands)
 {
     AudioCommand *cursor = commands;
-    DelayEffect *effect = AUDIO_MIXER->aux->effect;
+    DelayEffect *effect = gAudioMixer->aux->effect;
     s16 input = 0;
     s16 output = MIXER_BLOCK * 2;
     s16 mixed = 0x930;

@@ -2,6 +2,8 @@
 #include "screen_graphics.h"
 #include "screen_text.h"
 #include "scheduler.h"
+#include "game_strings.h"
+#include "sequence/playback.h"
 
 enum { RETRACE = 1, FRAME_DONE = 2, PRE_NMI = 3 };
 
@@ -16,25 +18,20 @@ typedef struct {
     char text[4];
 } ChoiceMarker;
 
-extern PakDialog D_80087310[];
-extern ScreenFont D_8008660C;
-extern const char D_80087218[], D_8008723C[], D_80087254[], D_800872F8[];
-extern const ChoiceMarker D_80093CD0;
-extern const char D_80093CD4[], D_80093CE8[];
-extern ScreenViewport D_800BFDB0[];
-
-void emit_rectangle_bounds(TextClip *rect, u8 r, u8 g, u8 b, u8 a);
-void music_stop_group(s32 group, s32 fade);
-u32 text_line_width(ScreenFont *font, const char *text);
-void set_video_blackout(u8 black);
-void scheduler_request_reset(SceneScheduler *scheduler);
+extern PakDialog gPakDialogs[];
+extern ScreenFont gPakFont;
+extern const char gPakSkipSaveLoad[], gPakSkipSave[], gPakSkipLoad[], gPakReturnToOptions[];
+extern const ChoiceMarker gPakChoiceMarker;
+extern const char gPakExitHint[], gPakSelectHint[];
+extern ScreenViewport gOverlayViewport[];
 
 #define ENABLED(index) (dialog->choices[(index)] && !(dialog->disabled & (1u << (index))))
-#define PRESSED(button) ((D_800BFB50.buttons & (button)) && !(D_800BAFC0.buttons & (button)))
+#define PRESSED(button) ((gPad.buttons & (button)) && !(gPrevPad.buttons & (button)))
 #define CHOICE_LABEL(index) { \
     caption = dialog->choices[(index)]; \
-    if (D_80095284 && (caption == D_80087218 || caption == D_8008723C || caption == D_80087254)) { \
-        caption = D_800872F8; \
+    if (gStartupPakCheckComplete && \
+        (caption == gPakSkipSaveLoad || caption == gPakSkipSave || caption == gPakSkipLoad)) { \
+        caption = gPakReturnToOptions; \
     } \
 }
 
@@ -52,8 +49,8 @@ const char *show_pak_dialog(s32 id, s32 monitor)
     s32 red, green, blue, widthOrAlpha;
 
     for (i = 0;; i++) {
-        if (D_80087310[i].id == id) {
-            dialog = &D_80087310[i];
+        if (gPakDialogs[i].id == id) {
+            dialog = &gPakDialogs[i];
             cursor = dialog->initial;
             choiceIndex = cursor;
             while (!ENABLED(cursor)) {
@@ -77,33 +74,33 @@ const char *show_pak_dialog(s32 id, s32 monitor)
         status = 0;
     }
 
-    D_80086EC4 = 0;
+    gMenuPendingFrames = 0;
     set_video_blackout(1);
-    scheduler_request_reset(&D_800C0E20);
-    while (receive_message(&D_800C07C8, (void **)&message, 0) == -1) {}
-    while (!result || D_80086EC4 > 0) {
-        receive_message(&D_800C07C8, (void **)&message, 1);
+    scheduler_request_reset(&gSceneScheduler);
+    while (receive_message(&gFrameQueue, (void **)&message, 0) == -1) {}
+    while (!result || gMenuPendingFrames > 0) {
+        receive_message(&gFrameQueue, (void **)&message, 1);
         switch (*message) {
         case RETRACE:
-            if (D_800C02D0 & 1) {
+            if (gRetraceCounter & 1) {
                 if (controller_detect_accessory(0, 1)) {
-                    D_800BAFC0 = D_800BFB50;
-                    controller_copy_input(&D_800BFB50);
+                    gPrevPad = gPad;
+                    controller_copy_input(&gPad);
                     if (!result) {
                         if (monitor) {
-                            if ((D_800C02D0 & 3) == 3) {
+                            if ((gRetraceCounter & 3) == 3) {
                                 status = poll_pak_status();
                             } else {
                                 status = initial;
                             }
                         }
                         if (status != initial) {
-                            if (D_80086EBC == 1) {
+                            if (gMenuPage == 1) {
                                 refresh_pak_directory();
                             }
                             result = dialog->choices[dialog->changed];
                         } else {
-                            if (PRESSED(0x800) || (D_800BFB50.y > 64 && D_800BAFC0.y < 64)) {
+                            if (PRESSED(0x800) || (gPad.y > 64 && gPrevPad.y < 64)) {
                                 i = cursor;
                                 do {
                                     if (--i < 0) {
@@ -115,7 +112,7 @@ const char *show_pak_dialog(s32 id, s32 monitor)
                                     }
                                 } while (i != cursor);
                             }
-                            if (PRESSED(0x400) || (D_800BFB50.y < -64 && D_800BAFC0.y > -64)) {
+                            if (PRESSED(0x400) || (gPad.y < -64 && gPrevPad.y > -64)) {
                                 i = cursor;
                                 do {
                                     if (++i >= 4) {
@@ -137,11 +134,11 @@ const char *show_pak_dialog(s32 id, s32 monitor)
                     }
                 }
 
-                if (D_80086EC4 <= 0) {
+                if (gMenuPendingFrames <= 0) {
                     TextClip rect;
 
-                    begin_scene_list(D_800BFDB0, 1);
-                    bind_viewport(D_800BFDB0, 0, 0);
+                    begin_scene_list(gOverlayViewport, 1);
+                    bind_viewport(gOverlayViewport, 0, 0);
                     rect.x = rect.y = 0;
                     rect.width = 480;
                     rect.height = 240;
@@ -150,8 +147,8 @@ const char *show_pak_dialog(s32 id, s32 monitor)
                     y = 40;
                     for (i = 0; i < 6; i++) {
                         if (dialog->message[i]) {
-                            column = (480 - (s32)text_line_width(&D_8008660C, dialog->message[i])) / 2;
-                            draw_font_span(&D_8008660C, column, y, dialog->message[i],
+                            column = (480 - (s32)text_line_width(&gPakFont, dialog->message[i])) / 2;
+                            draw_font_span(&gPakFont, column, y, dialog->message[i],
                                            string_length(dialog->message[i]), 180, 180, 255, 255);
                         }
                         y += 15;
@@ -163,7 +160,7 @@ const char *show_pak_dialog(s32 id, s32 monitor)
                     for (i = 0; i < 4; i++) {
                         if (ENABLED(i)) {
                             CHOICE_LABEL(i);
-                            width = text_line_width(&D_8008660C, caption);
+                            width = text_line_width(&gPakFont, caption);
                             if (width > widthOrAlpha) {
                                 widthOrAlpha = width;
                             }
@@ -173,7 +170,7 @@ const char *show_pak_dialog(s32 id, s32 monitor)
                     choiceIndex = 0;
                     for (i = 0; i < 4; i++) {
                         if (ENABLED(i)) {
-                            ChoiceMarker marker = D_80093CD0;
+                            ChoiceMarker marker = gPakChoiceMarker;
                             red = 196;
                             green = 196;
                             blue = 196;
@@ -182,43 +179,43 @@ const char *show_pak_dialog(s32 id, s32 monitor)
                             if (cursor == i) {
                                 red = green = blue;
                                 blue = 0;
-                                if (D_800C02D0 & 32) {
-                                    widthOrAlpha = 80 + ((D_800C02D0 * 4) & 120);
+                                if (gRetraceCounter & 32) {
+                                    widthOrAlpha = 80 + ((gRetraceCounter * 4) & 120);
                                 } else {
-                                    widthOrAlpha = 200 - ((D_800C02D0 * 4) & 120);
+                                    widthOrAlpha = 200 - ((gRetraceCounter * 4) & 120);
                                 }
                             }
-                            draw_font_span(&D_8008660C, column, y, marker.text, 3, red, green, blue, widthOrAlpha);
+                            draw_font_span(&gPakFont, column, y, marker.text, 3, red, green, blue, widthOrAlpha);
                             CHOICE_LABEL(i);
-                            draw_font_span(&D_8008660C, column + 24, y, caption,
+                            draw_font_span(&gPakFont, column + 24, y, caption,
                                            string_length(caption), red, green, blue, widthOrAlpha);
                             y += 15;
                         }
                     }
                     if (dialog->buttons & 2) {
-                        draw_font_span(&D_8008660C, 50, 220, D_80093CD4, 16, 90, 196, 90, 255);
+                        draw_font_span(&gPakFont, 50, 220, gPakExitHint, 16, 90, 196, 90, 255);
                     }
                     if (dialog->buttons & 1) {
-                        draw_font_span(&D_8008660C, 300, 220, D_80093CE8, 18, 90, 90, 196, 255);
+                        draw_font_span(&gPakFont, 300, 220, gPakSelectHint, 18, 90, 90, 196, 255);
                     }
-                    submit_scene_list(&D_800C07C8);
-                    D_80086EC4++;
+                    submit_scene_list(&gFrameQueue);
+                    gMenuPendingFrames++;
                 }
             }
-            D_800C02D0++;
+            gRetraceCounter++;
             break;
         case FRAME_DONE:
-            D_80086EC4--;
+            gMenuPendingFrames--;
             break;
         case PRE_NMI:
             music_stop_group(3, 0);
-            D_80086EC4 += 3;
+            gMenuPendingFrames += 3;
             break;
         }
     }
     set_video_blackout(1);
-    scheduler_request_reset(&D_800C0E20);
-    D_80086EC4 = 0;
-    D_80086ECC = 2;
+    scheduler_request_reset(&gSceneScheduler);
+    gMenuPendingFrames = 0;
+    gMenuBlackFrames = 2;
     return result;
 }

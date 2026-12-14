@@ -2,6 +2,7 @@
 #define CAPER_ROOM_PAK_H
 
 #include "game_controller.h"
+#include "resources.h"
 #include "sdk/pfs.h"
 
 typedef struct {
@@ -27,15 +28,14 @@ typedef struct {
 enum { PAK_HIDDEN = -1, PAK_VISIBLE = 0, PAK_ANY = 1 };
 enum { PAK_RETRY = PAK_CHANGED, PAK_NEW = PAK_INVALID };
 
-extern PakPanel *D_80086EAC;
-extern u32 D_80086EB0;
-extern PakOption *D_80086EB4;
-extern u32 D_80086EB8;
-extern s32 D_80086ED4;
-extern s32 D_80086EA0;
-extern void *D_80086EA4;
-extern void *D_800C0D88;
-extern Pak D_80094E30[];
+extern PakPanel *gMenuPanels;
+extern u32 gMenuPanelCount;
+extern PakOption *gMenuOptions;
+extern u32 gMenuOptionCount;
+extern s32 gCachedPakStatus;
+extern s32 gMenuPreviewMusicHandle;
+extern void *gMenuPreviewSong;
+extern Pak gMenuPak[];
 
 PakPanel *find_pak_panel(s32 id);
 PakOption *find_pak_option(s32 id, PakOption *options, u32 count, s32 visibility);
@@ -46,11 +46,7 @@ s32 clear_pak_selection(void);
 s32 pak_option_value(s32 id);
 s32 initialize_pak_status(void);
 s32 poll_pak_status(void);
-void controller_lock_serial(void);
-void controller_unlock_serial(void);
-MessageQueue *controller_serial_queue(void);
 s32 controller_detect_accessory(s32 port, s32 accessory);
-s32 pfs_initialize(MessageQueue *queue, Pak *handle, s32 channel);
 
 typedef struct {
     u16 magic;
@@ -67,15 +63,15 @@ enum {
     PAK_SLOT_BYTES = 170, PAK_SLOT_COUNT = 3
 };
 
-extern u16 D_80086E80;
-extern u32 D_80086E84;
-extern u8 D_80086E88[], D_80086E98[];
-extern s32 D_80086EA8;
-extern s32 D_80086EBC, D_80086EC0, D_80086EC4;
-extern s32 D_80086EC8, D_80086ECC, D_80086ED0;
-extern PakHeader D_80094E20;
-extern s32 D_8009527C, D_80095280, D_80095284;
-extern s32 D_800C02D0;
+extern u16 gGameNoteCompanyCode;
+extern u32 gGameNoteGameCode;
+extern u8 gGameNoteName[], gGameNoteExtension[];
+extern s32 gPakManagerForced;
+extern s32 gMenuPage, gMenuMode, gMenuPendingFrames;
+extern s32 gPakAccessInterrupted, gMenuBlackFrames, gLastKnownPakOpenStatus;
+extern PakHeader gGameNoteHeader;
+extern s32 gPakManagerCanceled, gMenuIdleRetraces, gStartupPakCheckComplete;
+extern s32 gRetraceCounter;
 
 enum {
     MENU_START = -1, MENU_BACK = -2, MENU_MOVE = -3, MENU_TICK = -4,
@@ -84,23 +80,21 @@ enum {
 
 s32 navigate_menu_page(s32 start, s32 direction);
 s32 read_menu_input(PadInput *current, PadInput *previous);
-extern PakFileInfo D_80094E98[16];
-extern char D_80095098[16][30], D_80095298[16][44];
-extern s32 D_80095278;
-extern PakOption D_800879C4[];
-extern u32 D_80088150;
+extern PakFileInfo gPakDirectoryFiles[16];
+extern char gPakDirectoryNames[16][30], gPakDirectoryRows[16][44];
+extern s32 gPakFreePages;
+extern PakOption gPakDirectoryOptions[];
+extern u32 gPakDirectoryOptionCount;
 
 s32 refresh_pak_directory(void);
-s32 format_to_string(char *destination, const char *format, ...);
 
-extern s32 D_8008FEF0;
-extern s32 D_80095B40, D_80095B44, D_80095B48;
-extern Pak D_80095B50;
-extern u16 D_80095BB8;
-extern u32 D_80095BBC;
-extern u8 D_80095BC0[16], D_80095BD0[4];
+extern s32 gPakSaveReady;
+extern s32 gPakSlotSize, gPakSlotStride, gPakSlotCount;
+extern Pak gSavePak;
+extern u16 gPakNoteCompanyCode;
+extern u32 gPakNoteGameCode;
+extern u8 gPakNoteName[16], gPakNoteExtension[4];
 
-void resource_copy_bytes(const void *src, void *dst, u32 size);
 s32 pak_find_file(s32 *used);
 s32 pak_read_header(PakHeader *header);
 s32 pak_read_slot(PakHeader *header, u32 slot, void *data);
@@ -112,17 +106,24 @@ s32 resolve_pak_status(s32 status, s32 write, s32 create);
 const char *show_pak_dialog(s32 dialog, s32 selection);
 s32 request_pak_access(s32 flags);
 s32 require_pak_save(void);
+void startup_pak_check(void);
 s32 open_pak_manager(s32 force);
+s32 open_title_menu(void);
+void open_options_menu(void);
 s32 run_menu_pages(s32 mode);
 s32 initialize_menu_page(void);
 void release_menu_page(void);
 void draw_menu_page(void);
 s32 handle_menu_action(s32 action);
 
-extern MessageQueue D_800C07C8;
+extern MessageQueue gFrameQueue;
 
 #define OPEN_GAME_NOTE(write, create) \
-    pak_open((write), (create), D_80086E80, D_80086E84, D_80086E88, D_80086E98, \
-             PAK_SLOT_BYTES, PAK_SLOT_COUNT, &D_80094E20)
+    pak_open((write), (create), gGameNoteCompanyCode, gGameNoteGameCode, gGameNoteName, gGameNoteExtension, \
+             PAK_SLOT_BYTES, PAK_SLOT_COUNT, &gGameNoteHeader)
+
+void load_pak_font(void);
+
+u32 decode_pak_name(u8 *src, u8 *dst, u32 capacity, s32 mask);
 
 #endif

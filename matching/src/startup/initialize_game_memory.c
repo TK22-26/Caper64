@@ -1,12 +1,13 @@
 #include "game_controller.h"
+#include "heap.h"
+#include "startup.h"
 
-s32 resource_arena_initialize(u8 *start, u32 bytes);
-extern u8 D_800C2BE0[];
-extern s32 D_800C0230;
+extern u8 gGameHeapStart[];
+extern s32 gInitialPadCount;
 
 s32 initialize_game_memory(void) {
-    if (resource_arena_initialize(D_800C2BE0, 0x8038F800U - (u32)D_800C2BE0)) {
-        if (controller_initialize(&D_800C0230, 12)) {
+    if (resource_arena_initialize(gGameHeapStart, 0x8038F800U - (u32)gGameHeapStart)) {
+        if (controller_initialize(&gInitialPadCount, 12)) {
             return 1;
         }
     }

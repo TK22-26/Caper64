@@ -2,7 +2,7 @@
 
 s32 dispatch_script_contact(RoomActor *actor, RoomActor *other)
 {
-    switch (other->kind) {
+    switch (other->type) {
     case 4:
         return script_contact_player(actor, other);
     case 12:

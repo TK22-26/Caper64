@@ -7,9 +7,9 @@ s32 music_count_group(s32 mask)
     s32 count;
 
     i = 0;
-    track = D_800B066C;
+    track = gMusicTracks;
     count = 0;
-    for (; i < D_800B0664; i++, track++) {
+    for (; i < gTrackCapacity; i++, track++) {
         if (track->pc && (track->effects ? mask & 1 : mask & 2)) {
             count++;
         }

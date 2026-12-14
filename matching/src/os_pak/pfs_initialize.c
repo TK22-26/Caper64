@@ -1,5 +1,6 @@
 #include "common.h"
 #include "sdk/pfs.h"
+#include "sdk/memory.h"
 
 s32 pfs_initialize(MessageQueue *queue, Pak *pak, s32 port)
 {

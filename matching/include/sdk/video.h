@@ -42,8 +42,7 @@ typedef struct {
 } VideoContext;
 
 /* The boot program records the console's video standard in low memory. */
-extern u32 D_80000300;
-#define VIDEO_STANDARD D_80000300
+extern u32 gVideoStandard;
 enum { VIDEO_PAL, VIDEO_NTSC, VIDEO_MPAL };
 
 enum {
@@ -57,13 +56,9 @@ enum {
     VI_DITHER_FILTER_OFF = 128
 };
 
-extern VideoContext *D_80091CC0;
-extern VideoContext *D_80091CC4;
-extern s32 D_80090A1C;
-
-#define CURRENT_VIDEO D_80091CC0
-#define PENDING_VIDEO D_80091CC4
-#define VIDEO_OFFSET D_80090A1C
+extern VideoContext *gCurrentVideo;
+extern VideoContext *gPendingVideo;
+extern s32 gVerticalOffset;
 
 #define VI_CONTROL (*(volatile u32 *)0xA4400000)
 #define VI_ORIGIN  (*(volatile u32 *)0xA4400004)
@@ -102,5 +97,7 @@ void vi_queue_framebuffer(void *buffer);
 void vi_set_vertical_scale(f32 scale);
 void vi_set_features(u32 features);
 void set_video_blackout(u8 black);
+
+void video_manager_loop(void *argument);
 
 #endif

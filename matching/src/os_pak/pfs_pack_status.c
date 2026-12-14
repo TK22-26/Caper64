@@ -7,9 +7,9 @@ void pfs_pack_status(s32 port, u8 command)
     u8 *data;
     s32 i;
 
-    PAD_COMMAND = PAD_END;
-    PAK_BUFFER.status = 1;
-    data = (u8 *)&PAK_BUFFER;
+    gLastPadCommand = PAD_END;
+    gPakCommandBuffer.status = 1;
+    data = (u8 *)&gPakCommandBuffer;
     request.tx = 1;
     request.rx = 3;
     request.command = command;

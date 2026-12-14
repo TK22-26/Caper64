@@ -22,14 +22,12 @@ enum {
     PLAYER_RETURN_JOINT = 61
 };
 
-extern s32 D_800BB170;
-extern void *D_800B3284, *D_800BB4C0;
-extern const char *D_800B5878;
+extern s32 gPlayerActionBusy;
+extern void *gHudMessageTable, *gInspectionTextDirectory;
+extern const char *gHudMessageKey;
 
 void grant_item(const char *name);
 void move_player_on_floor(RoomActor *actor, RoomPlayerState *state, s32 allowCamera);
 void steer_player(RoomActor *actor, RoomPlayerState *state);
-void initialize_perspective(s32 fieldOfView, s32 aspect, s32 nearClip, s32 farClip,
-                            s32 width, s32 height, s32 left, s32 top, void *view);
 
 #endif

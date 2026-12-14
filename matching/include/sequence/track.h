@@ -130,15 +130,15 @@ typedef struct MusicTrack {
 typedef char TrackSizeCheck[sizeof(MusicTrack) == 0x13C ? 1 : -1];
 
 typedef u8 *TrackCommand(MusicTrack *track, u8 *pc);
-extern TrackCommand *D_800900C0[];
-extern s32 D_800B0664;
-extern SequenceVoice *D_800B0668;
-extern MusicTrack *D_800B066C;
-extern MusicTrack *D_800B0670;
-extern s32 D_800B0674;
-extern s32 D_800B0678;
-extern s32 D_800B0680;
-extern s32 D_800B0684;
+extern TrackCommand *gTrackCommandHandlers[];
+extern s32 gTrackCapacity;
+extern SequenceVoice *gSequenceVoices;
+extern MusicTrack *gMusicTracks;
+extern MusicTrack *gFirstVoiceTrack;
+extern s32 gMusicTicksPerSecond;
+extern s32 gMusicTickMicroseconds;
+extern s32 gNextAudioHandle;
+extern s32 gTrackRandomState;
 
 s32 random_track_variation(s32 range);
 void reset_track_state(MusicTrack *track);
@@ -167,5 +167,7 @@ void set_voice_pan(SequenceVoice *voice, u8 pan);
 void set_voice_pitch(SequenceVoice *voice, f32 pitch);
 void stop_mixer_voice(SequenceVoice *voice);
 void start_mixer_voice(SequenceVoice *voice, void *sample);
+
+s32 music_tick(AudioPlayer *player);
 
 #endif

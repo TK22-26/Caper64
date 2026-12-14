@@ -2,12 +2,12 @@
 
 void release_inventory_buffers(void)
 {
-    if (D_800B595C) {
-        resource_deallocate(D_800B595C);
-        D_800B595C = NULL;
+    if (gInventoryFlags) {
+        resource_deallocate(gInventoryFlags);
+        gInventoryFlags = NULL;
     }
-    if (D_800B587C) {
-        resource_deallocate(D_800B587C);
-        D_800B587C = NULL;
+    if (gSavedInventoryFlags) {
+        resource_deallocate(gSavedInventoryFlags);
+        gSavedInventoryFlags = NULL;
     }
 }

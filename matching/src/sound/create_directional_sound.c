@@ -1,4 +1,6 @@
 #include "sound_source.h"
+#include "heap.h"
+#include "sequence/playback.h"
 
 SoundSource *create_directional_sound(SoundActor *actor, s32 effect, SoundPosition *origin,
                                       s32 angle, s32 spread) {
@@ -16,15 +18,15 @@ SoundSource *create_directional_sound(SoundActor *actor, s32 effect, SoundPositi
         source->actor = actor;
 
         build_sound_cone(source, origin, angle, spread);
-        spatialize_sound(&D_800946F4, origin, &source->volume, &source->pan, &source->distance);
+        spatialize_sound(&gListenerPosition, origin, &source->volume, &source->pan, &source->distance);
         if (!inside_sound_cone(source, &actor->position)) {
             source->volume = 0;
         }
 
         source->handle = music_start_effect_ex(effect, source->volume, source->pan, 0, -1);
         if (source->handle) {
-            source->next = D_800946F0;
-            D_800946F0 = source;
+            source->next = gSoundSourceList;
+            gSoundSourceList = source;
             return source;
         }
         resource_deallocate(source);

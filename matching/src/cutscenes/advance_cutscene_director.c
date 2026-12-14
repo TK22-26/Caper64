@@ -2,11 +2,11 @@
 #include "room_script.h"
 #include "room_runtime.h"
 #include "sdk/controllers.h"
+#include "sequence/playback.h"
 
-extern RoomActor *D_800B3288, *D_800BBA70[];
-extern s32 D_800BAFF0, D_800BB098;
-extern u8 D_800BFB68, D_800BB16C, D_800C0BA2, D_800BAFE0;
-extern PadInput D_800BFB50, D_800BAFC0;
+extern s32 gCutsceneActive, gFadeStepQ16;
+extern u8 gFadeAlpha, gFadeBlue, gFadeGreen, gFadeRed;
+extern PadInput gPad, gPrevPad;
 
 void advance_cutscene_director(CutsceneDirector *director)
 {
@@ -18,14 +18,14 @@ void advance_cutscene_director(CutsceneDirector *director)
     RoomPoint angles;
     Float3 position;
 
-    if (director->actor.suspended) {
+    if (director->actor.parent) {
         return;
     }
     synchronized = finished = 1;
-    if (state->skipped && !D_800B2E44) {
-        D_800BBA70[4]->hidden = 1;
-        D_800B3288->hidden = 1;
-        for (actor = D_800BBA70[12]; actor; actor = actor->next) {
+    if (state->skipped && !gFadeFramesLeft) {
+        gActorGroups[4]->hidden = 1;
+        gItemPreview->hidden = 1;
+        for (actor = gActorGroups[12]; actor; actor = actor->groupNext) {
             RoomScriptState *script = &((RoomScriptActor *)actor)->state;
             if (script->timer) {
                 actor->hidden = 1;
@@ -50,31 +50,31 @@ void advance_cutscene_director(CutsceneDirector *director)
         }
     }
     if (finished) {
-        D_800BBA80->actor.hidden = 0;
-        D_800B3288->hidden = 0;
+        gPlayer->actor.hidden = 0;
+        gItemPreview->hidden = 0;
         object_resume_all();
-        sync_player_heading(D_800BBA80);
+        sync_player_heading(gPlayer);
         for (i = 0; i < state->scene->count; i++) {
             object_destroy(state->actors[i]);
         }
-        D_800BAFF0 = 0;
-        D_800C15C8 = 0;
-        if (D_800BB4C8) {
-            D_800BB4C8 = 0;
-            D_800BB0B4 = 0;
-            D_800BFB88 = 1;
-            D_800BBB0C = 1;
-            D_800BB0E8 = 1;
-            D_800BFDA8 = 1;
+        gCutsceneActive = 0;
+        gCutsceneTrackReady = 0;
+        if (gDemoActive) {
+            gDemoActive = 0;
+            gLoadSaveRequested = 0;
+            gExitRoom = 1;
+            gExitEpisode = 1;
+            gReturnToTitle = 1;
+            gStopObjectUpdates = 1;
         }
         object_destroy(director);
         return;
     }
 
-    if (!state->frame && !D_800BB4C8 &&
-        (D_800BFB50.buttons & 0x1000) && !(D_800BAFC0.buttons & 0x1000)) {
+    if (!state->frame && !gDemoActive &&
+        (gPad.buttons & 0x1000) && !(gPrevPad.buttons & 0x1000)) {
         state->frame = 1;
-        D_800BB014 = 0;
+        gHudMode = 0;
         for (i = 0; i < state->scene->count; i++) {
             track = &state->actors[i]->state;
             if (track->phase == TRACK_PATH) {
@@ -104,12 +104,12 @@ void advance_cutscene_director(CutsceneDirector *director)
                 music_stop_handle(track->soundHandle, 0);
             }
         }
-        if (D_800BFB68 != 255) {
-            D_800B2E44 = 12;
-            D_800BAFE0 = D_800C0BA2 = D_800BB16C = 0;
-            D_800BB098 = ((255 - D_800BFB68) << 16) / D_800B2E44;
+        if (gFadeAlpha != 255) {
+            gFadeFramesLeft = 12;
+            gFadeRed = gFadeGreen = gFadeBlue = 0;
+            gFadeStepQ16 = ((255 - gFadeAlpha) << 16) / gFadeFramesLeft;
         } else {
-            D_800B2E44 = 0;
+            gFadeFramesLeft = 0;
         }
     }
 }

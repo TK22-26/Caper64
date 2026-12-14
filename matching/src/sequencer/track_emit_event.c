@@ -11,8 +11,8 @@ u8 *track_emit_event(MusicTrack *track, u8 *pc)
         /* The callback consumes only the event. Skip both bytes of a long operand. */
         length = ((length & 0x7F) << 8) | *pc++;
     }
-    if ((track->status & 3) == 2 && D_800B06A0) {
-        ((TrackCallback)D_800B06A0)(track->handle, event);
+    if ((track->status & 3) == 2 && gSequenceCallback) {
+        ((TrackCallback)gSequenceCallback)(track->handle, event);
     }
     return pc;
 }

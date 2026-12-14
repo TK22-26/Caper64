@@ -7,20 +7,20 @@ void service_timer_interrupt(void)
     u32 now;
     u32 elapsed;
 
-    if (TIMER_HEAD->next == TIMER_HEAD) {
+    if (gTimerHead->next == gTimerHead) {
         return;
     }
     for (;;) {
-        timer = TIMER_HEAD->next;
-        if (timer == TIMER_HEAD) {
+        timer = gTimerHead->next;
+        if (timer == gTimerHead) {
             set_compare(0);
-            LAST_TIMER_COUNT = 0;
+            gLastTimerCount = 0;
             break;
         }
 
         now = read_count();
-        elapsed = now - LAST_TIMER_COUNT;
-        LAST_TIMER_COUNT = now;
+        elapsed = now - gLastTimerCount;
+        gLastTimerCount = now;
         if (elapsed < timer->remaining) {
             timer->remaining -= elapsed;
             arm_timer_compare(timer->remaining);

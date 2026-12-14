@@ -2,7 +2,7 @@
 
 SceneObject *find_object_by_id(s32 group, s32 id)
 {
-    SceneObject *object = D_800BBA70[group];
+    SceneObject *object = gActorGroups[group];
     s32 found = 0;
     SceneObject *result = NULL;
 

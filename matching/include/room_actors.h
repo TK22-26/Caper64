@@ -2,52 +2,23 @@
 #define CAPER_ROOM_ACTORS_H
 
 #include "geometry.h"
+#include "resources.h"
+#include "scene_object.h"
 #include "screen_graphics.h"
 
 typedef Vector3 RoomPoint;
 
-typedef struct RoomActor RoomActor;
-typedef struct RoomNode RoomNode;
-
-struct RoomActor {
-    s32 flags;
-    s32 kind;
-    u32 reserved08;
-    RoomPoint position;
-    RoomPoint velocity;
-    RoomPoint angles;
-    RoomPoint scale;
-    s32 size;
-    s32 hidden;
-    s32 transformValid;
-    s32 motionValid;
-    s32 paused;
-    RoomNode *root, *nodes;
-    u8 reserved58[0x10];
-    RoomActor *next;
-    s32 suspended;
-    u8 reserved70[0x14];
-    RoomActor *match;
-    u32 reserved88;
-    void (*update)(RoomActor *actor);
-    s32 (*contact)(RoomActor *self, RoomActor *other);
-    u32 reserved94;
-    void (*moveTo)(RoomActor *actor, RoomPoint *position);
-    u32 reserved9C;
-    s32 brightness;
-};
-
+/* Room-specific state follows the same object and node records used by the renderer. */
+typedef SceneObject RoomActor;
+typedef SceneNode RoomNode;
+typedef AnimationClip RoomClip;
 typedef MeshRecord108 RoomShot;
 typedef Triangle RoomFloor;
 
 typedef struct {
-    u32 frameCount;
-} RoomClip;
-
-typedef struct {
     u32 frame;
     RoomClip *clip;
-    void *joints[0];
+    RoomNode *joints[0];
 } RoomPropState;
 
 typedef struct {
@@ -58,7 +29,7 @@ typedef struct {
 typedef struct {
     RoomActor *item;
     RoomPoint eye;
-    u8 camera[0x40];
+    Basis camera;
     RoomFloor *floor;
     s32 timer, zoomStep;
     RoomPoint itemStep;
@@ -71,8 +42,8 @@ typedef struct {
     RoomClip *rest, *hurt, *hurtWeak, *run, *idleA, *idleB;
     RoomClip *pickupLow, *pickupHigh, *walk;
     void *trigger;
-    void *shadow;
-    void *joints[0];
+    RoomNode *shadow;
+    RoomNode *joints[0];
 } RoomPlayerState;
 
 typedef struct {
@@ -85,48 +56,63 @@ typedef struct {
     u32 radius;
     s32 id;
     char name[16];
-    void *joints[0];
+    RoomNode *joints[0];
 } RoomPickup;
 
 typedef struct {
     RoomActor actor;
     u32 pickup;
     s32 step;
-    void *joints[0];
+    RoomNode *joints[0];
 } RoomSnack;
 
-extern RoomPlayer *D_800BBA80;
-extern s32 D_800BAFF4;
-extern s32 D_800B2FE8;
-extern s32 D_80086ED8;
-extern ScreenViewport D_800BB7F0[];
+extern RoomPlayer *gPlayer;
+extern s32 gPlayerCourage;
+extern s32 gCourageBoostActive;
+extern s32 gControlStyle;
+extern ScreenViewport gRoomViewport[];
 
-void animation_apply_frame(RoomActor *actor, void **joints, RoomClip *clip,
-                           u32 frame, void (*sound)(RoomActor *, u16));
 void player_pose_sound(RoomActor *actor, u16 effect);
 void run_player_action(RoomActor *actor, RoomPlayerState *state);
 void advance_player_action(RoomActor *actor, RoomPlayerState *state);
 void steer_camera_relative(RoomActor *actor, RoomPlayerState *state);
 void steer_tank(RoomActor *actor, RoomPlayerState *state);
 void steer_digital(RoomActor *actor, RoomPlayerState *state);
-void update_listener_position(RoomPoint *point);
-void update_listener_orientation(void *camera);
-void oriented_camera_pose_q12(void *camera, RoomPoint *eye, RoomPoint *target, RoomPoint *up);
 void change_clip_planes(s32 fieldOfView, s32 nearClip, s32 farClip, void *viewport);
 void mark_pickup_collected(u32 id);
 s32 pickup_available(u32 id);
 s32 adjust_player_courage(s32 delta);
 s32 contact_test_objects(RoomActor *first, RoomActor *second, RoomPoint *a, RoomPoint *b);
 s32 contact_resolve_motion(RoomPoint *point, RoomPoint *velocity,
-                           RoomPoint *other, RoomPoint *delta, u32 weight);
+                           RoomPoint *other, RoomPoint *delta, s32 weight);
 
-extern void *D_800C02C8[1];
-extern void *D_800C0D88;
+extern Basis *gActiveCamera[1];
 
 s32 default_player_contact(RoomActor *player, RoomActor *other);
 s32 dispatch_player_contact(RoomActor *player, RoomActor *other);
 void apply_camera_lighting(RoomPlayer *player, RoomShot *shot);
-void object_destroy(void *actor);
-s32 play_sound_effect(void *actor, s32 effect, s32 channel, u32 scale);
+
+void begin_courage_boost(void);
+void end_courage_boost(void);
+void set_player_camera(RoomPlayer *player, RoomShot *shot);
+void sync_player_heading(RoomPlayer *player);
+void player_start_pickup(RoomPlayer *player, RoomActor *item);
+
+s32 player_camera_yaw(RoomPlayer *player);
+void pulse_snack(RoomSnack *snack);
+s32 collect_snack(RoomActor *snack, RoomActor *other);
+void check_pickup(RoomPickup *pickup);
+void update_player(RoomPlayer *player);
+void reposition_player(RoomActor *actor, RoomPoint *position);
+RoomPlayer *create_player(void *spawn);
+RoomFloor *player_floor(RoomPlayer *player);
+s32 player_pace(RoomPlayer *player);
+s32 player_action(RoomPlayer *player);
+s32 player_can_take_hit(RoomPlayer *player);
+void hit_player(RoomPlayer *player, s32 delta, s32 cooldown);
+void lock_player(RoomPlayer *player);
+void unlock_player(RoomPlayer *player);
+void refresh_player_lighting(RoomPlayer *player);
+void player_start_cue(RoomPlayer *player, s32 ticks);
 
 #endif

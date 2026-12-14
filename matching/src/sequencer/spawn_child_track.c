@@ -14,7 +14,7 @@ u8 *spawn_child_track(MusicTrack *track, u8 *pc)
     handle = request_effect_track(track->effects, effect, track->volume, track->balance, track->priority);
     track->priority--;
     if (handle) {
-        for (i = 0, child = D_800B066C; i < D_800B0664; i++, child++) {
+        for (i = 0, child = gMusicTracks; i < gTrackCapacity; i++, child++) {
             if (child->handle == handle) {
                 child->handle = track->handle;
                 child->source = track->source;

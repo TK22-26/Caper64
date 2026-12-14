@@ -1,8 +1,7 @@
 #include "geometry.h"
 
-void oriented_camera_pose_q12(void *camera, Vector3 *eye, Vector3 *target, Vector3 *hint)
+void oriented_camera_pose_q12(Basis *output, Vector3 *eye, Vector3 *target, Vector3 *hint)
 {
-    Basis *output = camera;
     f32 dx = target->x - eye->x;
     f32 dy = target->y - eye->y;
     f32 dz = target->z - eye->z;

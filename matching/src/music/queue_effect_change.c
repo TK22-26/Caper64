@@ -6,6 +6,6 @@ void queue_effect_change(s32 effect)
 
     command.type = CHANGE_EFFECT;
     command.value = effect;
-    D_800B0694 = effect;
+    gRequestedEffectPreset = effect;
     push_audio_command(&command);
 }

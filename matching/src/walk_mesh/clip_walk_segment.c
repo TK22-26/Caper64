@@ -5,7 +5,7 @@ s32 clip_walk_segment(void *navigation, Triangle *face, Triangle **next, Vector3
     Float3 hit, delta, from, to;
     s32 blocked;
 
-    D_800B0640 = ((MeshIndex *)navigation)->triangles;
+    gWalkMeshTriangles = ((MeshIndex *)navigation)->triangles;
     from.x = start->x;
     from.y = 0;
     from.z = start->z;

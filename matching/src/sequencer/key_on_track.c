@@ -3,9 +3,9 @@
 void key_on_track(MusicTrack *track, s32 index)
 {
     if (track->active) {
-        stop_mixer_voice(&D_800B0668[index]);
+        stop_mixer_voice(&gSequenceVoices[index]);
     }
     track->active = 1;
-    start_mixer_voice(&D_800B0668[index], track->pending);
+    start_mixer_voice(&gSequenceVoices[index], track->pending);
     track->pending = NULL;
 }

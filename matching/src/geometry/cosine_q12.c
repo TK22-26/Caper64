@@ -2,5 +2,5 @@
 
 s16 cosine_q12(s32 angle)
 {
-    return D_80089EE0[angle & 0xFFF].cosine;
+    return gSinCosTableQ12[angle & 0xFFF].cosine;
 }

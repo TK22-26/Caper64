@@ -1,8 +1,8 @@
 #include "common.h"
 
-extern s32 D_80086DDC[];
+extern s32 gButtonCodeFlags[];
 
 void toggle_button_code(u32 index)
 {
-    D_80086DDC[index] = !D_80086DDC[index];
+    gButtonCodeFlags[index] = !gButtonCodeFlags[index];
 }

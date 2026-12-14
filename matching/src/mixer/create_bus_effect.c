@@ -3,6 +3,6 @@
 
 DelayEffect *create_bus_effect(s16 bus, AudioConfig *config, AudioHeap *heap)
 {
-    create_delay_effect(&AUDIO_MIXER->aux->effects[bus], config, heap);
-    return AUDIO_MIXER->aux->effects[bus];
+    create_delay_effect(&gAudioMixer->aux->effects[bus], config, heap);
+    return gAudioMixer->aux->effects[bus];
 }

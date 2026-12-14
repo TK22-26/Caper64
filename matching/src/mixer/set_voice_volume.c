@@ -8,7 +8,7 @@ void set_voice_volume(MixerVoice *voice, s16 volume, s32 micros)
     if (voice->physical != NULL) {
         update = reserve_mixer_update();
         if (update != NULL) {
-            update->time = AUDIO_MIXER->nextTime + voice->physical->offset;
+            update->time = gAudioMixer->nextTime + voice->physical->offset;
             update->type = SET_VOLUME;
             update->value.number = volume;
             update->duration = aligned_mixer_samples(micros);

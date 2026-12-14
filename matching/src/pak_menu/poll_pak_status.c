@@ -6,16 +6,16 @@ s32 poll_pak_status(void)
     s32 available;
 
     controller_lock_serial();
-    status = pfs_free_bytes(D_80094E30, &available);
+    status = pfs_free_bytes(gMenuPak, &available);
     if (status == PAK_NEW) {
-        status = pfs_initialize(controller_serial_queue(), D_80094E30, 0);
+        status = pfs_initialize(controller_serial_queue(), gMenuPak, 0);
     }
     controller_unlock_serial();
 
     if (!controller_detect_accessory(0, 1)) {
-        status = D_80086ED4;
+        status = gCachedPakStatus;
     } else {
-        D_80086ED4 = status;
+        gCachedPakStatus = status;
     }
     return status;
 }

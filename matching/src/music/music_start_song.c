@@ -1,4 +1,5 @@
 #include "sequence/commands.h"
+#include "sequence/playback.h"
 
 s32 music_start_song(void *song)
 {

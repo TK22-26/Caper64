@@ -1,7 +1,7 @@
 #include "enclosures.h"
 
 void draw_sphere_enclosure(Vector3 *center, s32 radius, s32 red, s32 green, s32 blue) {
-    EnclosureVertex *first = D_80095BF8;
+    EnclosureVertex *first = gEnclosureVertexCursor;
     Basis transform;
     u8 r = red;
     u8 b = blue;
@@ -24,8 +24,8 @@ void draw_sphere_enclosure(Vector3 *center, s32 radius, s32 red, s32 green, s32 
 #undef SPHERE_CORNER
 
     resource_identity_matrix(&transform);
-    transform.row[3][0] = (center->x << 12) - D_800BB978.row[3][0];
-    transform.row[3][1] = (center->y << 12) - D_800BB978.row[3][1];
-    transform.row[3][2] = (center->z << 12) - D_800BB978.row[3][2];
+    transform.row[3][0] = (center->x << 12) - gViewBasis.row[3][0];
+    transform.row[3][1] = (center->y << 12) - gViewBasis.row[3][1];
+    transform.row[3][2] = (center->z << 12) - gViewBasis.row[3][2];
     SUBMIT_ENCLOSURE(first, &transform);
 }

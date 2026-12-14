@@ -1,30 +1,17 @@
 #include "common.h"
 #include "sdk/pi_boot.h"
 #include "sdk/video.h"
+#include "sdk/memory.h"
 
 typedef struct {
     u32 words[4];
 } ExceptionVector;
 
-extern s32 D_800C0BD0;
-extern u64 D_80091BC0;
-extern s32 D_80091BC8;
-extern u32 D_8000030C;
-extern u8 D_8000031C[64];
-
-void handle_exception(void);
-u32 read_cpu_status(void);
-u32 read_interrupt_cause(void);
-void set_cpu_status(u32 status);
-u32 exchange_fp_control(u32 control);
-void set_watchpoint(u32 address);
-s32 serial_read(u32 address, u32 *value);
-s32 serial_write(u32 address, u32 value);
-void invalidate_instruction_cache(void *address, s32 size);
-void unmap_user_pages(void);
-void map_debug_port(void);
-void clear_bytes(void *buffer, s32 size);
-u64 unsigned_long_quotient(u64 dividend, u64 divisor);
+extern s32 gConsoleInitFlag;
+extern u64 gClockRate;
+extern s32 gVideoClockHz;
+extern u32 gResetType;
+extern u8 gAppNmiBuffer[64];
 
 #define BOOT_VECTOR(address) (*(ExceptionVector *)(address))
 
@@ -32,7 +19,8 @@ void initialize_console(void)
 {
     u32 pif;
 
-    D_800C0BD0 = 1;
+    /* Written during initialization. No later CPU read of this flag is known. */
+    gConsoleInitFlag = 1;
     set_cpu_status(read_cpu_status() | 0x20000000);
     exchange_fp_control(0x01000800);
     set_watchpoint(0x04900000);
@@ -50,16 +38,16 @@ void initialize_console(void)
     read_domain_timings();
     unmap_user_pages();
     map_debug_port();
-    D_80091BC0 = unsigned_long_quotient(D_80091BC0 * 3, 4);
-    if (!D_8000030C) {
-        clear_bytes(D_8000031C, sizeof(D_8000031C));
+    gClockRate = unsigned_long_quotient(gClockRate * 3, 4);
+    if (!gResetType) {
+        clear_bytes(gAppNmiBuffer, sizeof(gAppNmiBuffer));
     }
-    if (VIDEO_STANDARD == VIDEO_PAL) {
-        D_80091BC8 = 0x02F5B2D2;
-    } else if (VIDEO_STANDARD == VIDEO_MPAL) {
-        D_80091BC8 = 0x02E6025C;
+    if (gVideoStandard == VIDEO_PAL) {
+        gVideoClockHz = 0x02F5B2D2;
+    } else if (gVideoStandard == VIDEO_MPAL) {
+        gVideoClockHz = 0x02E6025C;
     } else {
-        D_80091BC8 = 0x02E6D354;
+        gVideoClockHz = 0x02E6D354;
     }
     if (read_interrupt_cause() & 0x1000) {
         for (;;) {

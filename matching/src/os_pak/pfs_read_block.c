@@ -1,5 +1,6 @@
 #include "common.h"
 #include "sdk/pak_block.h"
+#include "sdk/memory.h"
 
 s32 pfs_read_block(MessageQueue *queue, s32 port, u16 address, void *block)
 {
@@ -8,16 +9,16 @@ s32 pfs_read_block(MessageQueue *queue, s32 port, u16 address, void *block)
 
     acquire_serial_lock();
     do {
-        u8 *data = (u8 *)&PAK_BUFFER;
+        u8 *data = (u8 *)&gPakCommandBuffer;
         s32 i;
 
-        if (PAD_COMMAND != PAD_READ_BLOCK || PAK_PORT != port) {
-            PAD_COMMAND = PAD_READ_BLOCK;
-            PAK_PORT = port;
+        if (gLastPadCommand != PAD_READ_BLOCK || gPakPort != port) {
+            gLastPadCommand = PAD_READ_BLOCK;
+            gPakPort = port;
             for (i = 0; i < port; i++) {
                 *data++ = 0;
             }
-            PAK_BUFFER.status = 1;
+            gPakCommandBuffer.status = 1;
             PAK_REQUEST(data)->dummy = PAD_NOP;
             PAK_REQUEST(data)->tx = 3;
             PAK_REQUEST(data)->rx = 33;
@@ -29,9 +30,9 @@ s32 pfs_read_block(MessageQueue *queue, s32 port, u16 address, void *block)
         }
         PAK_REQUEST(data)->addressHigh = address >> 3;
         PAK_REQUEST(data)->addressLow = (address << 5) | pak_address_crc(address);
-        serial_start_dma(DMA_WRITE, &PAK_BUFFER);
+        serial_start_dma(DMA_WRITE, &gPakCommandBuffer);
         receive_message(queue, NULL, BLOCK);
-        serial_start_dma(DMA_READ, &PAK_BUFFER);
+        serial_start_dma(DMA_READ, &gPakCommandBuffer);
         receive_message(queue, NULL, BLOCK);
         result = PAD_ERROR(*PAK_REQUEST(data));
         if (!result) {

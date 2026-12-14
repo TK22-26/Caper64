@@ -1,4 +1,5 @@
 #include "sequence/commands.h"
+#include "sequence/worker.h"
 
 void create_audio_queue(s32 capacity)
 {
@@ -7,8 +8,8 @@ void create_audio_queue(s32 capacity)
     } else if (capacity > 1024) {
         capacity = 1024;
     }
-    D_800B06B0 = allocate_mixer_bytes(capacity * sizeof(VoiceCommand));
-    D_800B06AC = capacity;
-    D_800B06A8 = 0;
-    D_800B06A4 = 0;
+    gVoiceCommands = allocate_mixer_bytes(capacity * sizeof(VoiceCommand));
+    gVoiceCommandCapacity = capacity;
+    gVoiceCommandWriteIndex = 0;
+    gVoiceCommandReadIndex = 0;
 }

@@ -1,7 +1,6 @@
 #include "heap.h"
 #include "room_pak.h"
-
-char *copy_string_limit(char *destination, const char *source, u32 count);
+#include "game_strings.h"
 
 s32 pak_open(s32 write, s32 create, u16 company, u32 game, u8 *name, u8 *extension,
              s32 slotSize, s32 count, PakHeader *header)
@@ -14,42 +13,42 @@ s32 pak_open(s32 write, s32 create, u16 company, u32 game, u8 *name, u8 *extensi
 
     controller_lock_serial();
     queue = controller_serial_queue();
-    heap_fill(&D_80095B50, sizeof(D_80095B50), 0);
-    D_80095BB8 = company;
-    D_80095BBC = game;
-    D_80095B40 = slotSize;
-    D_80095B48 = count;
-    D_80095B44 = (slotSize + PAK_BLOCK_SIZE - 1) & 0xFFE0;
-    heap_fill(D_80095BC0, sizeof(D_80095BC0), 0);
-    copy_string_limit((char *)D_80095BC0, (const char *)name, sizeof(D_80095BC0));
-    heap_fill(D_80095BD0, sizeof(D_80095BD0), 0);
-    copy_string_limit((char *)D_80095BD0, (const char *)extension, 1);
+    heap_fill(&gSavePak, sizeof(gSavePak), 0);
+    gPakNoteCompanyCode = company;
+    gPakNoteGameCode = game;
+    gPakSlotSize = slotSize;
+    gPakSlotCount = count;
+    gPakSlotStride = (slotSize + PAK_BLOCK_SIZE - 1) & 0xFFE0;
+    heap_fill(gPakNoteName, sizeof(gPakNoteName), 0);
+    copy_string_limit((char *)gPakNoteName, (const char *)name, sizeof(gPakNoteName));
+    heap_fill(gPakNoteExtension, sizeof(gPakNoteExtension), 0);
+    copy_string_limit((char *)gPakNoteExtension, (const char *)extension, 1);
     if (header) {
         heap_fill(header, sizeof(*header), 0);
     }
 
     do {
-        error = pfs_initialize(queue, &D_80095B50, 0);
+        error = pfs_initialize(queue, &gSavePak, 0);
         switch (error) {
         case 0:
             if (create) {
                 number = pak_find_file(&used);
                 if (number >= 0) {
-                    error = pfs_access_file(&D_80095B50, number, 0, 0, sizeof(block), block);
+                    error = pfs_access_file(&gSavePak, number, 0, 0, sizeof(block), block);
                     if (error) {
                         break;
                     }
                     if (header) {
                         resource_copy_bytes(block, header, sizeof(*header));
                     }
-                    D_8008FEF0 = 1;
+                    gPakSaveReady = 1;
                 } else {
                     if (used < 16) {
-                        error = pfs_free_bytes(&D_80095B50, &available);
+                        error = pfs_free_bytes(&gSavePak, &available);
                         if (!error) {
-                            if ((u32)available >= D_80095B44 * D_80095B48 + sizeof(block)) {
+                            if ((u32)available >= gPakSlotStride * gPakSlotCount + sizeof(block)) {
                                 result = PAK_CREATE_NOTE;
-                                D_8008FEF0 = 1;
+                                gPakSaveReady = 1;
                             } else {
                                 result = PAK_NO_SPACE;
                                 break;
@@ -78,10 +77,10 @@ s32 pak_open(s32 write, s32 create, u16 company, u32 game, u8 *name, u8 *extensi
             controller_lock_serial();
             if (accessory == 2) {
                 result = PAK_NO_DEVICE;
-                D_8008FEF0 = 0;
+                gPakSaveReady = 0;
                 break;
             }
-            D_8008FEF0 = 0;
+            gPakSaveReady = 0;
             break;
         case PAK_TRANSFER_ERROR:
         case PAK_WRONG_DEVICE:
@@ -102,11 +101,11 @@ s32 pak_open(s32 write, s32 create, u16 company, u32 game, u8 *name, u8 *extensi
                 result = PAK_UNKNOWN_DEVICE;
                 break;
             }
-            D_8008FEF0 = 0;
+            gPakSaveReady = 0;
             break;
         case PAK_ID_ERROR:
             result = PAK_NOTE_ERROR;
-            D_8008FEF0 = 0;
+            gPakSaveReady = 0;
             break;
         }
     } while (error == PAK_CHANGED);

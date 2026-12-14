@@ -1,11 +1,11 @@
 #include "common.h"
 #include "sdk/format.h"
 
-extern char D_80091C10[];
-extern char D_80091C34[];
-extern char D_80094500[];
-extern s32 D_80094508[];
-extern char D_80094520[];
+extern char gFormatSpaces[];
+extern char gFormatZeros[];
+extern char gFormatFlagChars[];
+extern s32 gFormatFlagMasks[];
+extern char gFormatQualifiers[];
 
 #define WRITE_TEXT(text, length)                                \
     if ((length) > 0) {                                         \
@@ -45,8 +45,8 @@ s32 write_formatted_output(WriteText *write, char *destination, const char *form
         }
         scan++;
         field.flags = 0;
-        while ((flag = find_string_byte(D_80094500, *scan)) != NULL) {
-            field.flags |= D_80094508[flag - D_80094500];
+        while ((flag = find_string_byte(gFormatFlagChars, *scan)) != NULL) {
+            field.flags |= gFormatFlagMasks[flag - gFormatFlagChars];
             scan++;
         }
         if (*scan == '*') {
@@ -78,7 +78,7 @@ s32 write_formatted_output(WriteText *write, char *destination, const char *form
                 }
             }
         }
-        field.qualifier = find_string_byte(D_80094520, *scan) ? *scan++ : 0;
+        field.qualifier = find_string_byte(gFormatQualifiers, *scan) ? *scan++ : 0;
         if (field.qualifier == 'l' && *scan == 'l') {
             field.qualifier = 'L';
             scan++;
@@ -88,16 +88,16 @@ s32 write_formatted_output(WriteText *write, char *destination, const char *form
         field.width -= field.prefix + field.zeros + field.first + field.decimalZeros
                      + field.last + field.trailingZeros;
         if (!(field.flags & FORMAT_LEFT)) {
-            WRITE_PADDING(D_80091C10, field.width);
+            WRITE_PADDING(gFormatSpaces, field.width);
         }
         WRITE_TEXT(buffer, field.prefix);
-        WRITE_PADDING(D_80091C34, field.zeros);
+        WRITE_PADDING(gFormatZeros, field.zeros);
         WRITE_TEXT(field.digits, field.first);
-        WRITE_PADDING(D_80091C34, field.decimalZeros);
+        WRITE_PADDING(gFormatZeros, field.decimalZeros);
         WRITE_TEXT(field.digits + field.first, field.last);
-        WRITE_PADDING(D_80091C34, field.trailingZeros);
+        WRITE_PADDING(gFormatZeros, field.trailingZeros);
         if (field.flags & FORMAT_LEFT) {
-            WRITE_PADDING(D_80091C10, field.width);
+            WRITE_PADDING(gFormatSpaces, field.width);
         }
         format = scan + 1;
     }

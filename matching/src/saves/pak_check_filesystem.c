@@ -2,5 +2,5 @@
 
 void pak_check_filesystem(void)
 {
-    pfs_refresh(&D_80095B50);
+    pfs_refresh(&gSavePak);
 }

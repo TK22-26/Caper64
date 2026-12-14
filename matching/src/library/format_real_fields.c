@@ -1,7 +1,7 @@
 #include "common.h"
 #include "sdk/format.h"
 
-extern char D_800946E0[];
+extern char gFormatZero[];
 
 /* A number below one cannot have more leading zeros after the decimal
  * point than the requested precision. Keeping this as a statement macro
@@ -18,7 +18,7 @@ void format_real_fields(FormatField *field, char type, char *digits, s16 count, 
 
     if (count <= 0) {
         count = 1;
-        digits = D_800946E0;
+        digits = gFormatZero;
     }
     if (type == 'f' || ((type == 'g' || type == 'G') && exponent >= -4 &&
                         exponent < field->precision)) {

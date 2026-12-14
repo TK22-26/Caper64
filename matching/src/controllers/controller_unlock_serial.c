@@ -1,6 +1,7 @@
 #include "scheduler.h"
+#include "game_controller.h"
 
 void controller_unlock_serial(void)
 {
-    D_800C06A8 = 0;
+    gControllerSerialState = 0;
 }

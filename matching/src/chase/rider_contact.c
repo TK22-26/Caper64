@@ -5,7 +5,7 @@ s32 rider_contact(RoomActor *actor, RoomActor *other) {
     RoomPoint point, hit, stationary;
     Rider *rider = (Rider *)actor;
 
-    switch ((u32)other->kind) {
+    switch ((u32)other->type) {
         case 16:
             if (other->contact != NULL) {
                 return other->contact(other, actor);

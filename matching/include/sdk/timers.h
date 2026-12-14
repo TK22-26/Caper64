@@ -13,17 +13,11 @@ struct Timer {
     void *message;
 };
 
-extern Timer *D_800909F0;
-extern u64 D_800BB0A8;
-extern u32 D_800B2FEC;
-extern u32 D_800B5950;
-extern u32 D_800BBB14;
-
-#define TIMER_HEAD D_800909F0
-#define SYSTEM_TIME D_800BB0A8
-#define LAST_RETRACE D_800B2FEC
-#define RETRACE_COUNT D_800B5950
-#define LAST_TIMER_COUNT D_800BBB14
+extern Timer *gTimerHead;
+extern u64 gSystemTime;
+extern u32 gLastRetraceCycle;
+extern u32 gViRetraceCount;
+extern u32 gLastTimerCount;
 
 u64 read_system_time(void);
 s32 schedule_timer(Timer *timer, u64 delay, u64 period, MessageQueue *queue, void *message);

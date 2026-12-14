@@ -1,5 +1,6 @@
 #include "common.h"
 #include "sdk/pfs.h"
+#include "sdk/memory.h"
 
 s32 pfs_allocate_file(Pak *pak, u16 company, u32 game, const u8 *name,
                       const u8 *extension, s32 size, s32 *number)

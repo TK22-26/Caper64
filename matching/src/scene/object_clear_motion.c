@@ -13,5 +13,5 @@ void object_clear_motion(SceneObject *object)
             node_clear_motion(node);
         }
     }
-    object->moving = 0;
+    object->motionReady = 0;
 }

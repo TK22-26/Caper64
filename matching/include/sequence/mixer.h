@@ -18,17 +18,17 @@ typedef struct SamplePage {
     u8 *data;
 } SamplePage;
 
-extern SamplePage *D_800B06C0;
-extern SamplePage *D_800B06C4;
-extern SamplePage *D_800B06C8;
-extern DeviceMessage *D_800B06CC;
-extern void **D_800B06D0;
-extern u32 D_800B06D4;
-extern s32 D_800B06D8;
-extern PiHandle *D_800B06F8;
-extern PiHandle *D_800B5948;
-extern u32 D_800BBB1C;
-extern MessageQueue D_800B06E0;
+extern SamplePage *gActiveSamplePages;
+extern SamplePage *gFreeSamplePages;
+extern SamplePage *gSamplePagePool;
+extern DeviceMessage *gSampleDmaRequests;
+extern void **gSampleDmaReplies;
+extern u32 gSamplePageBytes;
+extern s32 gSampleDmaRequestCount;
+extern PiHandle *gSampleCartridgeHandle;
+extern PiHandle *gAlternateSampleHandle;
+extern u32 gAudioWorkerFlags;
+extern MessageQueue gSampleDmaReplyQueue;
 
 typedef struct {
     SchedulerClient client;
@@ -38,16 +38,15 @@ typedef struct {
     void *replySlots[4];
 } WorkerQueues;
 
-extern AudioHeap D_800B08D0;
-extern AudioMixer *D_800C0BA8;
-extern u8 D_800901E8[];
-extern DelayPreset *D_80090374[];
-extern s32 D_80090370;
-extern WorkerQueues *D_800B0704;
-extern void *D_800B0700;
+extern AudioHeap gMixerHeap;
+extern AudioMixer *gEffectMixer;
+extern u8 gInitialDelayParameters[];
+extern DelayPreset *gDelayPresets[];
+extern s32 gDelayPresetCount;
+extern WorkerQueues *gAudioWorkerQueues;
+extern void *gAudioWorkerScheduler;
 
 void initialize_audio_heap(AudioHeap *heap, u8 *base, s32 size);
-void *allocate_mixer_bytes(s32 bytes);
 void fill_mixer_bytes(u8 *dest, u8 value, u32 count);
 void initialize_mixer_channels(AudioConfig *config);
 void bind_audio_table(AudioConfig *config);
@@ -60,6 +59,5 @@ MessageQueue *scheduler_command_queue(Scheduler *scheduler);
 PiHandle *pi_initialize_cartridge(void);
 s32 pi_submit_request(PiHandle *handle, DeviceMessage *message, s32 direction);
 SamplePage *find_sample_page(u32 address, u32 size);
-u32 guest_physical_address(void *address);
 
 #endif

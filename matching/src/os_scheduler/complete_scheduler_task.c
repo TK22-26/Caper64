@@ -1,7 +1,7 @@
 #include "common.h"
 #include "sdk/scheduler.h"
 
-extern s32 D_800909BC;
+extern s32 gUnblankOnFrameSwap;
 
 s32 complete_scheduler_task(Scheduler *scheduler, ScheduledTask *task)
 {
@@ -11,9 +11,9 @@ s32 complete_scheduler_task(Scheduler *scheduler, ScheduledTask *task)
     send_message(task->reply, task->message, BLOCK);
     if (task->task.type == TASK_GRAPHICS &&
         (task->flags & (TASK_LAST | TASK_SWAP)) == (TASK_LAST | TASK_SWAP)) {
-        if (D_800909BC) {
+        if (gUnblankOnFrameSwap) {
             set_video_blackout(0);
-            D_800909BC = 0;
+            gUnblankOnFrameSwap = 0;
         }
         vi_queue_framebuffer(task->framebuffer);
     }

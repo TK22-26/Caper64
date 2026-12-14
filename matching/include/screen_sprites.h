@@ -23,7 +23,7 @@
     TILE_SETTINGS(format, 2, 0, 0x07080000 | (wrap)); \
     LOAD_SYNC(); \
     { \
-        DisplayCommand *block = D_800C02C4++; \
+        DisplayCommand *block = gDisplayListCursor++; \
         u32 last; \
         block->first = 0xF3000000; \
         last = BLOCK_END((sprite)->stride * (rows)); \

@@ -4,8 +4,6 @@
 #include "common.h"
 #include "catalog.h"
 
-void node_set_tree_flag(SceneNode *node, s32 enabled);
-
 /* Variable-length record. Only a frame with all three components has
  * nine halfwords. Advance by each opcode's size, never sizeof(PoseCommand). */
 typedef struct {
@@ -35,7 +33,6 @@ typedef struct {
  * play_sound_effect reads a fourth argument for the volume scale. Keep
  * this call sequence intact, including the unspecified value in a3. */
 extern s32 play_sound_effect();
-typedef void (*AnimationSound)(SceneObject *, u16);
 
 /* Playback dispatches one frame. A seek accumulates changes from frame
  * zero and deliberately suppresses sounds from the intervening frames. */
@@ -47,13 +44,13 @@ static __inline__ void read_pose(SceneObject *actor, SceneNode **nodes, Animatio
     u32 index, frameIndex = 0;
 
     if (!seeking) {
-        for (index = 0; index < target && index < clip->count; index++) {
+        for (index = 0; index < target && index < clip->frameCount; index++) {
             frame = (FrameCommands *)((u8 *)frame + frame->size);
         }
     }
 
 next_frame:
-    if (!seeking || frameIndex < clip->count) {
+    if (!seeking || frameIndex < clip->frameCount) {
         cmd = (PoseCommand *)frame->data;
         for (index = 0; index < frame->count; index++) {
             switch (cmd->opcode) {

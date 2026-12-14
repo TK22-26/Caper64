@@ -1,14 +1,12 @@
 #include "common.h"
 #include "sdk/scheduler.h"
+#include "sdk/memory.h"
 
-extern SignalTask D_800B1AD0;
-void copy_memory_blocks(const void *src, void *dst, s32 count);
-
-#define RSP_TASK D_800B1AD0
+extern SignalTask gRspTaskCopy;
 
 void prepare_signal_task(SignalTask *task)
 {
-    SignalTask *copy = &RSP_TASK;
+    SignalTask *copy = &gRspTaskCopy;
 
     copy_memory_blocks(task, copy, sizeof(*copy));
     if (copy->code) {

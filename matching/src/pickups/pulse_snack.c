@@ -2,7 +2,7 @@
 
 void pulse_snack(RoomSnack *snack)
 {
-    if (snack->actor.suspended) {
+    if (snack->actor.parent) {
         return;
     }
     if (snack->actor.brightness < 0xC00) {

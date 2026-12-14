@@ -3,18 +3,12 @@
 
 #include "sdk/devices.h"
 
-extern DeviceManager D_80090670;
-extern PiHandle *D_8009068C;
-extern PiHandle *D_80090690[2];
-extern MessageQueue D_800BB4D0;
-extern void *D_800B1AC0[1];
-extern s32 D_800906B0;
-
-#define PI_MANAGER D_80090670
-#define PI_HANDLES D_8009068C
-#define PI_LOCK D_800BB4D0
-#define PI_BUFFER D_800B1AC0
-#define PI_LOCK_READY D_800906B0
+extern DeviceManager gPiManager;
+extern PiHandle *gPiHandles;
+extern PiHandle *gPiDomainHandles[2];
+extern MessageQueue gPiLock;
+extern void *gPiLockMessages[1];
+extern s32 gPiLockReady;
 
 #define PI_LATENCY_1 (*(volatile u32 *)0xA4600014)
 #define PI_PULSE_1   (*(volatile u32 *)0xA4600018)

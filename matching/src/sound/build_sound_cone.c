@@ -1,16 +1,17 @@
 #include "sound_source.h"
 #include "trig_table.h"
 
-extern void euler_rotation_q12(SoundPosition *rotation, s32 *matrix);
-extern void transform_q12(s32 *matrix, SoundPosition *from, SoundPosition *to);
-
 void build_sound_cone(SoundSource *source, SoundPosition *origin, s32 angle, s32 spread) {
     SoundPosition rotation, left, right;
-    s32 basis[18];
+    /* The retail stack frame leaves eight bytes between the matrix and saved registers. */
+    struct {
+        Basis basis;
+        u32 reserved[2];
+    } rotationMatrix;
     s32 tangent;
     s32 index = (spread & 0xFFE) >> 1;
 
-    tangent = (D_80089EE0[index].sine * 4096) / D_80089EE0[index].cosine;
+    tangent = (gSinCosTableQ12[index].sine * 4096) / gSinCosTableQ12[index].cosine;
     left.y = 0;
     right.y = 0;
     rotation.x = 0;
@@ -21,9 +22,9 @@ void build_sound_cone(SoundSource *source, SoundPosition *origin, s32 angle, s32
     left.x = (s32)((u32)tangent << 13) >> 12;
     right.x = -left.x;
 
-    euler_rotation_q12(&rotation, basis);
-    transform_q12(basis, &left, &left);
-    transform_q12(basis, &right, &right);
+    euler_rotation_q12(&rotation, &rotationMatrix.basis);
+    transform_q12(&rotationMatrix.basis, &left, &left);
+    transform_q12(&rotationMatrix.basis, &right, &right);
 
     source->cone[0].x = origin->x;
     source->cone[0].z = origin->z;

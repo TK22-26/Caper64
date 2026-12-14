@@ -15,9 +15,9 @@ s32 music_set_tempo(s32 handle, s32 tempo)
         tempo = 256;
     }
     i = 0;
-    track = D_800B066C;
+    track = gMusicTracks;
     count = 0;
-    for (; i < D_800B0664; i++, track++) {
+    for (; i < gTrackCapacity; i++, track++) {
         if (track->handle == handle) {
             track->tempoScale = tempo;
             track->tempo = (track->baseTempo * tempo) >> 7;

@@ -1,18 +1,18 @@
 /* Select the next runnable thread. From here until eret only k0 and
  * k1 are available once a user register has been restored. */
-    lui     $a0, %hi(D_800909D8)
+    lui     $a0, %hi(gRunQueue)
     jal     pop_thread
-     addiu  $a0, $a0, %lo(D_800909D8)
-    lui     $at, %hi(D_800909E0)
-    sw      $v0, %lo(D_800909E0)($at)
+     addiu  $a0, $a0, %lo(gRunQueue)
+    lui     $at, %hi(gRunningThread)
+    sw      $v0, %lo(gRunningThread)($at)
     addiu   $t0, $zero, 4
     sh      $t0, 16($v0)
     addu    $k0, $v0, $zero
 
     /* Restrict the saved CPU interrupt bits to the global mask. */
     lw      $k1, 280($k0)
-    lui     $t0, %hi(D_80091BD0)
-    addiu   $t0, $t0, %lo(D_80091BD0)
+    lui     $t0, %hi(gGlobalInterruptMask)
+    addiu   $t0, $t0, %lo(gGlobalInterruptMask)
     lw      $t0, 0($t0)
     andi    $t0, $t0, 0xff00
     andi    $t1, $k1, 0xff00
@@ -85,14 +85,14 @@
 .Ldispatch_thread_mi:
     /* Convert six requested RCP mask bits to paired MI set/clear bits. */
     lw      $k1, 296($k0)
-    lui     $k0, %hi(D_80091BD0)
-    addiu   $k0, $k0, %lo(D_80091BD0)
+    lui     $k0, %hi(gGlobalInterruptMask)
+    addiu   $k0, $k0, %lo(gGlobalInterruptMask)
     lw      $k0, 0($k0)
     srl     $k0, $k0, 16
     and     $k1, $k1, $k0
     sll     $k1, $k1, 1
-    lui     $k0, %hi(D_80094190)
-    addiu   $k0, $k0, %lo(D_80094190)
+    lui     $k0, %hi(gMiMaskCommands)
+    addiu   $k0, $k0, %lo(gMiMaskCommands)
     addu    $k1, $k1, $k0
     lhu     $k1, 0($k1)
     lui     $k0, 0xa430

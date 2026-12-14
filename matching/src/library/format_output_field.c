@@ -1,5 +1,6 @@
 #include "common.h"
 #include "sdk/format.h"
+#include "game_strings.h"
 
 void format_output_field(FormatField *field, void **arguments, char type, char *buffer)
 {

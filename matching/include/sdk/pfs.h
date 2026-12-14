@@ -106,13 +106,9 @@ enum {
     PAK_BANK_SELECT = 1024
 };
 
-extern PifBuffer D_800C0D90;
-extern u8 D_80091BA4;
-extern s32 D_80091BB0;
-
-#define PAK_BUFFER D_800C0D90
-#define PAK_PORT D_80091BB0
-#define INODE_CACHE_BANK D_80091BA4
+extern PifBuffer gPakCommandBuffer;
+extern u8 gInodeCacheBank;
+extern s32 gPakPort;
 
 #define PAK_TRY(operation)        \
     do {                          \
@@ -133,9 +129,6 @@ static __inline__ void calculate_id_checksum(u16 *sum, u16 *inverse, const u16 *
         *inverse += ~word;
     } while (id < end);
 }
-
-s32 compare_memory_blocks(const void *a, const void *b, s32 count);
-void copy_memory_blocks(const void *src, void *dst, s32 count);
 
 void prepare_controller_query(u8 command);
 void parse_controller_reply(u8 *connected, PadStatus *status);
@@ -170,5 +163,8 @@ s32 pfs_refresh(Pak *pak);
 s32 pfs_initialize(MessageQueue *queue, Pak *pak, s32 port);
 s32 rumble_initialize(MessageQueue *queue, Pak *pak, s32 port);
 s32 transfer_pak_initialize(MessageQueue *queue, Pak *pak, s32 port);
+
+s32 pfs_delete_file(Pak *pak, u16 company, u32 game, const u8 *name, const u8 *extension);
+s32 pfs_file_info(Pak *pak, s32 number, PakFileInfo *info);
 
 #endif

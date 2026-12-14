@@ -6,105 +6,102 @@ enum {
     INVENTORY_Z = 0x2000, INVENTORY_B = 0x4000, INVENTORY_A = 0x8000
 };
 
-extern RoomActor *D_800B3288;
-void object_update_one(RoomActor *actor);
-
 #define PRESSED(button) ((current->buttons & (button)) && !(previous->buttons & (button)))
-#define ITEM_AT(offset) (D_80094DC4[D_80094DD4 + (offset)].model->actor)
+#define ITEM_AT(offset) (gCarouselEntries[gCarouselIndex + (offset)].model->actor)
 
 void update_inventory_carousel(RoomPad *current, RoomPad *previous)
 {
     s32 i;
 
-    object_update_one(D_800B3288);
+    object_update_one(gItemPreview);
     if (PRESSED(INVENTORY_Z) || PRESSED(INVENTORY_R)) {
-        D_80094DC0 = 1;
+        gInventoryCloseRequested = 1;
         play_sound_effect(NULL, 210, 0, 4096);
-    } else if (!D_80094DD8) {
-        if (D_80094DC8 && PRESSED(INVENTORY_A)) {
-            if (D_800C0BA4 == -1) {
-                D_800C0BA4 = D_80094DC4[D_80094DD4].id;
+    } else if (!gInventoryTurning) {
+        if (gCarouselCount && PRESSED(INVENTORY_A)) {
+            if (gSelectedItemId == -1) {
+                gSelectedItemId = gCarouselEntries[gCarouselIndex].id;
                 play_sound_effect(NULL, 209, 0, 4096);
-            } else if (D_800C0BA4 != D_80094DC4[D_80094DD4].id) {
-                D_800C0BA4 = D_80094DC4[D_80094DD4].id;
+            } else if (gSelectedItemId != gCarouselEntries[gCarouselIndex].id) {
+                gSelectedItemId = gCarouselEntries[gCarouselIndex].id;
                 play_sound_effect(NULL, 209, 0, 4096);
             } else {
-                D_800C0BA4 = -1;
+                gSelectedItemId = -1;
                 play_sound_effect(NULL, 210, 0, 4096);
             }
         } else if (PRESSED(INVENTORY_B)) {
-            D_80094DC0 = 1;
+            gInventoryCloseRequested = 1;
             play_sound_effect(NULL, 210, 0, 4096);
-        } else if (D_80094DC8 && ((current->x < -40 && previous->x > -40) ||
+        } else if (gCarouselCount && ((current->x < -40 && previous->x > -40) ||
                                    PRESSED(INVENTORY_LEFT))) {
-            if (D_80094DD4 > 0) {
+            if (gCarouselIndex > 0) {
                 play_sound_effect(NULL, 209, 0, 4096);
-                D_80094DCC = -128;
-                D_80094DD0 = 8;
-                D_80094DD8 = 1;
+                gInventoryTurnStep = -128;
+                gInventoryTurnFramesLeft = 8;
+                gInventoryTurning = 1;
                 ITEM_AT(0).hidden = 0;
-                ITEM_AT(0).transformValid = 0;
-                if (D_80094DD4 - 2 >= 0) {
+                ITEM_AT(0).transformsReady = 0;
+                if (gCarouselIndex - 2 >= 0) {
                     ITEM_AT(-2).hidden = 0;
                     ITEM_AT(-2).angles.y = 2048;
-                    ITEM_AT(-2).transformValid = 0;
+                    ITEM_AT(-2).transformsReady = 0;
                 }
-                D_80094DD4--;
+                gCarouselIndex--;
             }
-        } else if (D_80094DC8 && ((current->x > 40 && previous->x < 40) ||
+        } else if (gCarouselCount && ((current->x > 40 && previous->x < 40) ||
                                    PRESSED(INVENTORY_RIGHT))) {
-            if (D_80094DD4 < D_80094DC8 - 1) {
+            if (gCarouselIndex < gCarouselCount - 1) {
                 play_sound_effect(NULL, 209, 0, 4096);
-                D_80094DCC = 128;
-                D_80094DD0 = 8;
-                D_80094DD8 = 1;
+                gInventoryTurnStep = 128;
+                gInventoryTurnFramesLeft = 8;
+                gInventoryTurning = 1;
                 ITEM_AT(0).hidden = 0;
-                ITEM_AT(0).transformValid = 0;
-                if (D_80094DD4 + 2 < D_80094DC8) {
+                ITEM_AT(0).transformsReady = 0;
+                if (gCarouselIndex + 2 < gCarouselCount) {
                     ITEM_AT(2).hidden = 0;
                     ITEM_AT(2).angles.y = -2048;
-                    ITEM_AT(2).transformValid = 0;
+                    ITEM_AT(2).transformsReady = 0;
                 }
-                D_80094DD4++;
+                gCarouselIndex++;
             }
         }
     }
 
-    if (D_80094DD8 == 1) {
-        if (D_80094DD0) {
-            ITEM_AT(0).angles.y += D_80094DCC;
-            ITEM_AT(0).transformValid = 0;
-            if (D_80094DD4 + 2 < D_80094DC8) {
-                ITEM_AT(2).angles.y += D_80094DCC;
-                ITEM_AT(2).transformValid = 0;
+    if (gInventoryTurning == 1) {
+        if (gInventoryTurnFramesLeft) {
+            ITEM_AT(0).angles.y += gInventoryTurnStep;
+            ITEM_AT(0).transformsReady = 0;
+            if (gCarouselIndex + 2 < gCarouselCount) {
+                ITEM_AT(2).angles.y += gInventoryTurnStep;
+                ITEM_AT(2).transformsReady = 0;
             }
-            if (D_80094DD4 - 2 >= 0) {
-                ITEM_AT(-2).angles.y += D_80094DCC;
-                ITEM_AT(-2).transformValid = 0;
+            if (gCarouselIndex - 2 >= 0) {
+                ITEM_AT(-2).angles.y += gInventoryTurnStep;
+                ITEM_AT(-2).transformsReady = 0;
             }
-            if (D_80094DD4 - 1 >= 0) {
-                ITEM_AT(-1).angles.y += D_80094DCC;
-                ITEM_AT(-1).transformValid = 0;
+            if (gCarouselIndex - 1 >= 0) {
+                ITEM_AT(-1).angles.y += gInventoryTurnStep;
+                ITEM_AT(-1).transformsReady = 0;
             }
-            if (D_80094DD4 + 1 < D_80094DC8) {
-                ITEM_AT(1).angles.y += D_80094DCC;
-                ITEM_AT(1).transformValid = 0;
+            if (gCarouselIndex + 1 < gCarouselCount) {
+                ITEM_AT(1).angles.y += gInventoryTurnStep;
+                ITEM_AT(1).transformsReady = 0;
             }
-            D_80094DD0--;
+            gInventoryTurnFramesLeft--;
         } else {
-            if (D_80094DC8) {
-                if (D_80094DD4 + 2 < D_80094DC8) {
+            if (gCarouselCount) {
+                if (gCarouselIndex + 2 < gCarouselCount) {
                     ITEM_AT(2).hidden = 1;
                 }
-                if (D_80094DD4 - 2 >= 0) {
+                if (gCarouselIndex - 2 >= 0) {
                     ITEM_AT(-2).hidden = 1;
                 }
             }
-            D_80094DD8 = 0;
+            gInventoryTurning = 0;
         }
     }
-    for (i = 0; i < D_80094DC8; i++) {
-        D_80094DC4[i].model->root->angles.y -= 80;
-        D_80094DC4[i].model->actor.transformValid = 0;
+    for (i = 0; i < gCarouselCount; i++) {
+        gCarouselEntries[i].model->root->rotation.y -= 80;
+        gCarouselEntries[i].model->actor.transformsReady = 0;
     }
 }

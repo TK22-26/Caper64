@@ -3,11 +3,11 @@
 
 void initialize_timers(void)
 {
-    SYSTEM_TIME = 0;
-    LAST_RETRACE = 0;
-    RETRACE_COUNT = 0;
-    TIMER_HEAD->next = TIMER_HEAD->prev = TIMER_HEAD;
-    TIMER_HEAD->period = TIMER_HEAD->remaining = 0;
-    TIMER_HEAD->queue = NULL;
-    TIMER_HEAD->message = NULL;
+    gSystemTime = 0;
+    gLastRetraceCycle = 0;
+    gViRetraceCount = 0;
+    gTimerHead->next = gTimerHead->prev = gTimerHead;
+    gTimerHead->period = gTimerHead->remaining = 0;
+    gTimerHead->queue = NULL;
+    gTimerHead->message = NULL;
 }

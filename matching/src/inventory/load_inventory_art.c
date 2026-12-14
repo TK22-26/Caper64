@@ -1,32 +1,33 @@
 #include "room_inventory.h"
 #include "room_text.h"
 
-extern u8 D_00A499B0[], D_00A50A80[], D_00A51E30[], D_00A52A50[];
-extern u8 inventory_art_1_end_rom[], inventory_art_2_end_rom[];
-extern void *D_800C02CC;
-extern void *D_800BB4C0;
-extern void *D_800B344C;
-
-void *load_rom_block(u32 start, u32 length);
+extern u8 gSharedTextRomStart[], gInspectionTextRomStart[], gItemTextRomStart[], gItemTextRomEnd[];
+extern u8 gSharedTextRomEnd[], gInspectionTextRomEnd[];
+extern void *gSharedTextDirectory;
+extern void *gInspectionTextDirectory;
+extern void *gItemTextDirectory;
 
 s32 load_inventory_art(void)
 {
-    D_800BB4C0 = load_rom_block((u32)D_00A50A80, (u32)inventory_art_2_end_rom - (u32)D_00A50A80);
-    if (!D_800BB4C0) {
+    gInspectionTextDirectory = load_rom_block(
+        (u32)gInspectionTextRomStart, (u32)gInspectionTextRomEnd - (u32)gInspectionTextRomStart);
+    if (!gInspectionTextDirectory) {
         return 0;
     }
-    relocate_text_directory(D_800BB4C0);
+    relocate_text_directory(gInspectionTextDirectory);
 
-    D_800B344C = load_rom_block((u32)D_00A51E30, (u32)D_00A52A50 - (u32)D_00A51E30);
-    if (!D_800B344C) {
+    gItemTextDirectory = load_rom_block(
+        (u32)gItemTextRomStart, (u32)gItemTextRomEnd - (u32)gItemTextRomStart);
+    if (!gItemTextDirectory) {
         return 0;
     }
-    relocate_text_directory(D_800B344C);
+    relocate_text_directory(gItemTextDirectory);
 
-    D_800C02CC = load_rom_block((u32)D_00A499B0, (u32)inventory_art_1_end_rom - (u32)D_00A499B0);
-    if (!D_800C02CC) {
+    gSharedTextDirectory = load_rom_block(
+        (u32)gSharedTextRomStart, (u32)gSharedTextRomEnd - (u32)gSharedTextRomStart);
+    if (!gSharedTextDirectory) {
         return 0;
     }
-    relocate_text_directory(D_800C02CC);
+    relocate_text_directory(gSharedTextDirectory);
     return 1;
 }

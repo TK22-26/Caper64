@@ -27,7 +27,7 @@ void music_read_note(MusicTrack *track, s32 index)
     nextCommand:
         value = *pc;
         if (value >= 128) {
-            pc = D_800900C0[value & 0x7F](track, pc + 1);
+            pc = gTrackCommandHandlers[value & 0x7F](track, pc + 1);
             if (pc) {
                 goto nextCommand;
             }
@@ -101,7 +101,7 @@ void music_read_note(MusicTrack *track, s32 index)
                 track->pending = bank->waves[sample];
                 if (track->active && track->lastVolume) {
                     track->lastVolume = 0;
-                    set_voice_volume(&D_800B0668[index], 0, D_800B0678);
+                    set_voice_volume(&gSequenceVoices[index], 0, gMusicTickMicroseconds);
                 } else {
                     key_on_track(track, index);
                 }
@@ -118,7 +118,7 @@ void music_read_note(MusicTrack *track, s32 index)
             mix = track->paramCA;
             if (mix != track->lastEffectMix) {
                 track->lastEffectMix = mix;
-                set_voice_effect_mix(&D_800B0668[index], track->effectMix +
+                set_voice_effect_mix(&gSequenceVoices[index], track->effectMix +
                                      (((128 - track->effectMix) * mix) >> 7));
             }
         } else if (track->envelopeStage < 4) {
@@ -129,7 +129,7 @@ void music_read_note(MusicTrack *track, s32 index)
         }
     } else if (track->active) {
         track->active = 0;
-        set_voice_volume(&D_800B0668[index], 0, D_800B0678);
-        stop_mixer_voice(&D_800B0668[index]);
+        set_voice_volume(&gSequenceVoices[index], 0, gMusicTickMicroseconds);
+        stop_mixer_voice(&gSequenceVoices[index]);
     }
 }

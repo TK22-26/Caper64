@@ -13,13 +13,13 @@ void run_audio_task(AudioJob *job)
 
     audio.work.next = NULL;
     audio.work.message = &done;
-    audio.work.reply = &D_800B0704->replies;
+    audio.work.reply = &gAudioWorkerQueues->replies;
     audio.work.flags = NEEDS_SP;
     audio.work.task.data = job->commands;
     audio.work.task.dataSize = job->bytes;
     audio.work.task.type = TASK_AUDIO;
-    audio.work.task.boot = D_80080040;
-    audio.work.task.bootSize = D_80080110 - D_80080040;
+    audio.work.task.boot = gRspBootCode;
+    audio.work.task.bootSize = gRspBootCodeEnd - gRspBootCode;
     audio.work.task.flags = 0;
     audio.work.task.code = job->code;
     audio.work.task.codeData = job->codeData;
@@ -32,6 +32,6 @@ void run_audio_task(AudioJob *job)
     audio.work.task.yield = NULL;
     audio.work.task.yieldSize = 0;
 
-    send_message(scheduler_command_queue(D_800B0700), &audio, BLOCK);
-    receive_message(&D_800B0704->replies, NULL, BLOCK);
+    send_message(scheduler_command_queue(gAudioWorkerScheduler), &audio, BLOCK);
+    receive_message(&gAudioWorkerQueues->replies, NULL, BLOCK);
 }

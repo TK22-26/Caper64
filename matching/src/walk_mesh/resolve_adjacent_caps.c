@@ -33,16 +33,16 @@ s32 resolve_adjacent_caps(Triangle *origin, Triangle *face, Float3 *from, Float3
     /* A search may cross three links and must not return to its origin. */
     if (!resolved && depth < 3) {
         depth++;
-        if (face->linkAB != -1 && origin != &D_800B0640[face->neighborAB]) {
-            resolved = resolve_adjacent_caps(origin, &D_800B0640[face->neighborAB], from, to,
+        if (face->linkAB != -1 && origin != &gWalkMeshTriangles[face->neighborAB]) {
+            resolved = resolve_adjacent_caps(origin, &gWalkMeshTriangles[face->neighborAB], from, to,
                                              movement, velocity, radius, restitution, iteration, depth);
         }
-        if (!resolved && face->linkBC != -1 && origin != &D_800B0640[face->neighborBC]) {
-            resolved = resolve_adjacent_caps(origin, &D_800B0640[face->neighborBC], from, to,
+        if (!resolved && face->linkBC != -1 && origin != &gWalkMeshTriangles[face->neighborBC]) {
+            resolved = resolve_adjacent_caps(origin, &gWalkMeshTriangles[face->neighborBC], from, to,
                                              movement, velocity, radius, restitution, iteration, depth);
         }
-        if (!resolved && face->linkCA != -1 && origin != &D_800B0640[face->neighborCA]) {
-            resolved = resolve_adjacent_caps(origin, &D_800B0640[face->neighborCA], from, to,
+        if (!resolved && face->linkCA != -1 && origin != &gWalkMeshTriangles[face->neighborCA]) {
+            resolved = resolve_adjacent_caps(origin, &gWalkMeshTriangles[face->neighborCA], from, to,
                                              movement, velocity, radius, restitution, iteration, depth);
         }
     }

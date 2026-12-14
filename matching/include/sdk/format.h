@@ -1,6 +1,8 @@
 #ifndef CAPER64_SDK_FORMAT_H
 #define CAPER64_SDK_FORMAT_H
 
+#include "common.h"
+
 typedef char *WriteText(char *destination, const char *text, u32 size);
 
 typedef struct {
@@ -47,7 +49,6 @@ enum {
            & ~(sizeof(type) - 1)) + sizeof(type))) - sizeof(type)))
 
 void *copy_bytes(void *dst, const void *src, u32 size);
-u32 string_length(const char *text);
 char *find_string_byte(char *text, s32 value);
 Division divide_with_remainder(s32 dividend, s32 divisor);
 LongDivision divide_long_pair(s64 dividend, s64 divisor);

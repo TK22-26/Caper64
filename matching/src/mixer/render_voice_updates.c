@@ -14,10 +14,7 @@ typedef struct {
     WaveTable *wave;
 } VoiceStart;
 
-extern s16 D_80090550[];
-void return_mixer_update(AudioUpdate *update);
-void retire_mixer_voice(AudioLink *voice);
-s16 step_voice_gain(s32 gain, s32 samples, s16 whole, u16 fraction);
+extern s16 gMixerGainTable[];
 
 #define ROUND_BLOCK(n) ((((n) + MIXER_BLOCK / 2) / MIXER_BLOCK) * MIXER_BLOCK)
 
@@ -58,14 +55,14 @@ AudioCommand *render_voice_updates(PhysicalVoice *source, s32 offset, AudioComma
             voice->envelope.duration = ROUND_BLOCK(start->attack);
             voice->envelope.volume = (start->volume * start->volume) >> 15;
             voice->envelope.pan = start->pan;
-            voice->envelope.dry = D_80090550[start->effectMix];
-            voice->envelope.wet = D_80090550[127 - start->effectMix];
+            voice->envelope.dry = gMixerGainTable[start->effectMix];
+            voice->envelope.wet = gMixerGainTable[127 - start->effectMix];
             if (start->attack) {
                 voice->envelope.left = 1;
                 voice->envelope.right = 1;
             } else {
-                voice->envelope.left = (voice->envelope.volume * D_80090550[voice->envelope.pan]) >> 15;
-                voice->envelope.right = (voice->envelope.volume * D_80090550[127 - voice->envelope.pan]) >> 15;
+                voice->envelope.left = (voice->envelope.volume * gMixerGainTable[voice->envelope.pan]) >> 15;
+                voice->envelope.right = (voice->envelope.volume * gMixerGainTable[127 - voice->envelope.pan]) >> 15;
             }
             voice->resampler.ratio = start->pitch;
             break;
@@ -75,8 +72,10 @@ AudioCommand *render_voice_updates(PhysicalVoice *source, s32 offset, AudioComma
         case SET_EFFECT_MIX:
             cursor = mix_voice_envelope(voice, &out, &aux, count, cursor);
             if (voice->envelope.elapsed >= voice->envelope.duration) {
-                voice->envelope.leftTarget = (voice->envelope.volume * D_80090550[voice->envelope.pan]) >> 15;
-                voice->envelope.rightTarget = (voice->envelope.volume * D_80090550[127 - voice->envelope.pan]) >> 15;
+                voice->envelope.leftTarget =
+                    (voice->envelope.volume * gMixerGainTable[voice->envelope.pan]) >> 15;
+                voice->envelope.rightTarget =
+                    (voice->envelope.volume * gMixerGainTable[127 - voice->envelope.pan]) >> 15;
                 voice->envelope.left = voice->envelope.leftTarget;
                 voice->envelope.right = voice->envelope.rightTarget;
                 voice->envelope.elapsed = voice->envelope.duration;
@@ -102,8 +101,8 @@ AudioCommand *render_voice_updates(PhysicalVoice *source, s32 offset, AudioComma
                 voice->envelope.duration = ROUND_BLOCK(voice->envelope.head->duration);
             }
             if (voice->envelope.head->type == SET_EFFECT_MIX) {
-                voice->envelope.dry = D_80090550[voice->envelope.head->value.number];
-                voice->envelope.wet = D_80090550[127 - voice->envelope.head->value.number];
+                voice->envelope.dry = gMixerGainTable[voice->envelope.head->value.number];
+                voice->envelope.wet = gMixerGainTable[127 - voice->envelope.head->value.number];
             }
             voice->envelope.first = 1;
             break;

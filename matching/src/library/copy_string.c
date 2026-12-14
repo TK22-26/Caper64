@@ -1,4 +1,5 @@
 #include "common.h"
+#include "game_strings.h"
 
 char *copy_string(char *destination, const char *source)
 {

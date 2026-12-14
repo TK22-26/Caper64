@@ -1,7 +1,5 @@
 #include "room_actors.h"
 
-s16 heading_integer(s32 x1, s32 z1, s32 x2, s32 z2);
-
 void sync_player_heading(RoomPlayer *player)
 {
     RoomShot *shot = player->state.floor->shot;

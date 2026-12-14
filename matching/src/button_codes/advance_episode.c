@@ -1,19 +1,19 @@
 #include "room_script.h"
 
-extern s32 D_800BB4C8;
-extern s32 D_800BFB88;
-extern s32 D_800BFDA8;
-extern s32 D_800BBB0C;
-extern u32 D_800BB9D0;
+extern s32 gDemoActive;
+extern s32 gExitRoom;
+extern s32 gStopObjectUpdates;
+extern s32 gExitEpisode;
+extern u32 gEpisodeIndex;
 
 void advance_episode(void)
 {
-    if (!D_800BB4C8) {
-        D_800BFB88 = 1;
-        D_800BFDA8 = 1;
-        D_800BBB0C = 1;
-        if (++D_800BB9D0 >= 4) {
-            D_800BB9D0 = 0;
+    if (!gDemoActive) {
+        gExitRoom = 1;
+        gStopObjectUpdates = 1;
+        gExitEpisode = 1;
+        if (++gEpisodeIndex >= 4) {
+            gEpisodeIndex = 0;
         }
     }
 }

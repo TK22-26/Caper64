@@ -1,8 +1,6 @@
 #include "common.h"
 #include "scene_object.h"
 
-void resource_copy_bytes(const void *source, void *destination, u32 size);
-
 SceneNode *node_create(NodeData *data)
 {
     SceneNode *node = resource_allocate(sizeof(SceneNode));

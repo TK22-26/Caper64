@@ -10,7 +10,7 @@ s32 receive_message(MessageQueue *queue, void **out, s32 block)
             restore_interrupts(mask);
             return -1;
         }
-        RUNNING_THREAD->state = THREAD_WAITING;
+        gRunningThread->state = THREAD_WAITING;
         save_thread_context(&queue->readers);
     }
 

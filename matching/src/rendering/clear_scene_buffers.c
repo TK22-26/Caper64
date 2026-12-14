@@ -10,7 +10,7 @@ void clear_scene_buffers(ScreenViewport *view, s32 clear) {
     FILL_COLOR(0xFFFC);
     FILL_RECT(0, 0, 479, 239);
     PIPE_SYNC();
-    EMIT(0xFF100000 | (480 - 1), PHYSICAL(D_800BFB6C[D_800BAF80]));
+    EMIT(0xFF100000 | (480 - 1), PHYSICAL(gColorFrameBuffers[gFrameBufferIndex]));
     if (clear) {
         bottom = view->top;
         if (bottom) {
@@ -28,8 +28,8 @@ void clear_scene_buffers(ScreenViewport *view, s32 clear) {
         }
         top = view->top;
         bottom = view->left + view->height;
-        FILL_COLOR(((D_800B328C << 8) & 0xF800) | ((D_800C02C0 << 3) & 0x7C0) |
-                   ((D_800B329C >> 2) & 0x3E) | 1);
+        FILL_COLOR(((gBackgroundRed << 8) & 0xF800) | ((gBackgroundGreen << 3) & 0x7C0) |
+                   ((gBackgroundBlue >> 2) & 0x3E) | 1);
         FILL_RECT(0, top, 479, bottom - 1);
     }
     PIPE_SYNC();

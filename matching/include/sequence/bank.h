@@ -39,17 +39,20 @@ typedef struct {
 } SoundBank;
 
 typedef u32 (*SampleResolver)(u32 address, u32 size);
-extern SoundBank *D_800B0688;
-extern SoundBank *D_800B068C;
-extern SequenceTable *D_800B0698;
-extern SequenceTable *D_800B069C;
-extern void *D_800B06A0;
-extern void *D_8009039C;
-extern void *D_800B0700;
+extern SoundBank *gPrimarySoundBank;
+extern SoundBank *gSecondarySoundBank;
+extern SequenceTable *gSequenceTable;
+extern SequenceTable *gAlternateSequenceTable;
+extern void *gSequenceCallback;
+extern void *gAudioWorkerHooks;
+extern void *gAudioWorkerScheduler;
 void init_sound_bank(SoundBank *bank, void *samples);
 void relocate_sample_bank(SoundBank *bank, void *samples);
 void relocate_sequence_table(SequenceTable *table);
 void set_table_data(SequenceTable *table, u8 *data);
 u32 resolve_sample_address(u32 address, u32 size);
+
+SampleResolver audio_callback_address(void);
+void relocate_pointer_array(u32 *words, u32 base, s32 count);
 
 #endif

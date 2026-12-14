@@ -1,7 +1,5 @@
 #include "sound_source.h"
-
-extern s32 music_count_handle(s32 handle);
-extern void music_set_frequency(s32 handle, f32 pitch);
+#include "sequence/playback.h"
 
 s32 update_sound_source(SoundActor *actor, SoundSource *source) {
     f32 shift;
@@ -12,14 +10,16 @@ s32 update_sound_source(SoundActor *actor, SoundSource *source) {
         }
         shift = 0.0f;
         if (source->directional) {
-            if (spatialize_sound(&D_800946F4, &source->position, &source->volume, &source->pan, &source->distance)) {
+            if (spatialize_sound(&gListenerPosition, &source->position,
+                                 &source->volume, &source->pan, &source->distance)) {
                 if (!inside_sound_cone(source, &actor->position)) {
                     source->volume = 0;
                 } else {
                     shift = sound_doppler_offset(source, source->distance);
                 }
             }
-        } else if (spatialize_sound(&D_800946F4, &actor->position, &source->volume, &source->pan, &source->distance)) {
+        } else if (spatialize_sound(&gListenerPosition, &actor->position,
+                                    &source->volume, &source->pan, &source->distance)) {
             shift = sound_doppler_offset(source, source->distance);
         }
 

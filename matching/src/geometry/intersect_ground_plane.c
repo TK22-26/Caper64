@@ -1,8 +1,6 @@
 #include "common.h"
 #include "scene_object.h"
 
-s32 scale_by_fraction(s32 value, s32 numerator, s32 denominator);
-
 s32 intersect_ground_plane(Vector3 *start, Vector3 *end, Vector3 *point)
 {
     s32 hit = 0;

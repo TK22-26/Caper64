@@ -1,23 +1,15 @@
 #include "room_script.h"
 #include "room_motion.h"
+#include "scene_query.h"
 
-extern u32 D_800849B8[], D_800849C0;
-
-s32 dispatch_script_contact(RoomActor *actor, RoomActor *other);
-RoomActor *visit_object_groups(RoomActor *actor, u32 *groups, u32 count,
-                               RoomContact handler, u32 *flags);
-void object_update_motion(RoomActor *actor);
-void move_script_actor(RoomActor *actor, RoomScriptState *state);
-void play_actor_sound(RoomScriptActor *body, u16 effect);
-void animation_seek_frame(void **joints, RoomClip *clip, u32 frame);
-void plan_actor_turn(RoomActor *actor, RoomScriptState *state);
+extern u32 gScriptContactGroups[], gScriptContactGroupCount;
 
 #define FINISH_ANIMATION() { \
     state->clip = NULL; \
-    actor->transformValid = 0; \
+    actor->transformsReady = 0; \
     object_build_transforms(actor); \
     object_update_motion(actor); \
-    actor->motionValid = 0; \
+    actor->motionReady = 0; \
     object_update_motion(actor); \
 }
 
@@ -25,7 +17,7 @@ void plan_actor_turn(RoomActor *actor, RoomScriptState *state);
     if (state->clip) { \
         if (state->step < 0) { \
             animation_seek_frame(state->joints, state->clip, state->frame); \
-            actor->transformValid = 0; \
+            actor->transformsReady = 0; \
             if (--state->frame < 0) { \
                 if (state->loop) { \
                     state->frame = state->clip->frameCount - 1; \
@@ -36,7 +28,7 @@ void plan_actor_turn(RoomActor *actor, RoomScriptState *state);
         } else { \
             animation_apply_frame(actor, state->joints, state->clip, state->frame, \
                                   (void (*)(RoomActor *, u16))play_actor_sound); \
-            actor->transformValid = 0; \
+            actor->transformsReady = 0; \
             if ((u32)(++state->frame) >= state->clip->frameCount) { \
                 if (state->loop) { \
                     state->frame = 0; \
@@ -85,9 +77,9 @@ void advance_script_actor(RoomActor *actor, RoomScriptState *state)
         }
         if (state->path.spline) {
             spline_position_and_angles(&state->path, &position, &angles);
-            actor->transformValid = 0;
+            actor->transformsReady = 0;
             actor->angles.y = angles.y;
-            state->model->angles.x = angles.x;
+            state->model->rotation.x = angles.x;
             actor->position.x = (s32)position.x + state->origin.x;
             actor->position.y = (s32)position.y + state->origin.y;
             actor->position.z = (s32)position.z + state->origin.z;
@@ -102,15 +94,15 @@ void advance_script_actor(RoomActor *actor, RoomScriptState *state)
             }
         } else if (state->floor) {
             actor->velocity.x = actor->velocity.y = actor->velocity.z = 0;
-            visit_object_groups(actor, D_800849B8, D_800849C0, dispatch_script_contact, flags);
+            visit_object_groups(actor, gScriptContactGroups, gScriptContactGroupCount, dispatch_script_contact, flags);
             move_script_actor(actor, state);
         }
         TICK_ANIMATION();
         break;
     case 1:
-        if (D_800BB014 != 3) {
+        if (gHudMode != 3) {
             object_resume_all();
-            sync_player_heading(D_800BBA80);
+            sync_player_heading(gPlayer);
             state->mode = 0;
         }
         break;
@@ -142,7 +134,7 @@ void advance_script_actor(RoomActor *actor, RoomScriptState *state)
             }
             /* Fall through - steer at partial speed. */
         case 2:
-            visit_object_groups(actor, D_800849B8, D_800849C0, dispatch_script_contact, flags);
+            visit_object_groups(actor, gScriptContactGroups, gScriptContactGroupCount, dispatch_script_contact, flags);
             move_script_actor(actor, state);
             if (!state->turnTimer--) {
                 state->turnTimer = state->turnStep;
@@ -156,15 +148,15 @@ void advance_script_actor(RoomActor *actor, RoomScriptState *state)
                     target.z = state->targetDistance;
                     transform_q12(&rotation, &target, &target);
                     direction.x = 0;
-                    direction.y = D_800BBA80->actor.angles.y;
+                    direction.y = gPlayer->actor.angles.y;
                     direction.z = 0;
                     euler_rotation_q12(&direction, &rotation);
                     transform_q12(&rotation, &target, &target);
-                    target.x += D_800BBA80->actor.position.x;
-                    target.y += D_800BBA80->actor.position.y;
-                    target.z += D_800BBA80->actor.position.z;
+                    target.x += gPlayer->actor.position.x;
+                    target.y += gPlayer->actor.position.y;
+                    target.z += gPlayer->actor.position.z;
                 } else {
-                    target = D_800BBA80->actor.position;
+                    target = gPlayer->actor.position;
                 }
                 if (find_actor_detour(state->floor, &actor->position, &target)) {
                     turn = -heading_integer(-actor->position.z, actor->position.x,
@@ -178,7 +170,7 @@ void advance_script_actor(RoomActor *actor, RoomScriptState *state)
                     step.x = vector.x * state->range;
                     step.y = 0;
                     step.z = vector.z * state->range;
-                    move_on_triangle_mesh(D_800B2F70, state->floor, &next, &actor->position,
+                    move_on_triangle_mesh(gRoomMesh, state->floor, &next, &actor->position,
                                           &step, &result, state->targetStep, state->approach);
                     result.x = actor->position.x + result.x / 4096;
                     result.z = actor->position.z + result.z / 4096;
@@ -213,7 +205,7 @@ void advance_script_actor(RoomActor *actor, RoomScriptState *state)
         if (state->mode != 4) {
             break;
         }
-        visit_object_groups(actor, D_800849B8, D_800849C0, dispatch_script_contact, flags);
+        visit_object_groups(actor, gScriptContactGroups, gScriptContactGroupCount, dispatch_script_contact, flags);
         move_script_actor(actor, state);
         if (!state->turnTimer--) {
             plan_actor_turn(actor, state);

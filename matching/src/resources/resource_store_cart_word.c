@@ -1,4 +1,5 @@
 #include "common.h"
+#include "resources.h"
 
 void resource_store_cart_word(u32 offset, u32 value)
 {

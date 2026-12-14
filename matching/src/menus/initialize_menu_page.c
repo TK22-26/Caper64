@@ -1,56 +1,52 @@
 #include "room_pak.h"
+#include "screen_text.h"
 
-extern u32 D_800866D8, D_800866DC;
-extern s32 D_80086E9C, D_80086EE0, D_80086EDC;
-extern PakPanel D_80087720[];
-extern u32 D_800879C0;
-extern PakPanel D_80088154[];
-extern u32 D_800881B4;
-extern PakOption D_800881B8[];
-extern u32 D_800882CC;
-extern PakPanel D_800882D0[];
-extern u32 D_80088390;
-extern PakOption D_80088394[];
-extern u32 D_80088504;
-extern PakPanel D_80088510[];
-extern u32 D_800885F0;
-extern PakOption D_800885F4[];
-extern u32 D_8008881C;
-extern PakPanel D_80088820[];
-extern u32 D_80088960;
-extern PakOption D_80088964[];
-extern u32 D_80088C44;
-extern PakPanel D_800893DC[];
-extern u32 D_8008955C;
-extern PakOption D_80089560[];
-extern u32 D_800899B0;
-extern PakPanel D_80088E04[];
-extern u32 D_80088F84;
-extern PakOption D_80088F88[];
-extern u32 D_800893D8;
-extern PakPanel D_80088C48[];
-extern u32 D_80088CE8;
-extern PakOption D_80088CEC[];
-extern u32 D_80088E00;
-extern PakPanel D_800899B4[];
-extern u32 D_800899D4;
-extern PakOption D_800899D8[];
-extern u32 D_80089AEC;
-extern PakPanel D_80089AF0[];
-extern u32 D_80089B10;
-extern PakOption D_80089B14[];
-extern u32 D_80089C28;
-
-void load_pak_font(void);
-s32 bind_font_textures(void);
-void *load_rom_block(u32 start, u32 length);
-void *resource_load_secondary(void *archive, char *name);
+extern u32 gMenuPreviewSongRomStart, gMenuPreviewSongRomEnd;
+extern s32 gMenuPreviewEffectHandle, gMusicVolume, gEffectsVolume;
+extern PakPanel gPakDirectoryPanels[];
+extern u32 gPakDirectoryPanelCount;
+extern PakPanel gNoticeMenuPanels[];
+extern u32 gNoticeMenuPanelCount;
+extern PakOption gNoticeMenuOptions[];
+extern u32 gNoticeMenuOptionCount;
+extern PakPanel gTitleMenuPanels[];
+extern u32 gTitleMenuPanelCount;
+extern PakOption gTitleMenuOptions[];
+extern u32 gTitleMenuOptionCount;
+extern PakPanel gMainMenuPanels[];
+extern u32 gMainMenuPanelCount;
+extern PakOption gMainMenuOptions[];
+extern u32 gMainMenuOptionCount;
+extern PakPanel gPauseMenuPanels[];
+extern u32 gPauseMenuPanelCount;
+extern PakOption gPauseMenuOptions[];
+extern u32 gPauseMenuOptionCount;
+extern PakPanel gSaveMenuPanels[];
+extern u32 gSaveMenuPanelCount;
+extern PakOption gSaveMenuOptions[];
+extern u32 gSaveMenuOptionCount;
+extern PakPanel gLoadMenuPanels[];
+extern u32 gLoadMenuPanelCount;
+extern PakOption gLoadMenuOptions[];
+extern u32 gLoadMenuOptionCount;
+extern PakPanel gAudioMenuPanels[];
+extern u32 gAudioMenuPanelCount;
+extern PakOption gAudioMenuOptions[];
+extern u32 gAudioMenuOptionCount;
+extern PakPanel gControlStyle0Panels[];
+extern u32 gControlStyle0PanelCount;
+extern PakOption gControlStyle0Options[];
+extern u32 gControlStyle0OptionCount;
+extern PakPanel gControlStyle1Panels[];
+extern u32 gControlStyle1PanelCount;
+extern PakOption gControlStyle1Options[];
+extern u32 gControlStyle1OptionCount;
 
 #define SET_PAGE(panels, panelCount, options, optionCount) { \
-    D_80086EAC = (panels); \
-    D_80086EB0 = (panelCount); \
-    D_80086EB4 = (options); \
-    D_80086EB8 = (optionCount); \
+    gMenuPanels = (panels); \
+    gMenuPanelCount = (panelCount); \
+    gMenuOptions = (options); \
+    gMenuOptionCount = (optionCount); \
 }
 
 s32 initialize_menu_page(void)
@@ -60,65 +56,65 @@ s32 initialize_menu_page(void)
     u32 i;
     PakOption *option;
 
-    D_80086E9C = 0;
-    D_80086EA0 = 0;
-    D_80086EA4 = NULL;
+    gMenuPreviewEffectHandle = 0;
+    gMenuPreviewMusicHandle = 0;
+    gMenuPreviewSong = NULL;
     load_pak_font();
     bind_font_textures();
-    switch (D_80086EBC) {
+    switch (gMenuPage) {
     case 1:
-        SET_PAGE(D_80087720, D_800879C0, D_800879C4, D_80088150);
+        SET_PAGE(gPakDirectoryPanels, gPakDirectoryPanelCount, gPakDirectoryOptions, gPakDirectoryOptionCount);
         refresh_pak_directory();
         break;
     case 2:
-        SET_PAGE(D_80088154, D_800881B4, D_800881B8, D_800882CC);
+        SET_PAGE(gNoticeMenuPanels, gNoticeMenuPanelCount, gNoticeMenuOptions, gNoticeMenuOptionCount);
         break;
     case 3:
-        SET_PAGE(D_800882D0, D_80088390, D_80088394, D_80088504);
+        SET_PAGE(gTitleMenuPanels, gTitleMenuPanelCount, gTitleMenuOptions, gTitleMenuOptionCount);
         break;
     case 4:
-        SET_PAGE(D_80088510, D_800885F0, D_800885F4, D_8008881C);
+        SET_PAGE(gMainMenuPanels, gMainMenuPanelCount, gMainMenuOptions, gMainMenuOptionCount);
         break;
     case 5:
-        SET_PAGE(D_80088820, D_80088960, D_80088964, D_80088C44);
+        SET_PAGE(gPauseMenuPanels, gPauseMenuPanelCount, gPauseMenuOptions, gPauseMenuOptionCount);
         break;
     case 7:
-        SET_PAGE(D_800893DC, D_8008955C, D_80089560, D_800899B0);
+        SET_PAGE(gSaveMenuPanels, gSaveMenuPanelCount, gSaveMenuOptions, gSaveMenuOptionCount);
         break;
     case 6:
         initialize_pak_status();
-        SET_PAGE(D_80088E04, D_80088F84, D_80088F88, D_800893D8);
+        SET_PAGE(gLoadMenuPanels, gLoadMenuPanelCount, gLoadMenuOptions, gLoadMenuOptionCount);
         break;
     case 8:
-        SET_PAGE(D_80088C48, D_80088CE8, D_80088CEC, D_80088E00);
-        option = find_pak_option(76, D_80088CEC, D_80088E00, PAK_ANY);
+        SET_PAGE(gAudioMenuPanels, gAudioMenuPanelCount, gAudioMenuOptions, gAudioMenuOptionCount);
+        option = find_pak_option(76, gAudioMenuOptions, gAudioMenuOptionCount, PAK_ANY);
         if (option) {
-            option->value = D_80086EE0;
+            option->value = gMusicVolume;
         }
-        option = find_pak_option(77, D_80088CEC, D_80088E00, PAK_ANY);
+        option = find_pak_option(77, gAudioMenuOptions, gAudioMenuOptionCount, PAK_ANY);
         if (option) {
-            option->value = D_80086EDC;
+            option->value = gEffectsVolume;
         }
-        D_80086EA4 = load_rom_block(D_800866D8, D_800866DC - D_800866D8);
-        D_80086EA0 = 0;
+        gMenuPreviewSong = load_rom_block(gMenuPreviewSongRomStart, gMenuPreviewSongRomEnd - gMenuPreviewSongRomStart);
+        gMenuPreviewMusicHandle = 0;
         break;
     case 9:
-        SET_PAGE(D_800899B4, D_800899D4, D_800899D8, D_80089AEC);
+        SET_PAGE(gControlStyle0Panels, gControlStyle0PanelCount, gControlStyle0Options, gControlStyle0OptionCount);
         break;
     case 10:
-        SET_PAGE(D_80089AF0, D_80089B10, D_80089B14, D_80089C28);
+        SET_PAGE(gControlStyle1Panels, gControlStyle1PanelCount, gControlStyle1Options, gControlStyle1OptionCount);
         break;
     default:
         SET_PAGE(NULL, 0, NULL, 0);
         break;
     }
 
-    if (D_80086EAC && D_80086EB0 && D_80086EB4 && D_80086EB8) {
+    if (gMenuPanels && gMenuPanelCount && gMenuOptions && gMenuOptionCount) {
         loaded = 1;
-        for (i = 0; i < D_80086EB0; i++) {
-            if (!D_80086EAC[i].label) {
-                D_80086EAC[i].resource = resource_load_secondary(D_800C0D88, D_80086EAC[i].name);
-                if (!D_80086EAC[i].resource) {
+        for (i = 0; i < gMenuPanelCount; i++) {
+            if (!gMenuPanels[i].label) {
+                gMenuPanels[i].resource = resource_load_secondary(gResourceCatalog, gMenuPanels[i].name);
+                if (!gMenuPanels[i].resource) {
                     loaded = 0;
                     break;
                 }
@@ -126,25 +122,25 @@ s32 initialize_menu_page(void)
         }
         selected = 0;
         if (loaded) {
-            for (i = 0; i < D_80086EB8; i++) {
-                D_80086EB4[i].timer = 0;
-                if (D_80086EB4[i].panel > 0 && !find_pak_panel(D_80086EB4[i].panel)) {
+            for (i = 0; i < gMenuOptionCount; i++) {
+                gMenuOptions[i].timer = 0;
+                if (gMenuOptions[i].panel > 0 && !find_pak_panel(gMenuOptions[i].panel)) {
                     loaded = 0;
                     break;
                 }
-                if (D_80086EB4[i].focusPanel > 0 && !find_pak_panel(D_80086EB4[i].focusPanel)) {
+                if (gMenuOptions[i].focusPanel > 0 && !find_pak_panel(gMenuOptions[i].focusPanel)) {
                     loaded = 0;
                     break;
                 }
-                if (D_80086EB4[i].slider > 0 && !find_pak_panel(D_80086EB4[i].slider)) {
+                if (gMenuOptions[i].slider > 0 && !find_pak_panel(gMenuOptions[i].slider)) {
                     loaded = 0;
                     break;
                 }
-                if (D_80086EB4[i].selected) {
-                    if (selected || !D_80086EB4[i].enabled || !D_80086EB4[i].visible) {
-                        D_80086EB4[i].selected = 0;
+                if (gMenuOptions[i].selected) {
+                    if (selected || !gMenuOptions[i].enabled || !gMenuOptions[i].visible) {
+                        gMenuOptions[i].selected = 0;
                     } else {
-                        selected = D_80086EB4[i].id;
+                        selected = gMenuOptions[i].id;
                     }
                 }
             }
@@ -152,9 +148,9 @@ s32 initialize_menu_page(void)
         if (!loaded) {
             release_menu_page();
         } else if (!selected) {
-            for (i = 0; i < D_80086EB8; i++) {
-                if (D_80086EB4[i].enabled && D_80086EB4[i].visible) {
-                    D_80086EB4[i].selected = 1;
+            for (i = 0; i < gMenuOptionCount; i++) {
+                if (gMenuOptions[i].enabled && gMenuOptions[i].visible) {
+                    gMenuOptions[i].selected = 1;
                     break;
                 }
             }

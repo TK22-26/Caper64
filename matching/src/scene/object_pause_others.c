@@ -4,7 +4,7 @@ void object_pause_others(SceneObject *except)
 {
     SceneObject *object;
 
-    for (object = D_800BAFE4; object; object = object->next) {
+    for (object = gObjectUpdateHead; object; object = object->updateNext) {
         if (object != except) {
             object->paused = 1;
         }

@@ -1,8 +1,9 @@
 #include "common.h"
 #include "sdk/pfs.h"
+#include "sdk/memory.h"
 
-extern s32 D_80091BA0;
-extern PakTable D_800C06C8;
+extern s32 gInodeCachePort;
+extern PakTable gInodeCacheTable;
 
 static __inline__ u16 table_checksum(const PakTable *table, s32 first)
 {
@@ -24,8 +25,8 @@ s32 pfs_access_inode(Pak *pak, PakTable *table, u8 write, u8 bank)
     s32 i;
     u8 *data;
 
-    if (write == DMA_READ && bank == INODE_CACHE_BANK && pak->port == D_80091BA0) {
-        copy_memory_blocks(&D_800C06C8, table, sizeof(*table));
+    if (write == DMA_READ && bank == gInodeCacheBank && pak->port == gInodeCachePort) {
+        copy_memory_blocks(&gInodeCacheTable, table, sizeof(*table));
         return 0;
     }
     if (pak->bank != 0) {
@@ -68,8 +69,8 @@ s32 pfs_access_inode(Pak *pak, PakTable *table, u8 write, u8 bank)
                             pak->table + bank * PAK_BLOCKS_PER_PAGE + i, data, 0);
         }
     }
-    INODE_CACHE_BANK = bank;
-    copy_memory_blocks(table, &D_800C06C8, sizeof(*table));
-    D_80091BA0 = pak->port;
+    gInodeCacheBank = bank;
+    copy_memory_blocks(table, &gInodeCacheTable, sizeof(*table));
+    gInodeCachePort = pak->port;
     return 0;
 }

@@ -1,8 +1,8 @@
 /* Called from the exception handler without a C stack. s2 holds the
  * interrupted dispatcher's link. a0 is the byte offset of the event. */
     addu    $s2, $ra, $zero
-    lui     $t2, %hi(D_800C08C8)
-    addiu   $t2, $t2, %lo(D_800C08C8)
+    lui     $t2, %hi(gEventBindings)
+    addiu   $t2, $t2, %lo(gEventBindings)
     addu    $t2, $t2, $a0
     lw      $t1, 0($t2)
     beqz    $t1, .Lsend_event_done
@@ -49,9 +49,9 @@
      addu   $a0, $t1, $zero
     addu    $t2, $v0, $zero
     addu    $a1, $t2, $zero
-    lui     $a0, %hi(D_800909D8)
+    lui     $a0, %hi(gRunQueue)
     jal     enqueue_thread
-     addiu  $a0, $a0, %lo(D_800909D8)
+     addiu  $a0, $a0, %lo(gRunQueue)
 .Lsend_event_done:
     jr      $s2
      nop

@@ -1,7 +1,6 @@
 #include "room_actors.h"
 
-extern s32 D_800BB170;
-void object_pause_group(RoomActor *except, s32 kind);
+extern s32 gPlayerActionBusy;
 
 void player_start_cue(RoomPlayer *player, s32 ticks)
 {
@@ -13,10 +12,10 @@ void player_start_cue(RoomPlayer *player, s32 ticks)
         state->clip = NULL;
         state->finishOnWrap = 0;
         animation_apply_frame(&player->actor, state->joints, state->rest, 0, NULL);
-        player->actor.transformValid = 0;
+        player->actor.transformsReady = 0;
         state->action = 7;
         object_pause_group(&player->actor, 12);
-        D_800BB170 = 1;
+        gPlayerActionBusy = 1;
         state->idleTimer = 1350;
         state->timer = ticks;
         player->actor.velocity.x = 0;

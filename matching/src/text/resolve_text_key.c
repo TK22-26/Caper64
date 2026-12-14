@@ -1,4 +1,6 @@
 #include "room_text.h"
+#include "game_strings.h"
+#include "resources.h"
 
 void *resolve_text_key(RoomTextDirectory *directory, const char *name)
 {

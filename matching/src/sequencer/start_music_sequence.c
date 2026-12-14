@@ -31,8 +31,8 @@ s32 start_music_sequence(void *data)
         relocate_streams((u32 *)song->levels, (u32)data, count);
         relocate_streams((u32 *)song->pitches, (u32)data, count);
     }
-    handle = D_800B0680++;
-    track = &D_800B066C[choose_track_slot(song, -1)];
+    handle = gNextAudioHandle++;
+    track = &gMusicTracks[choose_track_slot(song, -1)];
     reset_track_state(track);
     track->override = 1;
     track->song = song;
@@ -42,7 +42,7 @@ s32 start_music_sequence(void *data)
 
     for (i = 0; i < count; i++) {
         if (song->streams[i]) {
-            track = &D_800B066C[choose_track_slot(song, i)];
+            track = &gMusicTracks[choose_track_slot(song, i)];
             reset_track_state(track);
             track->override = 1;
             track->song = song;
@@ -53,6 +53,6 @@ s32 start_music_sequence(void *data)
             track->handle = handle;
         }
     }
-    D_800B0688 = NULL;
+    gPrimarySoundBank = NULL;
     return handle;
 }

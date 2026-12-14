@@ -1,6 +1,5 @@
 #include "sound_source.h"
-
-extern s32 adjust_voice_parameter(s32 handle, s32 value);
+#include "sequence/playback.h"
 
 void set_source_option(SoundSource *source, s32 option) {
     if (source->option != option) {

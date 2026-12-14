@@ -3,9 +3,6 @@
 #include "catalog.h"
 #include "enclosures.h"
 
-void copy_with_translation(Vector3 *translation, u32 *src, RspMatrix *dest);
-void emit_model_list(SceneNode *node, void *commands);
-
 #define ENVIRONMENT(r, g, b) \
     EMIT(0xFB000000, ((u32)(r) << 24) | (((g) & 255) << 16) | (((b) & 255) << 8) | 255)
 #define TINT(channel) (((u32)(channel) * light) >> 12)
@@ -13,11 +10,11 @@ void emit_model_list(SceneNode *node, void *commands);
 #define BEGIN_OBJECT() { \
     u32 light = object->brightness; \
     if (light != 4096) { \
-        r = D_800C15D0; \
+        r = gEnvironmentRed; \
         r = TINT(r); \
-        g = D_800BAFEC; \
+        g = gEnvironmentGreen; \
         g = TINT(g); \
-        b = D_800BB0B1; \
+        b = gEnvironmentBlue; \
         b = TINT(b); \
         ENVIRONMENT(r, g, b); \
         PIPE_SYNC(); \
@@ -40,7 +37,7 @@ void emit_model_list(SceneNode *node, void *commands);
         } \
     } \
     if (object->brightness != 4096) { \
-        ENVIRONMENT(D_800C15D0, D_800BAFEC, D_800BB0B1); \
+        ENVIRONMENT(gEnvironmentRed, gEnvironmentGreen, gEnvironmentBlue); \
     } \
 }
 
@@ -56,17 +53,17 @@ s32 draw_sorted_objects(void)
     u32 i;
     u32 r, g, b;
 
-    camera = D_800BB978;
+    camera = gViewBasis;
     camera.row[3][0] = 0;
     camera.row[3][1] = 0;
     camera.row[3][2] = 0;
-    pack_affine_matrix(&camera, D_800BBA20);
-    EMIT(0xDA380005, PHYSICAL(D_800BBA20));
-    D_800BBA20++;
-    facing = D_800BBA20;
+    pack_affine_matrix(&camera, gMatrixCursor);
+    EMIT(0xDA380005, PHYSICAL(gMatrixCursor));
+    gMatrixCursor++;
+    facing = gMatrixCursor;
     for (i = 0; i < 8; i++) {
-        pack_affine_matrix(&D_800BFBA0[i], D_800BBA20);
-        D_800BBA20++;
+        pack_affine_matrix(&gCameraFacingBases[i], gMatrixCursor);
+        gMatrixCursor++;
     }
 
     /* Build the camera-relative matrices once in the first pass. Later
@@ -74,17 +71,17 @@ s32 draw_sorted_objects(void)
     CLEAR_GEOMETRY(1);
     PIPE_SYNC();
     for (bucket = 47; bucket >= 0; bucket--) {
-        for (object = D_800B31B8[bucket]; object; object = object->sortNext) {
+        for (object = gObjectDepthBuckets[bucket]; object; object = object->sortNext) {
             BEGIN_OBJECT();
             if (!object->transformsReady) {
                 object_build_transforms(object);
             }
             for (node = object->nodes; node; node = node->next) {
-                translation.x = node->transform.row[3][0] - D_800BB978.row[3][0];
-                translation.y = node->transform.row[3][1] - D_800BB978.row[3][1];
-                translation.z = node->transform.row[3][2] - D_800BB978.row[3][2];
-                node->segmentBase = D_800BBA20;
-                D_800BBA20++;
+                translation.x = node->transform.row[3][0] - gViewBasis.row[3][0];
+                translation.y = node->transform.row[3][1] - gViewBasis.row[3][1];
+                translation.z = node->transform.row[3][2] - gViewBasis.row[3][2];
+                node->segmentBase = gMatrixCursor;
+                gMatrixCursor++;
                 copy_with_translation(&translation, node->packed, node->segmentBase);
             }
             DRAW_LAYER(2);
@@ -92,16 +89,16 @@ s32 draw_sorted_objects(void)
     }
     SET_GEOMETRY(1);
     for (bucket = 0; bucket < 48; bucket++) {
-        for (object = D_800B31B8[bucket]; object; object = object->sortNext) {
+        for (object = gObjectDepthBuckets[bucket]; object; object = object->sortNext) {
             BEGIN_OBJECT();
             DRAW_LAYER(0);
         }
     }
 
-    if (D_8008FF00) {
+    if (gDrawObjectEnclosures) {
         begin_enclosure_display();
         for (bucket = 0; bucket < 48; bucket++) {
-            for (object = D_800B31B8[bucket]; object; object = object->sortNext) {
+            for (object = gObjectDepthBuckets[bucket]; object; object = object->sortNext) {
                 object_update_motion(object);
                 for (node = object->nodes; node; node = node->next) {
                     if (node->flags & 0x10) {
@@ -113,13 +110,13 @@ s32 draw_sorted_objects(void)
     }
 
     for (bucket = 0; bucket < 48; bucket++) {
-        for (object = D_800B31B8[bucket]; object; object = object->sortNext) {
+        for (object = gObjectDepthBuckets[bucket]; object; object = object->sortNext) {
             BEGIN_OBJECT();
             DRAW_LAYER(1);
         }
     }
     for (bucket = 47; bucket >= 0; bucket--) {
-        for (object = D_800B31B8[bucket]; object; object = object->sortNext) {
+        for (object = gObjectDepthBuckets[bucket]; object; object = object->sortNext) {
             BEGIN_OBJECT();
             DRAW_LAYER(3);
         }

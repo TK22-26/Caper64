@@ -50,8 +50,8 @@ typedef struct {
     s16 *buffer;
 } DelayBuffers;
 
-extern DelayBuffers D_800C0BB8;
-extern DelayStorage D_800C0BC0;
+extern DelayBuffers gDelayBuffers;
+extern DelayStorage gDelayTapStorage;
 
 AudioCommand *load_delay_samples(DelayEffect *effect, s16 *source, s32 buffer, s32 count,
                                  AudioCommand *commands);

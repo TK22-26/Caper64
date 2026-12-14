@@ -14,9 +14,8 @@ typedef struct {
     u8 crc;
 } PakBlock;
 
-extern PifBuffer D_800B2D40[4];
+extern PifBuffer gRumbleBuffers[4];
 
-#define RUMBLE_BUFFERS D_800B2D40
 #define PAK_REQUEST(data) ((PakBlock *)(data))
 
 #endif

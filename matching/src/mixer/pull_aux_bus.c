@@ -2,7 +2,7 @@
 
 AudioCommand *pull_aux_bus(s32 offset, AudioCommand *commands)
 {
-    struct MixerAux *bus = AUDIO_MIXER->aux;
+    struct MixerAux *bus = gAudioMixer->aux;
     PhysicalVoice **first = bus->sources;
     PhysicalVoice **sources;
     AudioCommand *clear;

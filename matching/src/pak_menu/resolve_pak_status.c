@@ -2,8 +2,8 @@
 #include "room_pak.h"
 
 /* Dialog choices are pointers into the game's shared label table. */
-extern const char D_800871CC[], D_800871D4[], D_800871F4[], D_80087218[];
-extern const char D_8008723C[], D_80087270[], D_8008728C[], D_800872B0[], D_800872CC[];
+extern const char gPakRetry[], gPakRetryInsert[], gPakManage[], gPakSkipSaveLoad[];
+extern const char gPakSkipSave[], gPakInsertNew[], gPakRetryNew[], gPakRepair[], gPakYes[];
 
 s32 resolve_pak_status(s32 status, s32 write, s32 create)
 {
@@ -13,20 +13,20 @@ s32 resolve_pak_status(s32 status, s32 write, s32 create)
     const char *choice;
 
     if (status) {
-        D_80086EC8 = 1;
+        gPakAccessInterrupted = 1;
     }
     if (status != PAK_UNKNOWN_DEVICE) {
-        D_80086ED0 = status;
+        gLastKnownPakOpenStatus = status;
     }
     switch (status) {
     case 0:
         result = OPEN_GAME_NOTE(write, create);
         break;
     case PAK_UNKNOWN_DEVICE:
-        result = D_80086ED0;
+        result = gLastKnownPakOpenStatus;
         break;
     case PAK_NO_DEVICE:
-        if (show_pak_dialog(8, 1) == D_800871D4) {
+        if (show_pak_dialog(8, 1) == gPakRetryInsert) {
             result = OPEN_GAME_NOTE(write, create);
             if (result == PAK_NOTE_CHANGED) {
                 show_pak_dialog(12, 1);
@@ -42,9 +42,9 @@ s32 resolve_pak_status(s32 status, s32 write, s32 create)
         dialog = 0;
 directory:
         choice = show_pak_dialog(dialog, 1);
-        if (choice == D_800871CC || choice == D_80087270) {
+        if (choice == gPakRetry || choice == gPakInsertNew) {
             result = status;
-        } else if (choice == D_800871F4) {
+        } else if (choice == gPakManage) {
             result = OPEN_GAME_NOTE(write, create);
             switch (result) {
             case 0:
@@ -58,13 +58,13 @@ directory:
                 }
                 break;
             }
-        } else if (choice == D_8008723C) {
+        } else if (choice == gPakSkipSave) {
             result = PAK_CANCEL;
         }
         break;
     case PAK_OTHER_DEVICE:
     case PAK_UNSUPPORTED:
-        if (show_pak_dialog(7, 1) == D_800871D4) {
+        if (show_pak_dialog(7, 1) == gPakRetryInsert) {
             result = OPEN_GAME_NOTE(write, create);
             if (result == PAK_NOTE_CHANGED) {
                 show_pak_dialog(12, 1);
@@ -80,12 +80,12 @@ directory:
         dialog = 2;
 repair:
         choice = show_pak_dialog(dialog, 1);
-        if (choice == D_800872B0) {
+        if (choice == gPakRepair) {
             do {
                 controller_lock_serial();
-                result = pfs_initialize(controller_serial_queue(), D_80094E30, 0);
+                result = pfs_initialize(controller_serial_queue(), gMenuPak, 0);
                 if (status == PAK_NOTE_ERROR && result == PAK_ID_ERROR) {
-                    pfs_refresh(D_80094E30);
+                    pfs_refresh(gMenuPak);
                 }
                 controller_unlock_serial();
                 if (result != PAK_CHANGED) {
@@ -102,12 +102,12 @@ repair:
                 } else {
                     if (result == status) {
                         choice = show_pak_dialog(4, 1);
-                        if (choice != D_800871CC && choice != D_80087270) {
-                            if (choice == D_80087218) {
+                        if (choice != gPakRetry && choice != gPakInsertNew) {
+                            if (choice == gPakSkipSaveLoad) {
                                 result = PAK_CANCEL;
                             }
                         }
-                        if (choice == D_80087270) {
+                        if (choice == gPakInsertNew) {
                             break;
                         }
                     }
@@ -116,25 +116,25 @@ repair:
                     }
                 }
             } while (result == status);
-        } else if (choice == D_80087218) {
+        } else if (choice == gPakSkipSaveLoad) {
             result = PAK_CANCEL;
-        } else if (choice == D_8008728C) {
+        } else if (choice == gPakRetryNew) {
             result = status;
         }
         break;
     case PAK_CREATE_NOTE:
         choice = show_pak_dialog(6, 1);
-        if (choice == D_800872CC) {
+        if (choice == gPakYes) {
             heap_fill(pages, sizeof(pages), 0);
-            D_80094E20.magic = PAK_MAGIC;
-            D_80094E20.slots = PAK_SLOT_COUNT;
-            D_80094E20.slotSize = PAK_SLOT_BYTES;
-            D_80094E20.checksum = 0;
-            result = pak_write_slot(&D_80094E20, -1, pages);
+            gGameNoteHeader.magic = PAK_MAGIC;
+            gGameNoteHeader.slots = PAK_SLOT_COUNT;
+            gGameNoteHeader.slotSize = PAK_SLOT_BYTES;
+            gGameNoteHeader.checksum = 0;
+            result = pak_write_slot(&gGameNoteHeader, -1, pages);
             if (result == PAK_NOTE_CHANGED) {
                 show_pak_dialog(12, 1);
             }
-        } else if (choice == D_8008728C) {
+        } else if (choice == gPakRetryNew) {
             result = status;
         } else {
             result = PAK_CANCEL;

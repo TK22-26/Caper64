@@ -4,7 +4,7 @@ void object_resume_all(void)
 {
     SceneObject *object;
 
-    for (object = D_800BAFE4; object; object = object->next) {
+    for (object = gObjectUpdateHead; object; object = object->updateNext) {
         object->paused = 0;
     }
 }

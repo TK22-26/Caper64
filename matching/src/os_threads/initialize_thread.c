@@ -21,7 +21,7 @@ void initialize_thread(Thread *thread, s32 id, ThreadEntry *entry, void *argumen
     thread->state = THREAD_STOPPED;
     thread->flags = 0;
     saved = disable_interrupts();
-    thread->activeNext = ACTIVE_THREADS;
-    ACTIVE_THREADS = thread;
+    thread->activeNext = gActiveThreads;
+    gActiveThreads = thread;
     restore_interrupts(saved);
 }

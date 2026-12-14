@@ -3,5 +3,5 @@
 
 void release_serial_lock(void)
 {
-    send_message(&SERIAL_LOCK, NULL, NO_BLOCK);
+    send_message(&gSerialLock, NULL, NO_BLOCK);
 }

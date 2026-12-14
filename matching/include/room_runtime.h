@@ -33,23 +33,17 @@ typedef struct {
 
 typedef void (*SpawnHandler)(RoomSpawn *spawn);
 
-extern EpisodeRooms D_80086BC8[];
-extern RoomSetup *D_800BB010;
-extern void *D_800B2F70, *D_800B7960;
-extern ScreenSprite *D_800B2E40;
-extern s32 D_800BB0C0, D_800BB4C8, D_800BB9E8, D_800BBB0C, D_800BFDA8;
-extern s32 D_800BB0B4, D_800BB0E8, D_800BFB88;
-extern char *D_800BFB20;
+extern EpisodeRooms gEpisodeRooms[];
+extern RoomSetup *gRoomSetup;
+extern void *gRoomMesh, *gActiveMesh;
+extern ScreenSprite *gHorizonSprite;
+extern s32 gRoomIndex, gDemoActive, gRestoreCheckpoint, gExitEpisode, gStopObjectUpdates;
+extern s32 gLoadSaveRequested, gReturnToTitle, gExitRoom;
+extern char *gDemoCutscene;
 
-extern s32 compare_strings(const char *left, const char *right);
-extern void resource_flush_catalog(void *catalog);
-extern RoomTextDirectory *D_800C15A8;
-extern void release_sound_source(SoundSource *source);
-extern void object_release_index(void *index);
-extern void object_destroy_all(RoomActor **list);
+extern RoomTextDirectory *gEpisodeScripts;
 extern s32 start_named_cutscene(const char *name);
 
-s32 bind_font_textures(void);
 s32 reset_room_runtime(void);
 void release_room_actors(void);
 s32 spawn_room_actors(RoomSetup *room, SpawnHandler *handlers);
@@ -59,7 +53,6 @@ s32 load_room_blocks(s32 index);
 void release_room_blocks(void);
 s32 enter_room(s32 index);
 void reset_room_events(RoomScriptState *state);
-void reset_episode_events(void);
 void leave_room(void);
 s32 find_room_index(const char *name);
 s32 run_episode_rooms(void);

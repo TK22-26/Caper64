@@ -2,7 +2,7 @@
 
 ItemPreview *create_item_preview(void)
 {
-    ItemPreview *preview = object_create(D_800BB038, 13, (RoomUpdate)spin_selected_item,
+    ItemPreview *preview = object_create(gItemPreviewList, 13, (RoomUpdate)spin_selected_item,
                                          NULL, NULL, NULL, sizeof(ItemPreview) - sizeof(RoomActor));
     if (preview) {
         preview->item = -1;

@@ -12,7 +12,7 @@ s32 resource_relocate_models(ResourceCatalog *catalog, ModelTree *tree)
     s32 failed = 0;
     u32 i, j;
 
-    for (i = 0; !failed && i < tree->count; i++) {
+    for (i = 0; !failed && i < tree->jointCount; i++) {
         NodeData *node = (NodeData *)((u8 *)tree + (tree->joints[i] & MODEL_OFFSET));
 
         FIX_MODEL_LIST(0);

@@ -2,10 +2,10 @@
 #include "screen_sprites.h"
 #include "heap.h"
 
-extern u8 D_00090050[];
-extern ScreenSprite *D_800BB9E0;
-extern DisplayCommand *D_800C06AC;
-extern u8 D_800C02F8[512];
+extern u8 gFontSetupList[];
+extern ScreenSprite *gCachedFontAtlas;
+extern DisplayCommand *gFontCommandEnd;
+extern u8 gGlyphDrawn[512];
 
 #define ATLAS ((ScreenSprite *)font->texture)
 #define ATLAS_BYTES(texture) ((texture)->stride * (texture)->height)
@@ -15,7 +15,7 @@ extern u8 D_800C02F8[512];
     TILE_SETTINGS(format, 2, 0, 0x07080200); \
     LOAD_SYNC(); \
     { \
-        DisplayCommand *block = D_800C02C4++; \
+        DisplayCommand *block = gDisplayListCursor++; \
         s32 last; \
         block->first = 0xF3000000; \
         last = (ATLAS_BYTES(ATLAS) >> 1) - 1; \
@@ -37,7 +37,7 @@ extern u8 D_800C02F8[512];
          CLIP_PIXEL((top) + GLYPH(ch).ascent + GLYPH(ch).descent), \
          (CLIP_PIXEL(left) << 12) | CLIP_PIXEL(top)); \
     { \
-        DisplayCommand *tex = D_800C02C4++; \
+        DisplayCommand *tex = gDisplayListCursor++; \
         s32 texS, texT; \
         tex->first = 0xE1000000; \
         texT = GLYPH(ch).t << 5; \
@@ -68,9 +68,9 @@ void draw_font_span(ScreenFont *font, s32 x, s32 y, const char *text, u32 length
     u32 depth = ATLAS->format & 15;
     u32 format = ATLAS->format >> 4;
 
-    if (D_800BB9E0 != ATLAS || D_800C06AC != D_800C02C4) {
-        D_800BB9E0 = ATLAS;
-        EMIT(0xDE000000, (u32)D_00090050);
+    if (gCachedFontAtlas != ATLAS || gFontCommandEnd != gDisplayListCursor) {
+        gCachedFontAtlas = ATLAS;
+        EMIT(0xDE000000, (u32)gFontSetupList);
         if ((depth < 2) & (format == 0)) {
             if (ATLAS_BYTES(ATLAS) <= 2048) {
                 if (depth == 0) {
@@ -107,15 +107,15 @@ void draw_font_span(ScreenFont *font, s32 x, s32 y, const char *text, u32 length
     }
     PRIMITIVE_COLOR(r, g, b, a);
     PIPE_SYNC();
-    heap_fill(D_800C02F8, sizeof(D_800C02F8), 0);
+    heap_fill(gGlyphDrawn, sizeof(gGlyphDrawn), 0);
 
     for (i = 0; i < length; i++) {
         current = text[i];
         if (current >= font->first && current <= font->last) {
             if (current != ' ') {
                 ch = current - font->first;
-                if (!D_800C02F8[i]) {
-                    D_800C02F8[i] = 1;
+                if (!gGlyphDrawn[i]) {
+                    gGlyphDrawn[i] = 1;
                     top = y - GLYPH(ch).ascent;
                     if (!loaded) {
                         load_glyph_tile(font, ch);
@@ -127,8 +127,8 @@ void draw_font_span(ScreenFont *font, s32 x, s32 y, const char *text, u32 length
                     for (j = i + 1; !loaded & (j < length); j++) {
                         current = text[j];
                         current -= font->first;
-                        if (current == ch && !D_800C02F8[j]) {
-                            D_800C02F8[j] = 1;
+                        if (current == ch && !gGlyphDrawn[j]) {
+                            gGlyphDrawn[j] = 1;
                             top = y - GLYPH(current).ascent;
                             DRAW_GLYPH(current, nextX, top);
                         }
@@ -144,5 +144,5 @@ void draw_font_span(ScreenFont *font, s32 x, s32 y, const char *text, u32 length
         }
     }
     PIPE_SYNC();
-    D_800C06AC = D_800C02C4;
+    gFontCommandEnd = gDisplayListCursor;
 }

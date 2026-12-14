@@ -1,4 +1,7 @@
 #include "sound_source.h"
+#include "heap.h"
+#include "resources.h"
+#include "sequence/playback.h"
 
 SoundSource *create_actor_track(SoundActor *actor, u32 start, u32 end) {
     SoundSource *source = resource_allocate(sizeof(SoundSource));
@@ -6,7 +9,7 @@ SoundSource *create_actor_track(SoundActor *actor, u32 start, u32 end) {
     if (source != NULL) {
         source->song = load_rom_block(start, end - start);
         if (source->song != NULL) {
-            spatialize_sound(&D_800946F4, &actor->position, &source->volume, &source->pan, &source->distance);
+            spatialize_sound(&gListenerPosition, &actor->position, &source->volume, &source->pan, &source->distance);
             source->handle = music_start_song(source->song);
             if (source->handle) {
                 source->option = 0;
@@ -19,8 +22,8 @@ SoundSource *create_actor_track(SoundActor *actor, u32 start, u32 end) {
 
                 music_set_volume(source->handle, source->volume);
                 music_set_pan(source->handle, source->pan);
-                source->next = D_800946F0;
-                D_800946F0 = source;
+                source->next = gSoundSourceList;
+                gSoundSourceList = source;
                 return source;
             }
             resource_deallocate(source->song);

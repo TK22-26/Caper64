@@ -1,11 +1,9 @@
 #include "room_motion.h"
 #include "room_script.h"
 #include "room_text.h"
+#include "game_strings.h"
 
-extern RoomTextDirectory *D_800C15A8;
-
-u32 string_length(const char *text);
-void set_player_camera(RoomPlayer *player, RoomShot *shot);
+extern RoomTextDirectory *gEpisodeScripts;
 
 void move_player_on_floor(RoomActor *actor, RoomPlayerState *state, s32 allowCamera)
 {
@@ -14,7 +12,7 @@ void move_player_on_floor(RoomActor *actor, RoomPlayerState *state, s32 allowCam
     RoomScript *script;
 
     move = actor->velocity;
-    move_on_triangle_mesh(D_800B2F70, state->floor, &next, &actor->position,
+    move_on_triangle_mesh(gRoomMesh, state->floor, &next, &actor->position,
                           &move, &actor->velocity, 70, 0);
     actor->velocity = move;
     state->floor = next;
@@ -25,7 +23,7 @@ void move_player_on_floor(RoomActor *actor, RoomPlayerState *state, s32 allowCam
 
     /* A floor script receives enter, stay and leave notifications. */
     if (string_length(next->name)) {
-        script = resolve_text_key(D_800C15A8, next->name);
+        script = resolve_text_key(gEpisodeScripts, next->name);
         if (script) {
             if (state->trigger != script) {
                 if (state->trigger) {
@@ -45,11 +43,11 @@ void move_player_on_floor(RoomActor *actor, RoomPlayerState *state, s32 allowCam
         state->trigger = NULL;
     }
     if (allowCamera && next->shot && state->action == 0) {
-        D_800C02C8[0] = state->camera;
+        gActiveCamera[0] = &state->camera;
         state->eye = next->shot->eye;
         state->cameraYaw = -heading_integer(-next->shot->eye.z, next->shot->eye.x,
                                             -next->shot->target.z, next->shot->target.x);
         set_player_camera((RoomPlayer *)actor, next->shot);
     }
-    actor->transformValid = 0;
+    actor->transformsReady = 0;
 }

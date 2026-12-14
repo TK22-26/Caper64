@@ -1,8 +1,6 @@
 #include "common.h"
 #include "sequence/bank.h"
-
-void write_back_all_data_cache(void);
-void relocate_pointer_array(u32 *words, u32 base, s32 count);
+#include "sdk/hardware.h"
 
 static __inline__ f32 signed_tuning(u8 value)
 {

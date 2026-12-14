@@ -13,7 +13,7 @@ s32 pursuer_contact(RoomActor *actor, RoomActor *other) {
     RoomPoint stationary, point, hit;
     PursuitState *ride = &((Pursuer *)actor)->state;
 
-    switch (other->kind) {
+    switch (other->type) {
         case 17:
             if (contact_test_objects(other, actor, &point, &hit)) {
                 if (ride->pursuit != 1) {

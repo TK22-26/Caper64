@@ -1,5 +1,6 @@
 #include "common.h"
 #include "catalog.h"
+#include "game_strings.h"
 
 void *resource_load_secondary(ResourceCatalog *catalog, const char *name)
 {

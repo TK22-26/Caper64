@@ -2,5 +2,5 @@
 
 void object_watch_successor(SceneObject *self, ObjectWatch *watch)
 {
-    object_watch(self->next, watch);
+    object_watch(self->updateNext, watch);
 }

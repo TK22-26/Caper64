@@ -22,7 +22,7 @@ void integrate_rider_velocity(Rider *rider, RideState *ride) {
         local.x -= local.x >> 3;
         transform_wide_q12(&matrix, &local, &rider->actor.velocity);
 
-        if (D_800BFB50.buttons & 0x8000) {
+        if (gPad.buttons & 0x8000) {
             ride->acceleration.x -= ride->acceleration.x >> 1;
             ride->acceleration.z -= ride->acceleration.z >> 1;
         }

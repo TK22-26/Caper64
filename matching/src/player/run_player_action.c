@@ -1,12 +1,9 @@
 #include "room_actions.h"
 #include "game_dialogue.h"
+#include "scene_query.h"
 
-extern u32 D_80084990[], D_800849A0;
-extern RoomPad D_800BFB50, D_800BAFC0;
-
-RoomActor *visit_object_groups(RoomActor *actor, u32 *groups, u32 count,
-                               RoomContact handler, u32 *flags);
-s32 random_below(s32 limit);
+extern u32 gPlayerContactGroups[], gPlayerContactGroupCount;
+extern RoomPad gPad, gPrevPad;
 
 void run_player_action(RoomActor *actor, RoomPlayerState *state)
 {
@@ -16,8 +13,8 @@ void run_player_action(RoomActor *actor, RoomPlayerState *state)
 
     switch (state->action) {
     case PLAYER_NORMAL:
-        visit_object_groups(actor, D_80084990, D_800849A0, dispatch_player_contact, &flags);
-        if (D_800BAFF4) {
+        visit_object_groups(actor, gPlayerContactGroups, gPlayerContactGroupCount, dispatch_player_contact, &flags);
+        if (gPlayerCourage) {
             move_player_on_floor(actor, state, 1);
             if (!state->action) {
                 steer_player(actor, state);
@@ -39,9 +36,9 @@ void run_player_action(RoomActor *actor, RoomPlayerState *state)
         if (state->timer) {
             state->screenHeight -= state->zoomStep;
             height = (state->screenHeight + 2048) / 4096;
-            initialize_perspective(D_800BB7F0[0].fieldOfView, 320 * 4096 / height,
-                                   D_800BB7F0[0].nearClip, D_800BB7F0[0].farClip,
-                                   480, height, 0, (240 - height) / 2, D_800BB7F0);
+            initialize_perspective(gRoomViewport[0].fieldOfView, 320 * 4096 / height,
+                                   gRoomViewport[0].nearClip, gRoomViewport[0].farClip,
+                                   480, height, 0, (240 - height) / 2, gRoomViewport);
             state->timer--;
         } else {
             advance_player_action(actor, state);
@@ -50,10 +47,10 @@ void run_player_action(RoomActor *actor, RoomPlayerState *state)
     case PLAYER_PICK_UP:
         if ((u32)state->frame >= state->clip->frameCount / 2) {
             hand = state->joints[PLAYER_PICKUP_JOINT];
-            state->item->position.x = hand->worldX / 4096;
-            state->item->position.y = hand->worldY / 4096;
-            state->item->position.z = hand->worldZ / 4096;
-            state->item->transformValid = 0;
+            state->item->position.x = hand->transform.row[3][0] / 4096;
+            state->item->position.y = hand->transform.row[3][1] / 4096;
+            state->item->position.z = hand->transform.row[3][2] / 4096;
+            state->item->transformsReady = 0;
         }
         if ((u32)state->frame == state->clip->frameCount / 2) {
             play_sound_effect(actor, 0x6B, 0, 4096);
@@ -67,7 +64,7 @@ void run_player_action(RoomActor *actor, RoomPlayerState *state)
             state->item->scale.x -= state->scaleStep / 4096;
             state->item->scale.y -= state->scaleStep / 4096;
             state->item->scale.z -= state->scaleStep / 4096;
-            state->item->transformValid = 0;
+            state->item->transformsReady = 0;
             state->timer--;
         } else {
             advance_player_action(actor, state);
@@ -76,9 +73,9 @@ void run_player_action(RoomActor *actor, RoomPlayerState *state)
     case PLAYER_INSPECT:
         if (state->timer) {
             state->item->angles.y += 100;
-            state->item->transformValid = 0;
+            state->item->transformsReady = 0;
             state->timer--;
-            if ((D_800BFB50.buttons & 0x8000) && !(D_800BAFC0.buttons & 0x8000)) {
+            if ((gPad.buttons & 0x8000) && !(gPrevPad.buttons & 0x8000)) {
                 advance_player_action(actor, state);
             }
         } else {
@@ -90,7 +87,7 @@ void run_player_action(RoomActor *actor, RoomPlayerState *state)
             state->item->position.x += state->itemStep.x / 4096;
             state->item->position.y += state->itemStep.y / 4096;
             state->item->position.z += state->itemStep.z / 4096;
-            state->item->transformValid = 0;
+            state->item->transformsReady = 0;
             state->timer--;
         } else {
             advance_player_action(actor, state);
@@ -100,9 +97,9 @@ void run_player_action(RoomActor *actor, RoomPlayerState *state)
         if (state->timer) {
             state->screenHeight += state->zoomStep;
             height = (state->screenHeight + 2048) / 4096;
-            initialize_perspective(D_800BB7F0[0].fieldOfView, 320 * 4096 / height,
-                                   D_800BB7F0[0].nearClip, D_800BB7F0[0].farClip,
-                                   480, height, 0, (240 - height) / 2, D_800BB7F0);
+            initialize_perspective(gRoomViewport[0].fieldOfView, 320 * 4096 / height,
+                                   gRoomViewport[0].nearClip, gRoomViewport[0].farClip,
+                                   480, height, 0, (240 - height) / 2, gRoomViewport);
             state->timer--;
         } else {
             advance_player_action(actor, state);
@@ -115,8 +112,8 @@ void run_player_action(RoomActor *actor, RoomPlayerState *state)
         break;
     case PLAYER_HOLD:
     case PLAYER_HOLD_ALT:
-        visit_object_groups(actor, D_80084990, D_800849A0, dispatch_player_contact, &flags);
-        if (D_800BAFF4) {
+        visit_object_groups(actor, gPlayerContactGroups, gPlayerContactGroupCount, dispatch_player_contact, &flags);
+        if (gPlayerCourage) {
             move_player_on_floor(actor, state, 0);
             actor->velocity.x = 0;
             actor->velocity.y = 0;

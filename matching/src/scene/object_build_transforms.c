@@ -12,5 +12,5 @@ void object_build_transforms(SceneObject *object)
     transform.row[3][2] = object->position.z << 12;
     node_build_transforms(object->roots, &transform, &scale);
     object->transformsReady = 1;
-    object->moving = 0;
+    object->motionReady = 0;
 }

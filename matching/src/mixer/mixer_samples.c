@@ -3,5 +3,5 @@
 
 s32 mixer_samples(s32 micros)
 {
-    return (s32)(f32)((f32)micros * AUDIO_MIXER->sampleRate / 1000000.0 + 0.5);
+    return (s32)(f32)((f32)micros * gAudioMixer->sampleRate / 1000000.0 + 0.5);
 }

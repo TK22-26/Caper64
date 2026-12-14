@@ -7,7 +7,7 @@ s32 resource_relocate_commands(ResourceCatalog *catalog, AnimationClip *animatio
     FrameCommands *frame = animation->frames;
     u32 i, j;
 
-    for (i = 0; !failed && i < animation->count; i++) {
+    for (i = 0; !failed && i < animation->frameCount; i++) {
         u8 *command = frame->data;
         for (j = 0; !failed && j < frame->count; j++) {
             switch (*command) {

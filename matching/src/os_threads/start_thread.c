@@ -8,25 +8,25 @@ void start_thread(Thread *thread)
     switch (thread->state) {
     case THREAD_WAITING:
         thread->state = THREAD_RUNNABLE;
-        enqueue_thread(&RUN_QUEUE, thread);
+        enqueue_thread(&gRunQueue, thread);
         break;
     case THREAD_STOPPED:
-        if (thread->queue == NULL || thread->queue == &RUN_QUEUE) {
+        if (thread->queue == NULL || thread->queue == &gRunQueue) {
             thread->state = THREAD_RUNNABLE;
-            enqueue_thread(&RUN_QUEUE, thread);
+            enqueue_thread(&gRunQueue, thread);
         } else {
             thread->state = THREAD_WAITING;
             enqueue_thread(thread->queue, thread);
-            enqueue_thread(&RUN_QUEUE, pop_thread(thread->queue));
+            enqueue_thread(&gRunQueue, pop_thread(thread->queue));
         }
         break;
     }
 
-    if (RUNNING_THREAD == NULL) {
+    if (gRunningThread == NULL) {
         dispatch_thread();
-    } else if (RUNNING_THREAD->priority < RUN_QUEUE->priority) {
-        RUNNING_THREAD->state = THREAD_RUNNABLE;
-        save_thread_context(&RUN_QUEUE);
+    } else if (gRunningThread->priority < gRunQueue->priority) {
+        gRunningThread->state = THREAD_RUNNABLE;
+        save_thread_context(&gRunQueue);
     }
     restore_interrupts(mask);
 }

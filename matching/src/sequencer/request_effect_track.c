@@ -9,7 +9,7 @@ static __inline__ s32 begin_sample(MusicTrack *track, SequenceTable *table, s32 
     track->volume = volume;
     track->balance = pan;
     track->priority = priority;
-    track->handle = D_800B0680++;
+    track->handle = gNextAudioHandle++;
     if (table->data) {
         track->source = (SoundBank *)table->data;
     }
@@ -29,7 +29,7 @@ s32 request_effect_track(SequenceTable *table, s32 effect, s32 volume, s32 pan, 
     }
     /* The sentinel keeps the final test false until the loop selects a candidate. */
     lowest = limit + 1;
-    for (i = 4, track = D_800B0670; i < D_800B0664; i++, track++) {
+    for (i = 4, track = gFirstVoiceTrack; i < gTrackCapacity; i++, track++) {
         if (!track->pc) {
             return begin_sample(track, table, effect, volume, pan, limit);
         }

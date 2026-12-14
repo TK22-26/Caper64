@@ -1,44 +1,43 @@
 #include "room_runtime.h"
 #include "room_inventory.h"
+#include "startup.h"
 
-extern s32 D_80086ED8, D_800B2FE8, D_800B327C, D_800B3280;
-extern s32 D_800BAFF0, D_800BB004, D_800BB170, D_800C08C4, D_800C15C8;
-extern u8 D_800BFB68, D_800BB16C, D_800C0BA2, D_800BAFE0;
-extern void *D_800C0D88, *D_800BFB80;
-extern u8 D_800BFB30[];
-extern ScreenViewport D_800BFDB0[], D_800B3318[];
-extern void initialize_perspective(s32 x, s32 y, s32 nearClip, s32 farClip,
-                                   s32 width, s32 height, s32 angle, s32 offset, void *perspective);
+extern s32 gControlStyle, gCourageBoostActive, gNewGameRequested, gSongHandle;
+extern s32 gCutsceneActive, gCreditsRequested, gPlayerActionBusy, D_800C08C4, gCutsceneTrackReady;
+extern u8 gFadeAlpha, gFadeBlue, gFadeGreen, gFadeRed;
+extern void *gSongData;
+extern ResourceCatalog gCatalogStorage;
+extern ScreenViewport gOverlayViewport[], gPreviewViewport[];
 
 void reset_game_globals(void) {
-    D_800C0D88 = D_800BFB30;
-    D_800B2FE8 = 0;
-    D_80086ED8 = 0;
-    D_800BFDA8 = 0;
-    D_800BB4C8 = 0;
-    D_800BB004 = 0;
-    D_800B327C = 0;
-    D_800B2E40 = NULL;
-    D_800BB010 = NULL;
-    D_800C023C[0] = NULL;
-    D_800BBB18[0] = NULL;
-    D_800BB09C = NULL;
-    D_800BB038[0] = NULL;
-    D_800C026C[0] = NULL;
-    D_800B2FF0 = NULL;
-    D_800BAFE4 = NULL;
+    gResourceCatalog = &gCatalogStorage;
+    gCourageBoostActive = 0;
+    gControlStyle = 0;
+    gStopObjectUpdates = 0;
+    gDemoActive = 0;
+    gCreditsRequested = 0;
+    gNewGameRequested = 0;
+    gHorizonSprite = NULL;
+    gRoomSetup = NULL;
+    gCutsceneDirectors[0] = NULL;
+    gRoomActorList[0] = NULL;
+    gInventoryModelList = NULL;
+    gItemPreviewList[0] = NULL;
+    gRoomProps[0] = NULL;
+    gRoomObjectIndex = NULL;
+    gObjectUpdateHead = NULL;
     D_800C08C4 = 0;
-    D_800BAFF0 = 0;
-    D_800C15C8 = 0;
-    D_800BB170 = 0;
-    D_800BB0B4 = 0;
-    D_800BFB80 = NULL;
-    D_800B3280 = 0;
-    D_800BFB68 = 0;
-    D_800BB16C = 0;
-    D_800C0BA2 = 0;
-    D_800BAFE0 = 0;
+    gCutsceneActive = 0;
+    gCutsceneTrackReady = 0;
+    gPlayerActionBusy = 0;
+    gLoadSaveRequested = 0;
+    gSongData = NULL;
+    gSongHandle = 0;
+    gFadeAlpha = 0;
+    gFadeBlue = 0;
+    gFadeGreen = 0;
+    gFadeRed = 0;
 
-    initialize_perspective(0x2AA, 0x1555, 50, 4096, 480, 240, 0, 0, D_800BFDB0);
-    initialize_perspective(0x2AA, 0x1555, 50, 4096, 480, 240, 180, 0, D_800B3318);
+    initialize_perspective(0x2AA, 0x1555, 50, 4096, 480, 240, 0, 0, gOverlayViewport);
+    initialize_perspective(0x2AA, 0x1555, 50, 4096, 480, 240, 180, 0, gPreviewViewport);
 }

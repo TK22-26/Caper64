@@ -4,9 +4,9 @@
 AudioUpdate *reserve_mixer_update(void)
 {
     AudioUpdate *update = NULL;
-    if (AUDIO_MIXER->updates != NULL) {
-        update = AUDIO_MIXER->updates;
-        AUDIO_MIXER->updates = update->next;
+    if (gAudioMixer->updates != NULL) {
+        update = gAudioMixer->updates;
+        gAudioMixer->updates = update->next;
         update->next = NULL;
     }
     return update;

@@ -1,4 +1,5 @@
 #include "room_catch.h"
+#include "sound_source.h"
 
 s32 resolve_catch_contact(RoomActor *actor, RoomActor *falling)
 {

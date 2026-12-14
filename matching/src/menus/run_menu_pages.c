@@ -1,13 +1,11 @@
 #include "room_pak.h"
 #include "screen_graphics.h"
+#include "sequence/playback.h"
 
 enum { RETRACE = 1, FRAME_DONE = 2, PRE_NMI = 3 };
 
-extern s32 D_800C0DD0;
-extern ScreenViewport D_800BFDB0[];
-
-void music_set_volume(s32 handle, s32 volume);
-void music_stop_group(s32 group, s32 fade);
+extern s32 gTitleMusicHandle;
+extern ScreenViewport gOverlayViewport[];
 
 s32 run_menu_pages(s32 mode)
 {
@@ -17,83 +15,83 @@ s32 run_menu_pages(s32 mode)
     /* The three caller modes are exhaustive. No other value sets the initial page. */
     s32 page, action;
 
-    D_80086EC4 = 0;
-    D_80095280 = 0;
+    gMenuPendingFrames = 0;
+    gMenuIdleRetraces = 0;
     switch (mode) {
     case 0:
-        D_80086EBC = page = 5;
+        gMenuPage = page = 5;
         break;
     case 1:
-        D_80086EBC = page = 2;
+        gMenuPage = page = 2;
         break;
     case 2:
-        D_80086EBC = page = 1;
+        gMenuPage = page = 1;
         break;
     }
-    D_80086EC0 = mode;
+    gMenuMode = mode;
     if (initialize_menu_page()) {
-        while (receive_message(&D_800C07C8, (void **)&message, 0) == -1) {}
-        while (D_80086EBC || D_80086EC4 > 0) {
-            if (changing && D_80086EC4 <= 0) {
-                if (D_80086EBC == 2 || D_80086EBC == 3) {
-                    if (D_800C0DD0) {
-                        music_set_volume(D_800C0DD0, 128);
+        while (receive_message(&gFrameQueue, (void **)&message, 0) == -1) {}
+        while (gMenuPage || gMenuPendingFrames > 0) {
+            if (changing && gMenuPendingFrames <= 0) {
+                if (gMenuPage == 2 || gMenuPage == 3) {
+                    if (gTitleMusicHandle) {
+                        music_set_volume(gTitleMusicHandle, 128);
                     }
                 } else if (page == 2 || page == 3) {
-                    if (D_800C0DD0) {
-                        music_set_volume(D_800C0DD0, 0);
+                    if (gTitleMusicHandle) {
+                        music_set_volume(gTitleMusicHandle, 0);
                     }
                 }
                 changing = 0;
                 release_menu_page();
-                page = D_80086EBC;
+                page = gMenuPage;
                 if (!initialize_menu_page()) {
-                    D_80086EBC = 0;
+                    gMenuPage = 0;
                 }
             }
 
-            receive_message(&D_800C07C8, (void **)&message, 1);
+            receive_message(&gFrameQueue, (void **)&message, 1);
             switch (*message) {
             case RETRACE:
-                if (!changing && D_80086EBC && (D_800C02D0 & 1) && !D_80086EC4) {
+                if (!changing && gMenuPage && (gRetraceCounter & 1) && !gMenuPendingFrames) {
                     if (controller_detect_accessory(0, 1)) {
-                        D_800BAFC0 = D_800BFB50;
-                        controller_copy_input(&D_800BFB50);
-                        action = read_menu_input(&D_800BFB50, &D_800BAFC0);
+                        gPrevPad = gPad;
+                        controller_copy_input(&gPad);
+                        action = read_menu_input(&gPad, &gPrevPad);
                         if (action) {
-                            D_80086EBC = handle_menu_action(action);
-                            if (D_80086EBC != page) {
+                            gMenuPage = handle_menu_action(action);
+                            if (gMenuPage != page) {
                                 changing = 1;
-                                D_80086EBC &= 0x7FFFFFFF;
+                                gMenuPage &= 0x7FFFFFFF;
                             }
                         }
                     }
-                    if (D_80086EC4 <= 0) {
-                        begin_scene_list(D_800BFDB0, 1);
-                        bind_viewport(D_800BFDB0, 0, 0);
+                    if (gMenuPendingFrames <= 0) {
+                        begin_scene_list(gOverlayViewport, 1);
+                        bind_viewport(gOverlayViewport, 0, 0);
                         draw_menu_page();
-                        submit_scene_list(&D_800C07C8);
-                        D_80086EC4++;
+                        submit_scene_list(&gFrameQueue);
+                        gMenuPendingFrames++;
                     }
                 }
-                D_800C02D0++;
-                D_80095280++;
-                if ((D_80086EBC == 2 || D_80086EBC == 3) && D_80095280 > 900) {
-                    D_80086EBC = 0;
+                gRetraceCounter++;
+                gMenuIdleRetraces++;
+                if ((gMenuPage == 2 || gMenuPage == 3) && gMenuIdleRetraces > 900) {
+                    gMenuPage = 0;
                     timeout = 1;
                 }
                 break;
             case FRAME_DONE:
-                D_80086EC4--;
+                gMenuPendingFrames--;
                 break;
             case PRE_NMI:
                 music_stop_group(3, 0);
-                D_80086EC4 += 3;
+                gMenuPendingFrames += 3;
                 break;
             }
         }
         release_menu_page();
     }
-    D_80086EC4 = 0;
+    gMenuPendingFrames = 0;
     return timeout;
 }

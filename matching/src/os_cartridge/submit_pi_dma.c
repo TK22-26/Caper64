@@ -6,7 +6,7 @@ s32 submit_pi_dma(DeviceMessage *message, s32 priority, s32 direction, u32 devic
 {
     s32 result;
 
-    if (!PI_MANAGER.active) {
+    if (!gPiManager.active) {
         return -1;
     }
     message->type = direction == DMA_READ ? DEVICE_READ : DEVICE_WRITE;

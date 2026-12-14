@@ -1,17 +1,17 @@
 #include "room_cinema.h"
 #include "room_actions.h"
 #include "sdk/controllers.h"
+#include "sequence/playback.h"
 
-extern PadInput D_800BFB50, D_800BAFC0;
-extern void *D_800B344C;
-s32 music_count_handle(s32 handle);
+extern PadInput gPad, gPrevPad;
+extern void *gItemTextDirectory;
 
 #define TICK_ANIMATION(clearTransform) { \
     if (state->clip) { \
         if (state->speed < 0) { \
             animation_seek_frame(state->joints, state->clip, state->frame); \
             if (clearTransform) { \
-                actor->transformValid = 0; \
+                actor->transformsReady = 0; \
             } \
             if (--state->frame < 0) { \
                 if (state->loop) { \
@@ -25,7 +25,7 @@ s32 music_count_handle(s32 handle);
         } else { \
             animation_apply_frame(actor, state->joints, state->clip, state->frame, \
                                   (void (*)(RoomActor *, u16))play_cutscene_sound); \
-            actor->transformValid = 0; \
+            actor->transformsReady = 0; \
             if ((u32)(++state->frame) >= state->clip->frameCount) { \
                 if (state->loop) { \
                     state->frame = 0; \
@@ -43,7 +43,7 @@ s32 music_count_handle(s32 handle);
     state->item->actor.position.x += state->itemStep.x / 4096; \
     state->item->actor.position.y += state->itemStep.y / 4096; \
     state->item->actor.position.z += state->itemStep.z / 4096; \
-    state->item->actor.transformValid = 0; \
+    state->item->actor.transformsReady = 0; \
     state->itemFrames--; \
 }
 
@@ -68,7 +68,7 @@ s32 advance_cutscene_track(RoomActor *actor, CutsceneState *state)
             actor->position.x = state->fixedPosition.x / 4096;
             actor->position.y = state->fixedPosition.y / 4096;
             actor->position.z = state->fixedPosition.z / 4096;
-            actor->transformValid = 0;
+            actor->transformsReady = 0;
             TICK_ANIMATION(0);
         } else {
             state->phase = TRACK_READY;
@@ -84,15 +84,15 @@ s32 advance_cutscene_track(RoomActor *actor, CutsceneState *state)
         }
         break;
     case TRACK_FADE:
-        if (!D_800B2E44) {
+        if (!gFadeFramesLeft) {
             state->phase = TRACK_READY;
             ready = 1;
         }
         break;
     case TRACK_WAIT_FADE:
-        if (!D_800B2E44) {
+        if (!gFadeFramesLeft) {
             state->phase = TRACK_READY;
-            D_800C15C8 = 1;
+            gCutsceneTrackReady = 1;
         }
         break;
     case TRACK_ZOOM:
@@ -100,16 +100,16 @@ s32 advance_cutscene_track(RoomActor *actor, CutsceneState *state)
             state->zoomFrames--;
             state->viewHeight += state->zoomStep;
             height = state->viewHeight / 65536;
-            initialize_perspective(D_800BB7F0[0].fieldOfView, 320 * 4096 / height,
-                                   D_800BB7F0[0].nearClip, D_800BB7F0[0].farClip,
-                                   480, height, 0, (240 - height) / 2, D_800BB7F0);
+            initialize_perspective(gRoomViewport[0].fieldOfView, 320 * 4096 / height,
+                                   gRoomViewport[0].nearClip, gRoomViewport[0].farClip,
+                                   480, height, 0, (240 - height) / 2, gRoomViewport);
         } else {
             state->phase = TRACK_READY;
             ready = 1;
         }
         break;
     case TRACK_DIALOG:
-        if (D_800BB014 != 3) {
+        if (gHudMode != 3) {
             state->phase = TRACK_READY;
             ready = 1;
         }
@@ -121,12 +121,12 @@ s32 advance_cutscene_track(RoomActor *actor, CutsceneState *state)
                 actor->angles.y = angles.y;
             }
             if (state->path.pitch) {
-                state->model->angles.x = angles.x;
+                state->model->rotation.x = angles.x;
             }
             actor->position.x = (s32)position.x + state->origin.x;
             actor->position.y = (s32)position.y + state->origin.y;
             actor->position.z = (s32)position.z + state->origin.z;
-            actor->transformValid = 0;
+            actor->transformsReady = 0;
             if (state->finishPath) {
                 state->finishPath = 0;
                 state->path.spline = NULL;
@@ -170,16 +170,16 @@ s32 advance_cutscene_track(RoomActor *actor, CutsceneState *state)
             } else {
                 state->action = 3;
                 state->itemFrames = 450;
-                D_800BB014 = 2;
-                D_800B3284 = D_800B344C;
+                gHudMode = 2;
+                gHudMessageTable = gItemTextDirectory;
             }
             break;
         case 3:
             if (state->itemFrames) {
                 state->item->actor.angles.y += 100;
-                state->item->actor.transformValid = 0;
+                state->item->actor.transformsReady = 0;
                 state->itemFrames--;
-                if ((D_800BFB50.buttons & 0x8000) && !(D_800BAFC0.buttons & 0x8000)) {
+                if ((gPad.buttons & 0x8000) && !(gPrevPad.buttons & 0x8000)) {
                     state->itemFrames = 0;
                 }
             } else {
@@ -188,11 +188,11 @@ s32 advance_cutscene_track(RoomActor *actor, CutsceneState *state)
                 state->itemStep.x = (state->recipient->actor.position.x -
                                      state->item->actor.position.x) * 4096 / 6;
                 state->itemStep.y = (state->recipient->actor.position.y +
-                                     state->recipient->actor.size / 2 -
+                                     (s32)state->recipient->actor.radius / 2 -
                                      state->item->actor.position.y) * 4096 / 6;
                 state->itemStep.z = (state->recipient->actor.position.z -
                                      state->item->actor.position.z) * 4096 / 6;
-                D_800BB014 = 0;
+                gHudMode = 0;
             }
             break;
         case 4:
@@ -209,11 +209,11 @@ s32 advance_cutscene_track(RoomActor *actor, CutsceneState *state)
         break;
     case TRACK_SKIP:
         if (state->action == 5) {
-            if (!D_800B2E44) {
+            if (!gFadeFramesLeft) {
                 actor->position.x = state->origin.x;
                 actor->position.y = state->origin.y;
                 actor->position.z = state->origin.z;
-                actor->transformValid = 0;
+                actor->transformsReady = 0;
                 ready = 1;
                 state->action = 0;
             }

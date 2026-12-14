@@ -17,7 +17,7 @@ s32 trace_walk_segment(Triangle *face, Triangle **selected, Float3 *from, Float3
             *selected = face;
             blocked = 1;
         } else {
-            blocked = trace_walk_segment(&D_800B0640[face->neighborAB], selected, from, to,
+            blocked = trace_walk_segment(&gWalkMeshTriangles[face->neighborAB], selected, from, to,
                                          movement, hit, face->linkAB);
         }
     }
@@ -31,7 +31,7 @@ s32 trace_walk_segment(Triangle *face, Triangle **selected, Float3 *from, Float3
             *selected = face;
             blocked = 1;
         } else {
-            blocked = trace_walk_segment(&D_800B0640[face->neighborBC], selected, from, to,
+            blocked = trace_walk_segment(&gWalkMeshTriangles[face->neighborBC], selected, from, to,
                                          movement, hit, face->linkBC);
         }
     }
@@ -45,7 +45,7 @@ s32 trace_walk_segment(Triangle *face, Triangle **selected, Float3 *from, Float3
             *selected = face;
             blocked = 1;
         } else {
-            blocked = trace_walk_segment(&D_800B0640[face->neighborCA], selected, from, to,
+            blocked = trace_walk_segment(&gWalkMeshTriangles[face->neighborCA], selected, from, to,
                                          movement, hit, face->linkCA);
         }
     }

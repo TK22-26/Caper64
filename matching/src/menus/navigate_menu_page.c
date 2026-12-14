@@ -1,5 +1,6 @@
 #include "room_pak.h"
 #include "room_actors.h"
+#include "sound_source.h"
 
 s32 navigate_menu_page(s32 start, s32 direction)
 {

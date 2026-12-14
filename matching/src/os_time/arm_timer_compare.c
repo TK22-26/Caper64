@@ -10,8 +10,8 @@ void arm_timer_compare(u64 delay)
         delay = 468;
     }
     saved = disable_interrupts();
-    LAST_TIMER_COUNT = read_count();
-    deadline = LAST_TIMER_COUNT + delay;
+    gLastTimerCount = read_count();
+    deadline = gLastTimerCount + delay;
     set_compare((u32)deadline);
     restore_interrupts(saved);
 }

@@ -1,13 +1,13 @@
 #include "common.h"
+#include "audio_transition.h"
 
-extern void retire_music_buffer(void *data, s32 handle, s32 delay);
-extern void *D_800BFB80;
-extern s32 D_800B3280;
+extern void *gSongData;
+extern s32 gSongHandle;
 
 void stop_music_track(void) {
-    if (D_800BFB80 != NULL) {
-        retire_music_buffer(D_800BFB80, D_800B3280, 0);
-        D_800BFB80 = NULL;
-        D_800B3280 = 0;
+    if (gSongData != NULL) {
+        retire_music_buffer(gSongData, gSongHandle, 0);
+        gSongData = NULL;
+        gSongHandle = 0;
     }
 }

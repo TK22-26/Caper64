@@ -10,5 +10,5 @@ void draw_tinted_sprite(ScreenSprite *sprite, s32 x, s32 y, u32 dx, u32 dy,
     SPRITE_COMBINE((translucent != 0) | (a != 255), mode);
 
     DRAW_SPRITE_ROWS(sprite, format, depth, x, y, dx, dy);
-    EMIT(0xDE000000, (u32)D_0008FFD0);
+    EMIT(0xDE000000, (u32)gSpriteSetupList);
 }

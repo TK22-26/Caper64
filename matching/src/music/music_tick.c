@@ -2,8 +2,6 @@
 #include "sequence/track.h"
 #include "sequence/commands.h"
 
-void process_audio_command(VoiceCommand *command);
-
 s32 music_tick(AudioPlayer *player)
 {
     MusicTrack *track;
@@ -11,16 +9,16 @@ s32 music_tick(AudioPlayer *player)
     u8 mix;
     f32 pitch;
 
-    while (D_800B06A4 != D_800B06A8) {
-        process_audio_command(&D_800B06B0[D_800B06A4]);
-        if (++D_800B06A4 == D_800B06AC) {
-            D_800B06A4 = 0;
+    while (gVoiceCommandReadIndex != gVoiceCommandWriteIndex) {
+        process_audio_command(&gVoiceCommands[gVoiceCommandReadIndex]);
+        if (++gVoiceCommandReadIndex == gVoiceCommandCapacity) {
+            gVoiceCommandReadIndex = 0;
         }
     }
 
     i = -4;
-    track = D_800B066C;
-    for (; i < D_800B0664 - 4; i++, track++) {
+    track = gMusicTracks;
+    for (; i < gTrackCapacity - 4; i++, track++) {
         if (!track->pc || (track->status & 1)) {
             continue;
         }
@@ -52,7 +50,7 @@ s32 music_tick(AudioPlayer *player)
             track->pc = NULL;
             if (track->active) {
                 track->active = 0;
-                stop_mixer_voice(&D_800B0668[i]);
+                stop_mixer_voice(&gSequenceVoices[i]);
             }
         }
         if (track->active) {
@@ -75,12 +73,12 @@ s32 music_tick(AudioPlayer *player)
                 mix = track->paramCA;
                 if (mix != track->lastEffectMix) {
                     track->lastEffectMix = mix;
-                    set_voice_effect_mix(&D_800B0668[i], track->effectMix +
+                    set_voice_effect_mix(&gSequenceVoices[i], track->effectMix +
                                          (((128 - track->effectMix) * mix) >> 7));
                 }
             }
         }
         track->elapsed = (track->clock - track->panSource) >> 8;
     }
-    return D_800B0678;
+    return gMusicTickMicroseconds;
 }

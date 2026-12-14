@@ -4,6 +4,6 @@
 void enable_interrupt_mask(u32 bits)
 {
     u32 mask = disable_interrupts();
-    D_80091BD0 |= bits;
+    gGlobalInterruptMask |= bits;
     restore_interrupts(mask);
 }

@@ -1,10 +1,10 @@
 #include "common.h"
 #include "scene_object.h"
 
-extern u32 D_80095BE0;
+extern u32 gObjectCreationSerial;
 
-SceneObject *object_create(SceneObject **list, s32 type, SceneUpdate update, SceneContact contact,
-                           SceneUpdate release, ScenePosition moveTo, u32 extraBytes)
+void *object_create(SceneObject **list, s32 type, SceneUpdate update, SceneContact contact,
+                    SceneUpdate release, ScenePosition moveTo, u32 extraBytes)
 {
     SceneObject *object = resource_allocate(sizeof(SceneObject) + extraBytes);
 
@@ -27,11 +27,11 @@ SceneObject *object_create(SceneObject **list, s32 type, SceneUpdate update, Sce
         object->radius = 0;
         object->hidden = 0;
         object->transformsReady = 0;
-        object->moving = 0;
+        object->motionReady = 0;
         object->roots = NULL;
         object->nodes = NULL;
         object->brightness = 4096;
-        object->attributes = D_80095BE0++;
+        object->creationSerial = gObjectCreationSerial++;
 
         object->listPrevious = NULL;
         object->list = list;
@@ -40,24 +40,24 @@ SceneObject *object_create(SceneObject **list, s32 type, SceneUpdate update, Sce
         }
         *list = object;
         object->groupPrevious = NULL;
-        if ((object->groupNext = D_800BBA70[type]) != NULL) {
-            D_800BBA70[type]->groupPrevious = object;
+        if ((object->groupNext = gActorGroups[type]) != NULL) {
+            gActorGroups[type]->groupPrevious = object;
         }
-        D_800BBA70[type] = object;
+        gActorGroups[type] = object;
         object->parent = NULL;
         object->previousSibling = NULL;
         object->nextSibling = NULL;
         object->children = NULL;
-        object->previous = NULL;
+        object->updatePrevious = NULL;
         object->update = update;
         if (update) {
-            object->next = D_800BAFE4;
-            if (D_800BAFE4) {
-                D_800BAFE4->previous = object;
+            object->updateNext = gObjectUpdateHead;
+            if (gObjectUpdateHead) {
+                gObjectUpdateHead->updatePrevious = object;
             }
-            D_800BAFE4 = object;
+            gObjectUpdateHead = object;
         } else {
-            object->next = NULL;
+            object->updateNext = NULL;
         }
         object->contact = contact;
         object->release = release;

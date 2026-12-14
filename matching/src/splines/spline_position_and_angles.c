@@ -1,8 +1,6 @@
 #include "geometry.h"
 #include "room_motion.h"
 
-s16 heading_float(f32 x1, f32 z1, f32 x2, f32 z2);
-
 void spline_position_and_angles(SplineCursor *cursor, Float3 *position, Vector3 *angles)
 {
     Float3 ahead;

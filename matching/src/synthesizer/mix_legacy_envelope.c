@@ -25,10 +25,10 @@ AudioCommand *mix_legacy_envelope(AudioEnvelope *envelope, s16 *input, s16 *offs
     }
     if (env->first) {
         env->first = 0;
-        env->leftTarget = (env->volume * PAN_GAIN[env->pan]) >> 15;
+        env->leftTarget = (env->volume * gLegacyPanGain[env->pan]) >> 15;
         env->leftStep = compute_envelope_rate(env->left, env->leftTarget, env->duration,
                                               &env->leftFraction);
-        env->rightTarget = (env->volume * PAN_GAIN[127 - env->pan]) >> 15;
+        env->rightTarget = (env->volume * gLegacyPanGain[127 - env->pan]) >> 15;
         env->rightStep = compute_envelope_rate(env->right, env->rightTarget, env->duration,
                                                &env->rightFraction);
         {

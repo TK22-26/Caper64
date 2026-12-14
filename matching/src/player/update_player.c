@@ -4,7 +4,7 @@ void update_player(RoomPlayer *player)
 {
     RoomPlayerState *state = &player->state;
 
-    if (player->actor.suspended) {
+    if (player->actor.parent) {
         return;
     }
     if (state->cooldown) {
@@ -14,7 +14,7 @@ void update_player(RoomPlayer *player)
     if (state->animate && state->clip) {
         animation_apply_frame(&player->actor, state->joints, state->clip, state->frame,
                               player_pose_sound);
-        player->actor.transformValid = 0;
+        player->actor.transformsReady = 0;
         if ((u32)(++state->frame) >= state->clip->frameCount) {
             state->frame = 0;
             if (state->finishOnWrap) {
@@ -25,7 +25,7 @@ void update_player(RoomPlayer *player)
             }
         }
     } else {
-        player->actor.transformValid = 0;
+        player->actor.transformsReady = 0;
         animation_apply_frame(&player->actor, state->joints, state->rest, 0, NULL);
     }
 }

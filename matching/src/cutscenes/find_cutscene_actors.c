@@ -1,16 +1,17 @@
 #include "room_cinema.h"
+#include "game_strings.h"
 
 CutsceneActor *find_cutscene_actors(const char *name)
 {
-    RoomActor *actor = D_800BBAAC;
+    RoomActor *actor = gCutsceneActorHead;
     RoomActor *matches = NULL;
 
     while (actor) {
         if (!compare_strings(((CutsceneActor *)actor)->state.name, name)) {
-            actor->match = matches;
+            actor->matchNext = matches;
             matches = actor;
         }
-        actor = actor->next;
+        actor = actor->groupNext;
     }
     return (CutsceneActor *)matches;
 }

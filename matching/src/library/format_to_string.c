@@ -1,5 +1,6 @@
 #include "common.h"
 #include "sdk/format.h"
+#include "game_strings.h"
 
 s32 format_to_string(char *destination, const char *format, ...)
 {

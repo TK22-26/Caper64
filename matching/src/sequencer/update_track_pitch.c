@@ -21,6 +21,6 @@ void update_track_pitch(MusicTrack *track, s32 voice, f32 offset)
         if (value > 2.0) {
             value = 2.0f;
         }
-        set_voice_pitch(&D_800B0668[voice], value);
+        set_voice_pitch(&gSequenceVoices[voice], value);
     }
 }

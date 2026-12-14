@@ -5,15 +5,15 @@
 u64 insert_timer(Timer *timer)
 {
     u32 saved = disable_interrupts();
-    Timer *at = TIMER_HEAD->next;
+    Timer *at = gTimerHead->next;
     u64 remaining = timer->remaining;
 
-    while (at != TIMER_HEAD && at->remaining < remaining) {
+    while (at != gTimerHead && at->remaining < remaining) {
         remaining -= at->remaining;
         at = at->next;
     }
     timer->remaining = remaining;
-    if (at != TIMER_HEAD) {
+    if (at != gTimerHead) {
         at->remaining -= remaining;
     }
     timer->next = at;

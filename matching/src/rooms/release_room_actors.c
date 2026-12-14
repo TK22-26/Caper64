@@ -3,15 +3,15 @@
 void release_room_actors(void) {
     u32 i;
 
-    if (D_800B2FF0 != NULL) {
-        object_release_index(D_800B2FF0);
-        D_800B2FF0 = NULL;
+    if (gRoomObjectIndex != NULL) {
+        object_release_index(gRoomObjectIndex);
+        gRoomObjectIndex = NULL;
     }
-    object_destroy_all(D_800C023C);
-    object_destroy_all(D_800BBB18);
-    object_destroy_all(D_800C026C);
-    object_destroy_all(D_800BB038);
+    object_destroy_all(gCutsceneDirectors);
+    object_destroy_all(gRoomActorList);
+    object_destroy_all(gRoomProps);
+    object_destroy_all(gItemPreviewList);
     for (i = 0; i < 1; i++) {
-        D_800C02C8[i] = NULL;
+        gActiveCamera[i] = NULL;
     }
 }

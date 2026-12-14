@@ -7,23 +7,23 @@ s32 choose_track_slot(SongInfo *song, s32 index)
     s32 lowest, best;
 
     if (index < 0) {
-        for (i = 0, track = D_800B066C; i < 4; i++, track++) {
+        for (i = 0, track = gMusicTracks; i < 4; i++, track++) {
             if (!track->pc) {
                 return i;
             }
         }
     }
-    for (i = 4, track = D_800B0670; i < D_800B0664; i++, track++) {
+    for (i = 4, track = gFirstVoiceTrack; i < gTrackCapacity; i++, track++) {
         if (!track->pc) {
             return i;
         }
     }
 
     i = 4;
-    track = D_800B0670;
+    track = gFirstVoiceTrack;
     lowest = 0x7FFFFFFF;
     best = 3;
-    for (; i < D_800B0664; i++, track++) {
+    for (; i < gTrackCapacity; i++, track++) {
         if (track->effects && track->priority <= lowest) {
             lowest = track->priority;
             best = i;
@@ -34,15 +34,15 @@ s32 choose_track_slot(SongInfo *song, s32 index)
     }
 
     /* This particular retail scan checks the first slot each time. */
-    for (i = 4, track = D_800B0670; i < D_800B0664; i++) {
+    for (i = 4, track = gFirstVoiceTrack; i < gTrackCapacity; i++) {
         if (!track->effects && track->song != song) {
             return i;
         }
     }
-    for (i = 4, track = D_800B0670; i < D_800B0664; i++, track++) {
+    for (i = 4, track = gFirstVoiceTrack; i < gTrackCapacity; i++, track++) {
         if (track->song == song && song->streams[index] == track->start) {
             return i;
         }
     }
-    return index % (D_800B0664 - 4) + 4;
+    return index % (gTrackCapacity - 4) + 4;
 }

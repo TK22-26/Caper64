@@ -4,7 +4,7 @@
 void yield_running_thread(void)
 {
     u32 mask = disable_interrupts();
-    RUNNING_THREAD->state = THREAD_RUNNABLE;
-    save_thread_context(&RUN_QUEUE);
+    gRunningThread->state = THREAD_RUNNABLE;
+    save_thread_context(&gRunQueue);
     restore_interrupts(mask);
 }

@@ -3,7 +3,7 @@
 
 static __inline__ void prepare_rumble(s32 port)
 {
-    u8 *data = (u8 *)&RUMBLE_BUFFERS[port];
+    u8 *data = (u8 *)&gRumbleBuffers[port];
     PakBlock request;
     s32 i;
 

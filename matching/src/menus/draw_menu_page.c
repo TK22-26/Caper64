@@ -1,16 +1,16 @@
 #include "room_pak.h"
 #include "screen_graphics.h"
 #include "screen_text.h"
+#include "game_strings.h"
 
-extern ScreenFont D_80085704, D_80084F80, D_8008660C;
-void emit_rectangle_bounds(TextClip *rect, u8 r, u8 g, u8 b, u8 a);
+extern ScreenFont gGameFont, gSystemFont, gPakFont;
 
 #define DRAW_PANEL(panel, x, y, r, g, b, a) \
     draw_tinted_sprite((panel)->resource, (x), (y), 1024, 1024, \
                        ((panel)->flags & 2) ? 1 : 0, ((panel)->flags & 1) ? 1 : 0, 0, \
                        (r), (g), (b), (a))
 
-#define OPTION (D_80086EB4[i])
+#define OPTION (gMenuOptions[i])
 
 void draw_menu_page(void)
 {
@@ -25,20 +25,20 @@ void draw_menu_page(void)
     u32 length, timer, alpha;
     u8 red, green, blue;
 
-    if (D_80086ECC) {
+    if (gMenuBlackFrames) {
         rect.x = rect.y = 0;
         rect.width = 480;
         rect.height = 240;
         emit_rectangle_bounds(&rect, 0, 0, 0, 255);
-        D_80086ECC--;
+        gMenuBlackFrames--;
         return;
     }
-    if (!D_80086EAC || !D_80086EB4) {
+    if (!gMenuPanels || !gMenuOptions) {
         return;
     }
     /* Draw selected and highlighted options last. */
     for (pass = 0; pass < 2; pass++) {
-        for (i = 0; i < D_80086EB8; i++) {
+        for (i = 0; i < gMenuOptionCount; i++) {
             if (!OPTION.visible || !((pass == 0 && !OPTION.selected && !OPTION.highlighted) ||
                                      (pass == 1 && (OPTION.selected || OPTION.highlighted)))) {
                 continue;
@@ -55,10 +55,10 @@ void draw_menu_page(void)
                 }
                 alpha = OPTION.timer;
             } else if ((OPTION.flags & 2) || ((OPTION.flags & 4) && OPTION.selected)) {
-                if (D_800C02D0 & 32) {
-                    alpha = 80 + ((D_800C02D0 * 4) & 120);
+                if (gRetraceCounter & 32) {
+                    alpha = 80 + ((gRetraceCounter * 4) & 120);
                 } else {
-                    alpha = 200 - ((D_800C02D0 * 4) & 120);
+                    alpha = 200 - ((gRetraceCounter * 4) & 120);
                 }
             } else if (OPTION.flags & 16) {
                 timer = OPTION.timer;
@@ -141,12 +141,12 @@ void draw_menu_page(void)
             }
             if (label) {
                 length = string_length(label);
-                font = &D_80085704;
+                font = &gGameFont;
                 if (OPTION.flags & 0x20) {
-                    font = &D_80084F80;
+                    font = &gSystemFont;
                 }
                 if (OPTION.flags & 0x40) {
-                    font = &D_8008660C;
+                    font = &gPakFont;
                 }
                 if (tint) {
                     if (OPTION.flags & 0x200) {

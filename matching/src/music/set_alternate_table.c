@@ -2,5 +2,5 @@
 
 void set_alternate_table(SequenceTable *table)
 {
-    D_800B069C = table;
+    gAlternateSequenceTable = table;
 }

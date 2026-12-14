@@ -1,4 +1,5 @@
 #include "sequence/track.h"
+#include "sequence/playback.h"
 
 s32 music_count_handle(s32 handle)
 {
@@ -10,9 +11,9 @@ s32 music_count_handle(s32 handle)
         return 0;
     }
     i = 0;
-    track = D_800B066C;
+    track = gMusicTracks;
     count = 0;
-    for (; i < D_800B0664; i++, track++) {
+    for (; i < gTrackCapacity; i++, track++) {
         if (track->handle == handle) {
             count++;
         }

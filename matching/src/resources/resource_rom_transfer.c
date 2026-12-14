@@ -1,7 +1,8 @@
 #include "common.h"
 #include "sdk/pi.h"
+#include "resources.h"
 
-extern MessageQueue D_800956B0;
+extern MessageQueue gResourceDmaQueue;
 
 void resource_rom_transfer(u32 offset, void *dest, u32 size)
 {
@@ -16,8 +17,8 @@ void resource_rom_transfer(u32 offset, void *dest, u32 size)
             chunk = 0x2000;
         }
         invalidate_data_cache(buffer, chunk);
-        submit_pi_dma(&transfer, 0, DMA_READ, address, buffer, chunk, &D_800956B0);
-        receive_message(&D_800956B0, &reply, BLOCK);
+        submit_pi_dma(&transfer, 0, DMA_READ, address, buffer, chunk, &gResourceDmaQueue);
+        receive_message(&gResourceDmaQueue, &reply, BLOCK);
         address += chunk;
         buffer += chunk;
         size -= chunk;

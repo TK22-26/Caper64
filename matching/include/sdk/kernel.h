@@ -30,15 +30,10 @@ enum {
     THREAD_WAITING = 8
 };
 
-extern Thread D_800909D0;
-extern Thread *D_800909D8;
-extern Thread *D_800909DC;
-extern Thread *D_800909E0;
-
-#define THREAD_TAIL D_800909D0
-#define RUN_QUEUE D_800909D8
-#define ACTIVE_THREADS D_800909DC
-#define RUNNING_THREAD D_800909E0
+extern Thread gThreadTail;
+extern Thread *gRunQueue;
+extern Thread *gActiveThreads;
+extern Thread *gRunningThread;
 
 void save_thread_context(Thread **queue);
 void enqueue_thread(Thread **queue, Thread *thread);

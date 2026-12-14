@@ -1,6 +1,7 @@
 #include "sequence/bank.h"
+#include "sequence/worker.h"
 
 void set_audio_worker(void *worker)
 {
-    D_800B0700 = worker;
+    gAudioWorkerScheduler = worker;
 }

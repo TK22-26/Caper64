@@ -2,12 +2,12 @@
 
 void begin_catch_fade(RoomActor *actor, CatchState *state)
 {
-    D_800B2E44 = 12;
-    D_800BAFE0 = 0;
-    D_800C0BA2 = 0;
-    D_800BB16C = 0;
-    D_800BFB68 = 0;
-    D_800B2FC4 = 0;
-    D_800BB098 = 0xFF0000 / D_800B2E44;
+    gFadeFramesLeft = 12;
+    gFadeRed = 0;
+    gFadeGreen = 0;
+    gFadeBlue = 0;
+    gFadeAlpha = 0;
+    gFadeAlphaQ16 = 0;
+    gFadeStepQ16 = 0xFF0000 / gFadeFramesLeft;
     state->phase = 9;
 }

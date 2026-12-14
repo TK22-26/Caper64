@@ -4,8 +4,8 @@
 void vi_schedule_retrace(MessageQueue *queue, void *message, u32 count)
 {
     u32 mask = disable_interrupts();
-    PENDING_VIDEO->queue = queue;
-    PENDING_VIDEO->message = message;
-    PENDING_VIDEO->retrace = count;
+    gPendingVideo->queue = queue;
+    gPendingVideo->message = message;
+    gPendingVideo->retrace = count;
     restore_interrupts(mask);
 }

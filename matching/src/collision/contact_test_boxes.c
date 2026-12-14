@@ -1,8 +1,6 @@
 #include "common.h"
 #include "contact.h"
 
-s32 abs(s32 value);
-
 /* Opposite corners have the same projected magnitude. Four transforms
  * give all three half-extents in the other box's coordinate system. */
 #define PROJECT_BOX(src, dest, extent, srcAxes, destAxes) {       \

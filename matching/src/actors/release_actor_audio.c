@@ -1,7 +1,5 @@
 #include "room_script.h"
-
-void release_sound_source(SoundSource *source);
-void retire_music_buffer(void *song, s32 handle, s32 fade);
+#include "audio_transition.h"
 
 void release_actor_audio(RoomScriptActor *body)
 {

@@ -14,22 +14,22 @@ s32 pfs_detect_devices(MessageQueue *queue, u8 *present)
     acquire_serial_lock();
     do {
         prepare_controller_query(PAD_QUERY);
-        serial_start_dma(DMA_WRITE, &PAK_BUFFER);
+        serial_start_dma(DMA_WRITE, &gPakCommandBuffer);
         receive_message(queue, &message, BLOCK);
-        result = serial_start_dma(DMA_READ, &PAK_BUFFER);
+        result = serial_start_dma(DMA_READ, &gPakCommandBuffer);
         receive_message(queue, &message, BLOCK);
         parse_controller_reply(&connected, status);
-        for (i = 0; i < PAD_COUNT; i++) {
+        for (i = 0; i < gPadCount; i++) {
             if (!(status[i].status & 4)) {
                 attempts--;
                 break;
             }
         }
-        if (i == PAD_COUNT) {
+        if (i == gPadCount) {
             attempts = 0;
         }
     } while (attempts > 0);
-    for (i = 0; i < PAD_COUNT; i++) {
+    for (i = 0; i < gPadCount; i++) {
         if (!status[i].error && (status[i].status & 1)) {
             mask |= 1 << i;
         }

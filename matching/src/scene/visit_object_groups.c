@@ -8,7 +8,7 @@ SceneObject *visit_object_groups(SceneObject *object, u32 *groups, u32 count,
 
     *flags = 0;
     for (i = 0; (object != NULL) & (i < count); i++) {
-        object = visit_overlapping_objects(object, D_800BBA70[groups[i]], callback, &bits);
+        object = visit_overlapping_objects(object, gActorGroups[groups[i]], callback, &bits);
         *flags |= bits;
     }
     return object;

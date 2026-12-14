@@ -3,7 +3,7 @@
 #define PRESSED(button) ((current->buttons & (button)) && !(previous->buttons & (button)))
 
 #define MOVE_SELECTION(direction) { \
-    D_80095280 = 0; \
+    gMenuIdleRetraces = 0; \
     next = navigate_menu_page(id, (direction)); \
     if (next) { \
         clear_pak_selection(); \
@@ -22,7 +22,7 @@ s32 read_menu_input(PadInput *current, PadInput *previous)
     PakOption *option;
 
     if (PRESSED(0x1000)) {
-        D_80095280 = 0;
+        gMenuIdleRetraces = 0;
         action = MENU_START;
         id = selected_pak_option();
         option = visible_pak_option(id);
@@ -30,10 +30,10 @@ s32 read_menu_input(PadInput *current, PadInput *previous)
             action = id;
         }
     } else if (PRESSED(0x4000)) {
-        D_80095280 = 0;
+        gMenuIdleRetraces = 0;
         action = MENU_BACK;
     } else if (PRESSED(0x8000)) {
-        D_80095280 = 0;
+        gMenuIdleRetraces = 0;
         action = selected_pak_option();
         option = visible_pak_option(action);
         if (option && (option->flags & 0x81) == 1) {
@@ -50,13 +50,13 @@ s32 read_menu_input(PadInput *current, PadInput *previous)
             } else if (option->slider > 0) {
                 /* Sliders repeat while held. The high bit marks a value change. */
                 if ((current->buttons & 0x100) || current->x > 64) {
-                    D_80095280 = 0;
+                    gMenuIdleRetraces = 0;
                     if (option->value < 100) {
                         option->value++;
                         action = selected_pak_option() - 0x80000000u;
                     }
                 } else if ((current->buttons & 0x200) || current->x < -64) {
-                    D_80095280 = 0;
+                    gMenuIdleRetraces = 0;
                     if (option->value > 0) {
                         option->value--;
                         action = selected_pak_option() - 0x80000000u;
@@ -69,7 +69,7 @@ s32 read_menu_input(PadInput *current, PadInput *previous)
             }
         }
     }
-    if (!action && (D_800C02D0 & 3) == 3) {
+    if (!action && (gRetraceCounter & 3) == 3) {
         action = MENU_TICK;
     }
     return action;

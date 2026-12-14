@@ -1,6 +1,7 @@
 #include "sequence/mixer.h"
+#include "sequence/commands.h"
 
 s32 mixer_heap_usage(void)
 {
-    return D_800B08D0.next - D_800B08D0.base;
+    return gMixerHeap.next - gMixerHeap.base;
 }

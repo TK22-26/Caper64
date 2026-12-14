@@ -6,10 +6,10 @@ void wait_audio_retraces(void)
     void *message;
 
     do {
-        receive_message(&D_800947F0, &message, BLOCK);
+        receive_message(&gAudioRetraceQueue, &message, BLOCK);
     } while (*(s16 *)message != SCENE_RETRACE);
     do {
-        receive_message(&D_800947F0, &message, BLOCK);
-        receive_message(&D_800947F0, NULL, NO_BLOCK);
+        receive_message(&gAudioRetraceQueue, &message, BLOCK);
+        receive_message(&gAudioRetraceQueue, NULL, NO_BLOCK);
     } while (*(s16 *)message != SCENE_RETRACE);
 }

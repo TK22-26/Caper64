@@ -1,82 +1,79 @@
 #include "room_models.h"
 #include "room_motion.h"
 
-extern const char D_800935B0[], D_800935BC[];
-extern const char D_800935C8[], D_800935D4[], D_800935E0[], D_800935EC[], D_800935F8[];
-extern const char D_80093604[], D_80093610[], D_8009361C[], D_80093628[], D_80093634[];
-
-void update_player(RoomPlayer *player);
-void reposition_player(RoomActor *actor, RoomPoint *position);
-void set_player_camera(RoomPlayer *player, RoomShot *shot);
+extern const char gPlayerModelKey[], gPlayerShadowKey[];
+extern const char gPlayerRestKey[], gPlayerWalkKey[], gPlayerRunKey[], gPlayerIdleKeyA[], gPlayerIdleKeyB[];
+extern const char gPlayerLowPickupKey[], gPlayerHighPickupKey[];
+extern const char gPlayerHurtKey[], gPlayerWeakHurtKey[], gPlayerReverseKey[];
 
 RoomPlayer *create_player(void *spawn)
 {
     RoomPoint *start = spawn;
-    RoomModel *model = resource_load_models(D_800C0D88, D_800935B0);
+    RoomModel *model = resource_load_models(gResourceCatalog, gPlayerModelKey);
     RoomPlayer *player;
     RoomPlayerState *state;
 
     if (!model) {
         return NULL;
     }
-    player = object_create(D_800BBB18, 4, (RoomUpdate)update_player, default_player_contact,
+    player = object_create(gRoomActorList, 4, (RoomUpdate)update_player, default_player_contact,
                            NULL, reposition_player, sizeof(RoomPlayerState) + model->jointCount * sizeof(void *));
     if (!player) {
         return NULL;
     }
     state = &player->state;
-    if (!resource_populate_nodes(D_800C0D88, &player->actor, model, state->joints, NULL)) {
+    if (!resource_populate_nodes(gResourceCatalog, &player->actor, model, state->joints, NULL)) {
         goto failed;
     }
-    model = resource_load_models(D_800C0D88, D_800935BC);
-    if (!model || !resource_populate_nodes(D_800C0D88, &player->actor, model, &state->shadow, NULL)) {
+    model = resource_load_models(gResourceCatalog, gPlayerShadowKey);
+    if (!model || !resource_populate_nodes(gResourceCatalog, &player->actor, model, &state->shadow, NULL)) {
         goto failed;
     }
 
-    state->rest = resource_load_commands(D_800C0D88, D_800935C8);
+    state->rest = resource_load_commands(gResourceCatalog, gPlayerRestKey);
     if (!state->rest) {
         goto failed;
     }
-    state->walk = resource_load_commands(D_800C0D88, D_800935D4);
+    state->walk = resource_load_commands(gResourceCatalog, gPlayerWalkKey);
     if (!state->walk) {
         goto failed;
     }
-    state->run = resource_load_commands(D_800C0D88, D_800935E0);
+    state->run = resource_load_commands(gResourceCatalog, gPlayerRunKey);
     if (!state->run) {
         goto failed;
     }
-    state->idleA = resource_load_commands(D_800C0D88, D_800935EC);
+    state->idleA = resource_load_commands(gResourceCatalog, gPlayerIdleKeyA);
     if (!state->idleA) {
         goto failed;
     }
-    state->idleB = resource_load_commands(D_800C0D88, D_800935F8);
+    state->idleB = resource_load_commands(gResourceCatalog, gPlayerIdleKeyB);
     if (!state->idleB) {
         goto failed;
     }
-    state->pickupLow = resource_load_commands(D_800C0D88, D_80093604);
+    state->pickupLow = resource_load_commands(gResourceCatalog, gPlayerLowPickupKey);
     if (!state->pickupLow) {
         goto failed;
     }
-    state->pickupHigh = resource_load_commands(D_800C0D88, D_80093610);
+    state->pickupHigh = resource_load_commands(gResourceCatalog, gPlayerHighPickupKey);
     if (!state->pickupHigh) {
         goto failed;
     }
-    state->hurt = resource_load_commands(D_800C0D88, D_8009361C);
+    state->hurt = resource_load_commands(gResourceCatalog, gPlayerHurtKey);
     if (!state->hurt) {
         goto failed;
     }
-    state->hurtWeak = resource_load_commands(D_800C0D88, D_80093628);
+    state->hurtWeak = resource_load_commands(gResourceCatalog, gPlayerWeakHurtKey);
     if (!state->hurtWeak) {
         goto failed;
     }
-    state->reverse = resource_load_commands(D_800C0D88, D_80093634);
+    state->reverse = resource_load_commands(gResourceCatalog, gPlayerReverseKey);
     if (!state->reverse) {
         goto failed;
     }
 
-    ((RoomNode *)state->shadow)->scale.x = 6000;
-    ((RoomNode *)state->shadow)->scale.z = 6000;
-    ((RoomNode *)state->shadow)->position.y += 6;
+    state->shadow->scale.x = 6000;
+    state->shadow->scale.z = 6000;
+    state->shadow->translation.y += 6;
     state->idleTimer = 1350;
     state->cooldown = 0;
     state->clip = NULL;
@@ -92,7 +89,7 @@ RoomPlayer *create_player(void *spawn)
     player->actor.position = start[0];
     player->actor.angles = start[1];
 
-    state->floor = find_floor_triangle(D_800B2F70, &player->actor.position);
+    state->floor = find_floor_triangle(gRoomMesh, &player->actor.position);
     if (state->floor) {
         state->floorId = state->floor->id;
         if (state->floor->shot) {
@@ -105,7 +102,7 @@ RoomPlayer *create_player(void *spawn)
         }
     }
     animation_apply_frame(&player->actor, state->joints, state->rest, 0, NULL);
-    D_800C02C8[0] = state->camera;
+    gActiveCamera[0] = &state->camera;
     object_compute_radius(&player->actor);
     return player;
 

@@ -2,8 +2,8 @@
 
 void release_inventory_models(void)
 {
-    object_destroy_all(&D_800BB09C);
-    if (D_80094DC8) {
-        resource_deallocate(D_80094DC4);
+    object_destroy_all(&gInventoryModelList);
+    if (gCarouselCount) {
+        resource_deallocate(gCarouselEntries);
     }
 }

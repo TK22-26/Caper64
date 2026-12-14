@@ -4,7 +4,7 @@
 void *current_framebuffer(void)
 {
     u32 saved = disable_interrupts();
-    void *buffer = CURRENT_VIDEO->framebuffer;
+    void *buffer = gCurrentVideo->framebuffer;
     restore_interrupts(saved);
     return buffer;
 }

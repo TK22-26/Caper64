@@ -225,12 +225,12 @@
 
 /* A turn has 4096 samples, each a pair of signed Q12 values. */
 .macro sincos_q12 angle, sine, cosine
-    lui     \sine, %hi(D_80089EE0)
+    lui     \sine, %hi(gSinCosTableQ12)
     addu    \sine, \sine, \angle
-    lh      \sine, %lo(D_80089EE0)(\sine)
-    lui     \cosine, %hi(D_80089EE2)
+    lh      \sine, %lo(gSinCosTableQ12)(\sine)
+    lui     \cosine, %hi(gSinCosTableQ12+2)
     addu    \cosine, \cosine, \angle
-    lh      \cosine, %lo(D_80089EE2)(\cosine)
+    lh      \cosine, %lo(gSinCosTableQ12+2)(\cosine)
 .endm
 
 .macro rotation_done scaled

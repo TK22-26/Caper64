@@ -13,9 +13,9 @@ void load_triangle_mesh(void *data)
     mesh->triangles = (Triangle *)((u32)mesh->triangles + (u32)mesh);
     mesh->records108 = (MeshRecord108 *)((u32)mesh->records108 + (u32)mesh);
     mesh->records52 = (MeshRecord52 *)((u32)mesh->records52 + (u32)mesh);
-    D_800B0640 = mesh->triangles;
+    gWalkMeshTriangles = mesh->triangles;
     for (i = 0; i < mesh->count; i++) {
-        face = &D_800B0640[i];
+        face = &gWalkMeshTriangles[i];
         face->a.x = UNPACK(face->a.x);
         face->a.y = UNPACK(face->a.y);
         face->a.z = UNPACK(face->a.z);

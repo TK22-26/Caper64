@@ -4,7 +4,7 @@
 
 void swap_video_context(void)
 {
-    VideoContext *next = PENDING_VIDEO;
+    VideoContext *next = gPendingVideo;
     VideoContext *previous;
     VideoMode *mode = next->mode;
     u32 field = VI_CURRENT & 1;
@@ -24,7 +24,7 @@ void swap_video_context(void)
         next->yScale = mode->fields[field].scale;
     }
     horizontal = mode->start;
-    vertical = mode->fields[field].start - ((u32)VIDEO_OFFSET << 16) + VIDEO_OFFSET;
+    vertical = mode->fields[field].start - ((u32)gVerticalOffset << 16) + gVerticalOffset;
     if (next->state & VIDEO_BLACK) {
         horizontal = 0;
     }
@@ -50,8 +50,8 @@ void swap_video_context(void)
     VI_X_SCALE = next->xScale;
     VI_Y_SCALE = next->yScale;
     VI_CONTROL = next->control;
-    previous = CURRENT_VIDEO;
-    CURRENT_VIDEO = next;
-    PENDING_VIDEO = previous;
-    *PENDING_VIDEO = *CURRENT_VIDEO;
+    previous = gCurrentVideo;
+    gCurrentVideo = next;
+    gPendingVideo = previous;
+    *gPendingVideo = *gCurrentVideo;
 }

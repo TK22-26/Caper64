@@ -23,7 +23,7 @@ typedef struct ObjectIndex {
     ObjectStrip strips[0];
 } ObjectIndex;
 
-extern SceneObject *D_800B31B8[48];
+extern SceneObject *gObjectDepthBuckets[48];
 
 s32 object_compare_positions(ObjectEntry *a, ObjectEntry *b);
 SceneObject *object_query_list(SceneObject *first, Vector3 *point, u32 radius,

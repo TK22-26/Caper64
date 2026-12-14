@@ -2,8 +2,8 @@
 
 void release_script_buffers(void)
 {
-    resource_deallocate(D_800948D4);
-    resource_deallocate(D_800948EC);
-    resource_deallocate(D_800948D0);
-    resource_deallocate(D_800948E8);
+    resource_deallocate(gScriptVariables);
+    resource_deallocate(gScriptFlags);
+    resource_deallocate(gSavedScriptVariables);
+    resource_deallocate(gSavedScriptFlags);
 }

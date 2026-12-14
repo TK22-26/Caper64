@@ -11,7 +11,7 @@ AudioCommand *write_audio_buffer(s32 time, AudioCommand *commands)
     {
         AudioCommand *cmd = cursor++;
         cmd->op = 0x06000000 | (MIXER_BLOCK * 4 << 12);
-        cmd->argument = (u32)AUDIO_MIXER->destination;
+        cmd->argument = (u32)gAudioMixer->destination;
     }
     return cursor;
 }

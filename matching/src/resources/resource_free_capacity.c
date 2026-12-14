@@ -1,4 +1,5 @@
 #include "heap.h"
+#include "sdk/interrupts.h"
 
 u32 resource_free_capacity(void)
 {

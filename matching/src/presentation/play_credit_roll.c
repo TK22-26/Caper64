@@ -1,28 +1,23 @@
 #include "credits.h"
+#include "resources.h"
 #include "game_dialogue.h"
 #include "scheduler.h"
 #include "room_lighting.h"
+#include "audio_transition.h"
+#include "sdk/timers.h"
+#include "sequence/playback.h"
 
 enum { BUTTON_START = 0x1000 };
 enum { RETRACE = 1, FRAME_DONE = 2, PRE_NMI = 3 };
 enum { FADE_IN, SCROLL, HOLD, FADE_OUT, CROSSFADE };
 
-extern ScreenFont D_80085E88;
-extern RoomBlock D_80086668;
-extern RoomTextDirectory *D_800C02CC;
-extern ScreenViewport D_800BFDB0[];
-extern char D_80093DDC[];
-extern s32 D_800BB9D8, D_800B3280;
-extern void *D_800BFB80;
-
-s32 poll_audio_transitions(void);
-void defer_voice_stop(s32 handle, s32 fade);
-void retire_music_buffer(void *data, s32 handle, s32 fade);
-void defer_music_start(void *data, s32 *destination);
-u64 read_system_time(void);
-void music_stop_group(s32 group, s32 fade);
-void *resource_load_secondary(void *catalog, const char *name);
-void resource_evict_secondary(void *catalog, void *item);
+extern ScreenFont gCreditsFont;
+extern RoomBlock gCreditMusicBlock;
+extern RoomTextDirectory *gSharedTextDirectory;
+extern ScreenViewport gOverlayViewport[];
+extern char gCreditRollFontKey[];
+extern s32 gSceneLightCount, gSongHandle;
+extern void *gSongData;
 
 #define CLOCK_MICROSECONDS() ((read_system_time() * 64) / 3000)
 
@@ -68,35 +63,35 @@ void play_credit_roll(char **images, u32 count, const char *key, TextClip *clip,
     f32 alpha, step;
 
     previous = NULL;
-    red = D_800B328C;
-    green = D_800C02C0;
-    blue = D_800B329C;
-    D_800B328C = 0;
-    D_800C02C0 = 0;
-    D_800B329C = 0;
-    defer_voice_stop(D_800B3280, 0);
+    red = gBackgroundRed;
+    green = gBackgroundGreen;
+    blue = gBackgroundBlue;
+    gBackgroundRed = 0;
+    gBackgroundGreen = 0;
+    gBackgroundBlue = 0;
+    defer_voice_stop(gSongHandle, 0);
     wait_for_music();
-    D_800B3280 = 0;
+    gSongHandle = 0;
 
-    music = LOAD_ROOM_BLOCK(D_80086668);
+    music = LOAD_ROOM_BLOCK(gCreditMusicBlock);
     if (!music) {
         goto restore_color;
     }
     defer_music_start(music, &handle);
-    D_80085E88.texture = resource_load_secondary(D_800C0D88, D_80093DDC);
-    if (!D_80085E88.texture) {
+    gCreditsFont.texture = resource_load_secondary(gResourceCatalog, gCreditRollFontKey);
+    if (!gCreditsFont.texture) {
         goto release_music;
     }
-    sprite = resource_load_secondary(D_800C0D88, images[card]);
+    sprite = resource_load_secondary(gResourceCatalog, images[card]);
     if (!sprite) {
         goto release_music;
     }
-    text = resolve_text_key(D_800C02CC, key);
+    text = resolve_text_key(gSharedTextDirectory, key);
     if (!text) {
         goto release_image;
     }
 
-    height = measure_wrapped_height(&D_80085E88, text, clip->width);
+    height = measure_wrapped_height(&gCreditsFont, text, clip->width);
     remaining = height * (speed >> 12) / count;
     duration = remaining;
     timer = 20;
@@ -104,12 +99,12 @@ void play_credit_roll(char **images, u32 count, const char *key, TextClip *clip,
     phase = FADE_IN;
     done = 0;
     alpha = 0.0f;
-    top = clip->y + clip->height + D_80085E88.ascent + D_80085E88.descent;
+    top = clip->y + clip->height + gCreditsFont.ascent + gCreditsFont.descent;
     scroll = top << 12;
-    while (receive_message(&D_800C07C8, &message, NO_BLOCK) == -1) {}
+    while (receive_message(&gFrameQueue, &message, NO_BLOCK) == -1) {}
 
     while ((!done) | (pending != 0)) {
-        receive_message(&D_800C07C8, &message, BLOCK);
+        receive_message(&gFrameQueue, &message, BLOCK);
         switch (*(s16 *)message) {
             case RETRACE:
                 if (!(frame & 1)) {
@@ -117,10 +112,10 @@ void play_credit_roll(char **images, u32 count, const char *key, TextClip *clip,
                 }
                 if (!done) {
                     if (frame & 1) {
-                        D_800BAFC0 = D_800BFB50;
-                        controller_copy_input(&D_800BFB50);
-                        if ((D_800BFB50.buttons & BUTTON_START) &&
-                            (!(D_800BAFC0.buttons & BUTTON_START) & (phase == SCROLL))) {
+                        gPrevPad = gPad;
+                        controller_copy_input(&gPad);
+                        if ((gPad.buttons & BUTTON_START) &&
+                            (!(gPrevPad.buttons & BUTTON_START) & (phase == SCROLL))) {
                             phase = HOLD;
                             timer = 10;
                             alpha = 255.0f;
@@ -140,7 +135,7 @@ void play_credit_roll(char **images, u32 count, const char *key, TextClip *clip,
                                 if (timer-- == 0) {
                                     alpha = 255.0f;
                                     phase = SCROLL;
-                                    resource_evict_secondary(D_800C0D88, previous);
+                                    resource_evict_secondary(gResourceCatalog, previous);
                                 }
                                 /* Text keeps scrolling during the transition. */
                                 /* fall through */
@@ -152,7 +147,7 @@ void play_credit_roll(char **images, u32 count, const char *key, TextClip *clip,
                                     if (card < count - 1) {
                                         previous = sprite;
                                         card++;
-                                        sprite = resource_load_secondary(D_800C0D88, images[card]);
+                                        sprite = resource_load_secondary(gResourceCatalog, images[card]);
                                         if (sprite) {
                                             timer = 20;
                                             step = 12.8f;
@@ -186,25 +181,25 @@ void play_credit_roll(char **images, u32 count, const char *key, TextClip *clip,
                                 ink->a = alpha;
                                 if (timer-- == 0) {
                                     if (fadeOut) {
-                                        D_800B2E44 = 12;
-                                        D_800BAFE0 = 0;
-                                        D_800C0BA2 = 0;
-                                        D_800BB16C = 0;
-                                        D_800BFB68 = 0;
-                                        D_800B2FC4 = 255 << 16;
-                                        D_800BB098 = -(255 << 16) / D_800B2E44;
+                                        gFadeFramesLeft = 12;
+                                        gFadeRed = 0;
+                                        gFadeGreen = 0;
+                                        gFadeBlue = 0;
+                                        gFadeAlpha = 0;
+                                        gFadeAlphaQ16 = 255 << 16;
+                                        gFadeStepQ16 = -(255 << 16) / gFadeFramesLeft;
                                     }
                                     done = 1;
                                 }
                                 break;
                         }
                         if (phase == FADE_OUT) {
-                            begin_scene_list(D_800BFDB0, 1);
+                            begin_scene_list(gOverlayViewport, 1);
                         } else {
-                            begin_scene_list(D_800BFDB0, 0);
+                            begin_scene_list(gOverlayViewport, 0);
                         }
-                        bind_viewport(D_800BFDB0, 0, 0);
-                        emit_scene_lighting(&D_800849D0.ambient, D_800849D0.lights, D_800BB9D8);
+                        bind_viewport(gOverlayViewport, 0, 0);
+                        emit_scene_lighting(&gSceneLighting.ambient, gSceneLighting.lights, gSceneLightCount);
                         if (phase == CROSSFADE) {
                             DRAW_BACKDROP(previous, 1, 255.0f - alpha);
                             DRAW_BACKDROP(sprite, 1, alpha);
@@ -213,11 +208,11 @@ void play_credit_roll(char **images, u32 count, const char *key, TextClip *clip,
                         } else {
                             DRAW_BACKDROP(sprite, 1, alpha);
                         }
-                        draw_wrapped_text(&D_80085E88, text, ALIGN_CENTER,
+                        draw_wrapped_text(&gCreditsFont, text, ALIGN_CENTER,
                                           clip->x, top, clip->width, clip,
                                           ink->r, ink->g, ink->b, ink->a);
                         pending++;
-                        submit_scene_list(&D_800C07C8);
+                        submit_scene_list(&gFrameQueue);
                     }
                 }
                 frame++;
@@ -234,16 +229,16 @@ void play_credit_roll(char **images, u32 count, const char *key, TextClip *clip,
     }
 
 release_image:
-    resource_evict_secondary(D_800C0D88, sprite);
+    resource_evict_secondary(gResourceCatalog, sprite);
 
 release_music:
     retire_music_buffer(music, handle, 0);
     wait_for_music();
-    defer_music_start(D_800BFB80, &D_800B3280);
+    defer_music_start(gSongData, &gSongHandle);
     poll_audio_transitions();
 
 restore_color:
-    D_800B328C = red;
-    D_800C02C0 = green;
-    D_800B329C = blue;
+    gBackgroundRed = red;
+    gBackgroundGreen = green;
+    gBackgroundBlue = blue;
 }

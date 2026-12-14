@@ -3,11 +3,11 @@
 
 void parse_pad_input(PadInput *input)
 {
-    u8 *data = (u8 *)&PAD_BUFFER;
+    u8 *data = (u8 *)&gPadCommandBuffer;
     s32 i;
     PadRead reply;
 
-    for (i = 0; i < PAD_COUNT; i++, data += sizeof(reply), input++) {
+    for (i = 0; i < gPadCount; i++, data += sizeof(reply), input++) {
         reply = *(PadRead *)data;
         input->error = PAD_ERROR(reply);
         if (input->error == 0) {

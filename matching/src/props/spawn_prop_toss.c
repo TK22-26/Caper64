@@ -5,14 +5,14 @@ ThrowingActor *spawn_prop_toss(TossSetup *setup) {
     ThrowingActor *thrower;
     TossState *state;
 
-    model = resource_load_models(D_800C0D88, setup->model);
+    model = resource_load_models(gResourceCatalog, setup->model);
     if (model != NULL) {
-        thrower = object_create(D_800BBB18, 9, tick_prop_toss, on_toss_contact,
+        thrower = object_create(gRoomActorList, 9, tick_prop_toss, on_toss_contact,
                                 NULL, NULL, sizeof(TossState) + model->jointCount * sizeof(RoomNode *));
         if (thrower != NULL) {
             state = &thrower->state;
-            if (resource_populate_nodes(D_800C0D88, &thrower->actor, model, (void **)state->joints, NULL)) {
-                state->clip = resource_load_commands(D_800C0D88, setup->clip);
+            if (resource_populate_nodes(gResourceCatalog, &thrower->actor, model, state->joints, NULL)) {
+                state->clip = resource_load_commands(gResourceCatalog, setup->clip);
                 if (state->clip != NULL) {
                     thrower->actor.position = setup->position;
                     thrower->actor.angles = setup->angles;
@@ -23,7 +23,7 @@ ThrowingActor *spawn_prop_toss(TossSetup *setup) {
                     state->frame = 0;
                     state->canToss = 0;
                     state->catcher = setup->catcher;
-                    animation_apply_frame(&thrower->actor, (void **)state->joints, state->clip, 0, NULL);
+                    animation_apply_frame(&thrower->actor, state->joints, state->clip, 0, NULL);
                     object_compute_radius(&thrower->actor);
                     return thrower;
                 }

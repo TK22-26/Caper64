@@ -17,16 +17,22 @@ typedef struct {
     void *code, *data;
 } RspProgram;
 
-extern u8 D_0008FF20[], D_0008FFD0[];
-extern RspProgram D_8008FF10[];
-extern RspViewport *D_800AE410, *D_800AE414[2];
-extern RspMatrix *D_800BBA20, *D_800BFDA0[2];
-extern u8 *D_800ADC00, *D_800ADC04[2], *D_800AEE20[2], *D_800BB0B8[2], *D_800B0634;
-extern u16 *D_800BFB6C[2];
-extern DisplayCommand *D_800BB2A4[2];
-extern s32 D_800BAF80, D_800BB4C4;
-extern u8 D_800B328C, D_800C02C0, D_800B329C;
+extern u8 gSceneSetupList[], gSpriteSetupList[];
+extern RspProgram gGraphicsRspPrograms[];
+extern RspViewport *gRspViewportCursor, *gRspViewportBuffers[2];
+extern RspMatrix *gMatrixCursor, *gRspMatrixBuffers[2];
+extern u8 *gReflectionAxisCursor, *gReflectionAxisBuffers[2];
+extern u8 *gGraphicsYieldBuffers[2], *gGraphicsTaskStacks[2], *gRspOutputBuffer;
+extern u16 *gColorFrameBuffers[2];
+extern DisplayCommand *gDisplayListBuffers[2];
+extern s32 gFrameBufferIndex, gGraphicsRspProgramIndex;
+extern u8 gBackgroundRed, gBackgroundGreen, gBackgroundBlue;
 
 void clear_scene_buffers(ScreenViewport *view, s32 clear);
+
+void reflection_axes(void *dest, f32 eyeX, f32 eyeY, f32 eyeZ,
+                     f32 atX, f32 atY, f32 atZ, f32 upX, f32 upY, f32 upZ);
+void pack_homogeneous_matrix(Basis *source, RspMatrix *matrix);
+void copy_with_translation(Vector3 *translation, u32 *src, RspMatrix *dest);
 
 #endif

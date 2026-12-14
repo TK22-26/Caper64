@@ -1,12 +1,12 @@
 #include "common.h"
 #include "sdk/effects.h"
 
-extern s32 D_800906D0[];
-extern s32 D_80090738[];
-extern s32 D_800907C0[];
-extern s32 D_800907E8[];
-extern s32 D_80090810[];
-extern s32 D_80090838[];
+extern s32 gSynthPreset1[];
+extern s32 gSynthPreset2[];
+extern s32 gSynthPreset5[];
+extern s32 gSynthPreset3[];
+extern s32 gSynthPreset4[];
+extern s32 gDefaultSynthPreset[];
 
 void audio_effect_initialize(DelayEffect *effect, AudioConfig *config, AudioHeap *heap)
 {
@@ -20,25 +20,25 @@ void audio_effect_initialize(DelayEffect *effect, AudioConfig *config, AudioHeap
     effect->set = audio_effect_set;
     switch (config->effect) {
     case 1:
-        settings = D_800906D0;
+        settings = gSynthPreset1;
         break;
     case 2:
-        settings = D_80090738;
+        settings = gSynthPreset2;
         break;
     case 5:
-        settings = D_800907C0;
+        settings = gSynthPreset5;
         break;
     case 3:
-        settings = D_800907E8;
+        settings = gSynthPreset3;
         break;
     case 4:
-        settings = D_80090810;
+        settings = gSynthPreset4;
         break;
     case 6:
         settings = config->parameters;
         break;
     default:
-        settings = D_80090838;
+        settings = gDefaultSynthPreset;
         break;
     }
 

@@ -7,7 +7,7 @@ void move_script_actor(RoomActor *actor, RoomScriptState *state)
     RoomFloor *next;
 
     move = actor->velocity;
-    move_on_triangle_mesh(D_800B2F70, state->floor, &next, &actor->position,
+    move_on_triangle_mesh(gRoomMesh, state->floor, &next, &actor->position,
                           &move, &velocity, state->targetStep, 0);
     state->groundY = actor->position.y = plane_height(next, &actor->position);
     actor->velocity = move;
@@ -16,5 +16,5 @@ void move_script_actor(RoomActor *actor, RoomScriptState *state)
     actor->position.x += move.x / 4096;
     actor->position.y += move.y / 4096;
     actor->position.z += move.z / 4096;
-    actor->transformValid = 0;
+    actor->transformsReady = 0;
 }

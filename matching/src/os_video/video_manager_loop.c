@@ -3,7 +3,7 @@
 #include "sdk/timers.h"
 #include "sdk/devices.h"
 
-extern u16 D_800B1B20;
+extern u16 gViRetracesRemaining;
 
 void video_manager_loop(void *argument)
 {
@@ -13,9 +13,9 @@ void video_manager_loop(void *argument)
     s32 resetTime = 0;
     u32 previous;
 
-    D_800B1B20 = current_vi_context()->retrace;
-    if (D_800B1B20 == 0) {
-        D_800B1B20 = 1;
+    gViRetracesRemaining = current_vi_context()->retrace;
+    if (gViRetracesRemaining == 0) {
+        gViRetracesRemaining = 1;
     }
     manager = argument;
     for (;;) {
@@ -23,23 +23,23 @@ void video_manager_loop(void *argument)
         switch (message->type) {
         case VIDEO_RETRACE:
             swap_video_context();
-            if (--D_800B1B20 == 0) {
+            if (--gViRetracesRemaining == 0) {
                 context = current_vi_context();
                 if (context->queue) {
                     send_message(context->queue, context->message, NO_BLOCK);
                 }
-                D_800B1B20 = context->retrace;
+                gViRetracesRemaining = context->retrace;
             }
-            RETRACE_COUNT++;
+            gViRetraceCount++;
             if (resetTime) {
                 resetTime = 0;
                 previous = read_count();
-                SYSTEM_TIME = previous;
+                gSystemTime = previous;
             }
-            previous = LAST_RETRACE;
-            LAST_RETRACE = read_count();
-            previous = LAST_RETRACE - previous;
-            SYSTEM_TIME += previous;
+            previous = gLastRetraceCycle;
+            gLastRetraceCycle = read_count();
+            previous = gLastRetraceCycle - previous;
+            gSystemTime += previous;
             break;
         case VIDEO_TIMER:
             service_timer_interrupt();

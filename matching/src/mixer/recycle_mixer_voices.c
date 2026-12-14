@@ -5,8 +5,8 @@ void recycle_mixer_voices(void)
 {
     AudioLink *voice;
 
-    while ((voice = AUDIO_MIXER->retired.next) != NULL) {
+    while ((voice = gAudioMixer->retired.next) != NULL) {
         remove_audio_link(voice);
-        insert_audio_link(voice, &AUDIO_MIXER->available);
+        insert_audio_link(voice, &gAudioMixer->available);
     }
 }

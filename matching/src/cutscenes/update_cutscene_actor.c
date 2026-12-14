@@ -5,7 +5,7 @@ void update_cutscene_actor(CutsceneActor *actor)
     CutsceneState *state = &actor->state;
     s32 done;
 
-    if (actor->actor.suspended) {
+    if (actor->actor.parent) {
         return;
     }
     done = 0;

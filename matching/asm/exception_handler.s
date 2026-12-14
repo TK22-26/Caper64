@@ -1,7 +1,7 @@
 /* On exception only k0 and k1 are free. Spill the first temporaries to
  * scratch before looking up the running thread and taking its context. */
-    lui     $k0, %hi(D_800B3000)
-    addiu   $k0, $k0, %lo(D_800B3000)
+    lui     $k0, %hi(gExceptionScratch)
+    addiu   $k0, $k0, %lo(gExceptionScratch)
     sd      $at, 32($k0)
     mfc0    $k1, $12
     sw      $k1, 280($k0)
@@ -14,8 +14,8 @@
     sw      $zero, 24($k0)
     mfc0    $t0, $13
     addu    $t0, $k0, $zero
-    lui     $k0, %hi(D_800909E0)
-    lw      $k0, %lo(D_800909E0)($k0)
+    lui     $k0, %hi(gRunningThread)
+    lw      $k0, %lo(gRunningThread)($k0)
     ld      $t1, 32($t0)
     sd      $t1, 32($k0)
     ld      $t1, 280($t0)
@@ -63,8 +63,8 @@
     andi    $t1, $k1, 0xff00
     beqz    $t1, .Lexception_save_rcp
      nop
-    lui     $t0, %hi(D_80091BD0)
-    addiu   $t0, $t0, %lo(D_80091BD0)
+    lui     $t0, %hi(gGlobalInterruptMask)
+    addiu   $t0, $t0, %lo(gGlobalInterruptMask)
     lw      $t0, 0($t0)
     addiu   $at, $zero, -1
     xor     $t2, $t0, $at
@@ -87,8 +87,8 @@
     lw      $t1, 12($t1)
     beqz    $t1, .Lexception_save_pc
      nop
-    lui     $t0, %hi(D_80091BD0)
-    addiu   $t0, $t0, %lo(D_80091BD0)
+    lui     $t0, %hi(gGlobalInterruptMask)
+    addiu   $t0, $t0, %lo(gGlobalInterruptMask)
     lw      $t0, 0($t0)
     srl     $t0, $t0, 16
     addiu   $at, $zero, -1
@@ -183,8 +183,8 @@
 .Lexception_cart:
     addiu   $at, $zero, -2049
     and     $s0, $s0, $at
-    lui     $t1, %hi(D_80091BE0)
-    addiu   $t1, $t1, %lo(D_80091BE0)
+    lui     $t1, %hi(gHardwareInterruptCallbacks)
+    addiu   $t1, $t1, %lo(gHardwareInterruptCallbacks)
     addi    $t1, $t1, 8
     lw      $t2, 0($t1)
     beqz    $t2, .Lexception_send_cart
@@ -206,8 +206,8 @@
      * before returning to the CPU priority scan. */
     lui     $s1, 0xa430
     lw      $s1, 8($s1)
-    lui     $t0, %hi(D_80091BD0)
-    addiu   $t0, $t0, %lo(D_80091BD0)
+    lui     $t0, %hi(gGlobalInterruptMask)
+    addiu   $t0, $t0, %lo(gGlobalInterruptMask)
     lw      $t0, 0($t0)
     srl     $t0, $t0, 16
     and     $s1, $s1, $t0
@@ -280,8 +280,8 @@
     addiu   $t1, $zero, 2
     lui     $at, 0xa460
     sw      $t1, 16($at)
-    lui     $t1, %hi(D_80091C08)
-    addiu   $t1, $t1, %lo(D_80091C08)
+    lui     $t1, %hi(gPiInterruptCallback)
+    addiu   $t1, $t1, %lo(gPiInterruptCallback)
     lw      $t2, 0($t1)
     beqz    $t2, .Lexception_send_pi
      nop
@@ -318,8 +318,8 @@
     addiu   $at, $zero, -4097
     and     $k1, $k1, $at
     sw      $k1, 280($k0)
-    lui     $t1, %hi(D_80091BCC)
-    addiu   $t1, $t1, %lo(D_80091BCC)
+    lui     $t1, %hi(gPreNmiReceived)
+    addiu   $t1, $t1, %lo(gPreNmiReceived)
     lw      $t2, 0($t1)
     beqz    $t2, .Lexception_notify_reset
      nop
@@ -333,8 +333,8 @@
      addiu  $a0, $zero, 112
     addiu   $at, $zero, -4097
     and     $s0, $s0, $at
-    lui     $t2, %hi(D_800909D8)
-    lw      $t2, %lo(D_800909D8)($t2)
+    lui     $t2, %hi(gRunQueue)
+    lw      $t2, %lo(gRunQueue)($t2)
     lw      $k1, 280($t2)
     addiu   $at, $zero, -4097
     and     $k1, $k1, $at
@@ -372,31 +372,31 @@
 
 .Lexception_reschedule:
     lw      $t1, 4($k0)
-    lui     $t2, %hi(D_800909D8)
-    lw      $t2, %lo(D_800909D8)($t2)
+    lui     $t2, %hi(gRunQueue)
+    lw      $t2, %lo(gRunQueue)($t2)
     lw      $t3, 4($t2)
     slt     $at, $t1, $t3
     beqz    $at, .Lexception_front
      nop
     addu    $a1, $k0, $zero
-    lui     $a0, %hi(D_800909D8)
+    lui     $a0, %hi(gRunQueue)
     jal     enqueue_thread
-     addiu  $a0, $a0, %lo(D_800909D8)
+     addiu  $a0, $a0, %lo(gRunQueue)
     j       dispatch_thread
      nop
 
 .Lexception_front:
     /* No higher priority thread woke up. Restore this one first. */
-    lui     $t1, %hi(D_800909D8)
-    addiu   $t1, $t1, %lo(D_800909D8)
+    lui     $t1, %hi(gRunQueue)
+    addiu   $t1, $t1, %lo(gRunQueue)
     lw      $t2, 0($t1)
     sw      $t2, 0($k0)
     j       dispatch_thread
      sw     $k0, 0($t1)
 
 .Lexception_fault:
-    lui     $at, %hi(D_800909E4)
-    sw      $k0, %lo(D_800909E4)($at)
+    lui     $at, %hi(gFaultedThread)
+    sw      $k0, %lo(gFaultedThread)($at)
     addiu   $t1, $zero, 1
     sh      $t1, 16($k0)
     addiu   $t1, $zero, 2

@@ -44,24 +44,24 @@ typedef struct {
 } AudioHooks;
 
 /* Both revisions point this callback table at the game's scheduler bridge. */
-extern AudioHooks D_80084980;
+extern AudioHooks gGameAudioHooks;
 void register_audio_queues(void *hooks);
 void wait_audio_retraces(void);
 void submit_audio_task(AudioJob *job);
 void set_audio_config(void *callbacks);
 s32 music_initialize(WorkerConfig *config);
 
-extern u8 D_80080040[], D_80080110[];
-extern u8 D_800839F0[], D_80092A30[];
-extern AudioFrame *D_800903A0;
-extern void *D_8009039C;
-extern u32 D_800B08E0, D_800B08E4, D_800B08E8, D_800B08EC;
-extern s32 D_800903B0;
-extern AudioMixer D_800C0270;
-extern AudioFrame *D_800B08C4;
-extern AudioCommand *D_800B08C8;
-extern u8 *D_800B08C0;
-extern Thread D_800B0710;
+extern u8 gRspBootCode[], gRspBootCodeEnd[];
+extern u8 gAudioMicrocode[], gAudioMicrocodeData[];
+extern AudioFrame *gPendingAudioFrame;
+extern void *gAudioWorkerHooks;
+extern u32 gAudioFrameSamples, gShortAudioFrameSamples, gLongAudioFrameSamples, gAudioReserveSamples;
+extern s32 gFrameAdjustmentArmed;
+extern AudioMixer gAudioWorkerMixer;
+extern AudioFrame *gAudioFrames;
+extern AudioCommand *gAudioCommandBuffer;
+extern u8 *gAudioWorkerStack;
+extern Thread gAudioWorkerThread;
 
 AudioHeap *mixer_heap(void);
 void initialize_effect_engine(AudioMixer *mixer, AudioConfig *config);
@@ -78,5 +78,9 @@ void age_sample_cache(void);
 void subscribe_audio_worker(void);
 void wait_for_audio_frame(void);
 void run_audio_task(AudioJob *job);
+
+void create_audio_worker(WorkerConfig *config, u32 rate, u8 effect);
+void set_audio_worker(void *worker);
+void create_audio_queue(s32 capacity);
 
 #endif

@@ -8,7 +8,7 @@ SoundBank *voice_source(s32 handle)
     if (!handle) {
         return 0;
     }
-    for (i = 0, track = D_800B066C; i < D_800B0664; i++, track++) {
+    for (i = 0, track = gMusicTracks; i < gTrackCapacity; i++, track++) {
         if (track->handle == handle) {
             return track->source;
         }

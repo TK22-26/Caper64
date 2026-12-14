@@ -4,7 +4,7 @@ void update_script_actor(RoomScriptActor *body)
 {
     RoomScriptState *state = &body->state;
 
-    if (body->actor.suspended) {
+    if (body->actor.parent) {
         return;
     }
     advance_script_actor(&body->actor, state);

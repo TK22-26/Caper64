@@ -1,6 +1,5 @@
 #include "common.h"
-
-void pack_fixed_matrix(f32 matrix[4][4], void *dest);
+#include "basis.h"
 
 s32 perspective_frustum(void *dest, f32 left, f32 right, f32 bottom, f32 top,
                         f32 nearClip, f32 farClip, f32 scale)

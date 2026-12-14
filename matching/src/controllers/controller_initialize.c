@@ -7,14 +7,14 @@ typedef struct {
     u8 reserved[20];
 } ControllerPort;
 
-extern void *D_80095700[8], *D_80095720[8];
-extern PadStatus D_80095740[4];
-extern Pak D_80095750[4];
-extern Thread D_800958F0;
-extern SceneClient D_80095AA0;
-extern ControllerPort D_80095AA8[4];
+extern void *gControllerWorkerMessages[8], *gControllerSerialMessages[8];
+extern PadStatus gControllerStatus[4];
+extern Pak gControllerPaks[4];
+extern Thread gControllerThread;
+extern SceneClient gControllerSchedulerClient;
+extern ControllerPort gControllerPorts[4];
 /* The controller stack ends just before the inventory art pointer. */
-extern void *D_800BB4C0;
+extern void *gInspectionTextDirectory;
 
 s32 controller_initialize(s32 *count, s32 priority)
 {
@@ -23,31 +23,31 @@ s32 controller_initialize(s32 *count, s32 priority)
     s32 port;
 
     *count = 0;
-    create_message_queue(&D_800956E8, D_80095720, 8);
-    register_event(5, &D_800956E8, NULL);
-    initialize_controller_ports(&D_800956E8, &connected, D_80095740);
+    create_message_queue(&gControllerSerialQueue, gControllerSerialMessages, 8);
+    register_event(5, &gControllerSerialQueue, NULL);
+    initialize_controller_ports(&gControllerSerialQueue, &connected, gControllerStatus);
 
     done = 0;
     for (port = 0; !done && port < 4; port++) {
-        if (((connected >> port) & 1) && !(D_80095740[port].error & 8) &&
-            (D_80095740[port].type & 0x1F07) == 5) {
+        if (((connected >> port) & 1) && !(gControllerStatus[port].error & 8) &&
+            (gControllerStatus[port].type & 0x1F07) == 5) {
             (*count)++;
-            D_80095AA8[port].rumble = 0;
-            if (pfs_initialize(&D_800956E8, &D_80095750[port], port) == PAK_WRONG_DEVICE &&
-                rumble_initialize(&D_800956E8, &D_80095750[port], port) == 0) {
-                D_80095AA8[port].rumble = 1;
+            gControllerPorts[port].rumble = 0;
+            if (pfs_initialize(&gControllerSerialQueue, &gControllerPaks[port], port) == PAK_WRONG_DEVICE &&
+                rumble_initialize(&gControllerSerialQueue, &gControllerPaks[port], port) == 0) {
+                gControllerPorts[port].rumble = 1;
             }
         } else {
             done = 1;
         }
     }
-    D_80095B30 = *count;
-    set_pad_count(D_80095B30);
+    gActivePadCount = *count;
+    set_pad_count(gActivePadCount);
 
-    create_message_queue(&D_800956D0, D_80095700, 8);
-    scheduler_add_client(&D_800C0E20, &D_80095AA0, &D_800956D0);
-    D_800C06A8 = 0;
-    initialize_thread(&D_800958F0, 1, controller_worker, NULL, &D_800BB4C0, priority);
-    start_thread(&D_800958F0);
+    create_message_queue(&gControllerWorkerQueue, gControllerWorkerMessages, 8);
+    scheduler_add_client(&gSceneScheduler, &gControllerSchedulerClient, &gControllerWorkerQueue);
+    gControllerSerialState = 0;
+    initialize_thread(&gControllerThread, 1, controller_worker, NULL, &gInspectionTextDirectory, priority);
+    start_thread(&gControllerThread);
     return 1;
 }

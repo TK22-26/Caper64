@@ -1,4 +1,5 @@
 #include "basis.h"
+#include "scene_view.h"
 
 void resource_identity_matrix(Basis *matrix)
 {

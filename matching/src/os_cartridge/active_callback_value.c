@@ -3,8 +3,8 @@
 
 MessageQueue *active_callback_value(void)
 {
-    if (!PI_MANAGER.active) {
+    if (!gPiManager.active) {
         return NULL;
     }
-    return PI_MANAGER.commands;
+    return gPiManager.commands;
 }

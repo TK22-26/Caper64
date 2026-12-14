@@ -2,9 +2,9 @@
 #include "sdk/format.h"
 
 /* 10^(2^i), then the three-byte NaN and infinity labels. */
-extern const f64 D_80094680[9];
-extern const char D_800946C8[];
-extern const char D_800946CC[];
+extern const f64 gDecimalPowers[9];
+extern const char gFormatNaN[];
+extern const char gFormatInfinity[];
 
 void format_real_digits(FormatField *field, char type)
 {
@@ -25,7 +25,7 @@ void format_real_digits(FormatField *field, char type)
     category = unpack_double(&exponent, &field->value.real);
     if (category > 0) {
         char *out = field->digits;
-        const char *special = category == 2 ? D_800946C8 : D_800946CC;
+        const char *special = category == 2 ? gFormatNaN : gFormatInfinity;
 
         field->first = 3;
         __builtin_memcpy(out, special, 3);
@@ -48,7 +48,7 @@ void format_real_digits(FormatField *field, char type)
             exponent = -scale;
             for (power = 0; scale > 0; scale >>= 1, power++) {
                 if (scale & 1) {
-                    value *= D_80094680[power];
+                    value *= gDecimalPowers[power];
                 }
             }
         } else if (exponent > 0) {
@@ -58,7 +58,7 @@ void format_real_digits(FormatField *field, char type)
             scale = exponent;
             for (power = 0; scale > 0; scale >>= 1, power++) {
                 if (scale & 1) {
-                    divisor *= D_80094680[power];
+                    divisor *= gDecimalPowers[power];
                 }
             }
             value /= divisor;

@@ -1,4 +1,6 @@
 #include "sound_source.h"
+#include "heap.h"
+#include "sequence/playback.h"
 
 SoundSource *create_fixed_sound(s32 effect) {
     SoundSource *source = resource_allocate(sizeof(SoundSource));
@@ -16,8 +18,8 @@ SoundSource *create_fixed_sound(s32 effect) {
             source->isSong = 0;
             source->fixed = 1;
             source->actor = NULL;
-            source->next = D_800946F0;
-            D_800946F0 = source;
+            source->next = gSoundSourceList;
+            gSoundSourceList = source;
             return source;
         }
         resource_deallocate(source);

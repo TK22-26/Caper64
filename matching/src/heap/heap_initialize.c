@@ -2,11 +2,11 @@
 
 void heap_initialize(HeapBlock *base, u32 bytes)
 {
-    D_800BB870 = 0;
-    D_800C0E0C = base;
-    D_800C06B4 = base;
+    gHeapAllocationCount = 0;
+    gHeapFreeList = base;
+    gHeapBase = base;
     bytes = (bytes >> 3) << 3;
-    D_800BAF84 = bytes;
+    gHeapSizeBytes = bytes;
     base->size = bytes;
     base->next = NULL;
 }

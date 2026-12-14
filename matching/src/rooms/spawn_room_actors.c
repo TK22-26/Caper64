@@ -1,6 +1,6 @@
 #include "room_runtime.h"
 
-extern s32 D_800BB9D8;
+extern s32 gSceneLightCount;
 
 s32 spawn_room_actors(RoomSetup *room, SpawnHandler *handlers) {
     RoomSpawns *spawns;
@@ -12,14 +12,14 @@ s32 spawn_room_actors(RoomSetup *room, SpawnHandler *handlers) {
     room = (RoomSetup *)((u8 *)room + (room->count * 12 + sizeof(RoomSetup)));
     spawns = (RoomSpawns *)room;
     count = *(u32 *)spawns;
-    D_800BB9D8 = 3;
-    pickup = D_80086BC8[D_800BB9D0].pickupStarts[D_800BB0C0];
+    gSceneLightCount = 3;
+    pickup = gEpisodeRooms[gEpisodeIndex].pickupStarts[gRoomIndex];
     entry = spawns->entries;
     for (i = 0; !failed && i < count; entry++, i++) {
         if (entry->kind == 2) {
             entry->id = pickup++;
         }
-        if (resource_load_models(D_800C0D88, entry->model)) {
+        if (resource_load_models(gResourceCatalog, entry->model)) {
             handlers[entry->kind](entry);
         }
     }

@@ -1,4 +1,5 @@
 #include "room_actors.h"
+#include "sound_source.h"
 
 void player_pose_sound(RoomActor *actor, u16 effect)
 {

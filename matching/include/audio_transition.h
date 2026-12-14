@@ -18,8 +18,15 @@ typedef struct {
     s32 delay;
 } AudioTransition;
 
-extern AudioTransition D_80094740[8];
-extern s32 D_800947E0;
-extern void music_stop_handle(s32 handle, s32 fade);
+extern AudioTransition gAudioTransitions[8];
+extern s32 gAudioTransitionWriteIndex;
+
+void defer_music_start(void *data, s32 *destination);
+void defer_voice_stop(s32 handle, s32 fade);
+void retire_music_buffer(void *data, s32 handle, s32 fade);
+s32 poll_audio_transitions(void);
+
+void load_music_track(s32 track);
+void stop_music_track(void);
 
 #endif

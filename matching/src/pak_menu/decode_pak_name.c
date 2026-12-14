@@ -1,6 +1,6 @@
 #include "room_pak.h"
 
-extern u8 D_80086EE4[];
+extern u8 gPakNameDecodeTable[];
 
 u32 decode_pak_name(u8 *src, u8 *dst, u32 capacity, s32 mask)
 {
@@ -23,8 +23,8 @@ u32 decode_pak_name(u8 *src, u8 *dst, u32 capacity, s32 mask)
                 *dst = ' ';
             } else {
                 for (i = 0; ; i += 2) {
-                    *dst = D_80086EE4[i];
-                    if (!D_80086EE4[i] || *src == D_80086EE4[i + 1]) {
+                    *dst = gPakNameDecodeTable[i];
+                    if (!gPakNameDecodeTable[i] || *src == gPakNameDecodeTable[i + 1]) {
                         break;
                     }
                 }

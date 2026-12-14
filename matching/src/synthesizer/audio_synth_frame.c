@@ -3,7 +3,7 @@
 
 AudioCommand *audio_synth_frame(AudioCommand *start, s32 *length, s16 *samples, s32 count)
 {
-    AudioSynth *synth = AUDIO_SYNTH;
+    AudioSynth *synth = gAudioSynth;
     AudioCommand *commands = start;
     s16 *destination = samples;
     AudioPlayer *player;

@@ -3,8 +3,7 @@
 
 #include "sdk/mixer.h"
 
-extern s16 D_80090860[128];
-#define PAN_GAIN D_80090860
+extern s16 gLegacyPanGain[128];
 
 typedef struct {
     AudioUpdate *next;

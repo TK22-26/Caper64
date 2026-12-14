@@ -1,4 +1,5 @@
 #include "geometry.h"
+#include "game_strings.h"
 
 MeshRecord52 *find_mesh_record_52(MeshIndex *index, const char *name)
 {

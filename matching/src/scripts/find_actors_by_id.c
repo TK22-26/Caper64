@@ -1,15 +1,15 @@
 #include "room_script.h"
 
-extern RoomActor *D_800BBAA0;
+extern RoomActor *gScriptActorHead;
 
 RoomActor *find_actors_by_id(s32 id) {
     RoomActor *actor;
     RoomActor *matches = NULL;
 
-    for (actor = D_800BBAA0; actor != NULL; actor = actor->next) {
+    for (actor = gScriptActorHead; actor != NULL; actor = actor->groupNext) {
         RoomScriptActor *script = (RoomScriptActor *)actor;
         if (script->state.id == id) {
-            actor->match = matches;
+            actor->matchNext = matches;
             matches = actor;
         }
     }

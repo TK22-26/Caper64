@@ -4,7 +4,7 @@ s32 perspective_q12(Basis *projection, s32 fieldOfView, s32 aspect, s32 nearClip
 {
     u8 reserved[8];
     s32 halfAngle = (fieldOfView & 0xFFE) >> 1;
-    s32 cotangent = (D_80089EE0[halfAngle].cosine << 12) / D_80089EE0[halfAngle].sine;
+    s32 cotangent = (gSinCosTableQ12[halfAngle].cosine << 12) / gSinCosTableQ12[halfAngle].sine;
     s32 sum = nearClip + farClip;
     u16 normalization;
 

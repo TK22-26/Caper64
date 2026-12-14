@@ -1,14 +1,16 @@
 #include "sound_source.h"
+#include "heap.h"
+#include "sequence/playback.h"
 
 void release_sound_source(SoundSource *source) {
     SoundSource *cursor;
     SoundSource *previous;
 
     music_stop_handle(source->handle, 0);
-    if (source == D_800946F0) {
-        D_800946F0 = source->next;
+    if (source == gSoundSourceList) {
+        gSoundSourceList = source->next;
     } else {
-        cursor = D_800946F0;
+        cursor = gSoundSourceList;
         previous = NULL;
         while (cursor != NULL) {
             if (source == cursor) {

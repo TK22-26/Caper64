@@ -1,9 +1,10 @@
 #include "sequence/mixer.h"
+#include "sequence/commands.h"
 
 void subscribe_audio_worker(void)
 {
-    D_800B0704 = allocate_mixer_bytes(sizeof(WorkerQueues));
-    create_message_queue(&D_800B0704->frames, D_800B0704->frameSlots, 4);
-    create_message_queue(&D_800B0704->replies, D_800B0704->replySlots, 4);
-    add_scheduler_client(D_800B0700, &D_800B0704->client, &D_800B0704->frames);
+    gAudioWorkerQueues = allocate_mixer_bytes(sizeof(WorkerQueues));
+    create_message_queue(&gAudioWorkerQueues->frames, gAudioWorkerQueues->frameSlots, 4);
+    create_message_queue(&gAudioWorkerQueues->replies, gAudioWorkerQueues->replySlots, 4);
+    add_scheduler_client(gAudioWorkerScheduler, &gAudioWorkerQueues->client, &gAudioWorkerQueues->frames);
 }

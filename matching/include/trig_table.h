@@ -8,6 +8,6 @@ typedef struct {
     s16 sine, cosine;
 } Q12Angle;
 
-extern Q12Angle D_80089EE0[];
+extern Q12Angle gSinCosTableQ12[];
 
 #endif

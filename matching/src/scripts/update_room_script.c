@@ -11,9 +11,9 @@ s32 update_room_script(RoomScript *script, RoomActor *body, RoomScriptState *sta
                                       trigger, direction, value, other);
         break;
     case 1:
-        if (D_800BB014 != 3) {
+        if (gHudMode != 3) {
             object_resume_all();
-            sync_player_heading(D_800BBA80);
+            sync_player_heading(gPlayer);
             state->mode = 0;
         }
         break;

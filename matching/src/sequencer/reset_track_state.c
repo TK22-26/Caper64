@@ -15,7 +15,7 @@ void reset_track_state(MusicTrack *track)
 
     track->lastEffectMix = 0xFF;
     track->lastPan = 0xFF;
-    track->tempo = track->baseTempo = 0x6000 / D_800B0674;
+    track->tempo = track->baseTempo = 0x6000 / gMusicTicksPerSecond;
     track->overrideValue = 127;
     track->level = 127;
     track->sustain = 127;
@@ -40,6 +40,6 @@ void reset_track_state(MusicTrack *track)
     track->decayRate = 1.0f;
     track->sustainRate = 1.0f / 255.0f;
     track->releaseRate = 1.0f / 15.0f;
-    track->source = D_800B0688 ? D_800B0688 : D_800B068C;
+    track->source = gPrimarySoundBank ? gPrimarySoundBank : gSecondarySoundBank;
     track->active = active;
 }

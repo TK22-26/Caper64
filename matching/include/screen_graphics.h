@@ -28,4 +28,8 @@ void draw_background_strips(ScreenSprite *sprite, s32 x, s32 y, s32 width, s32 h
 void draw_horizon(ScreenSprite *horizon, void *viewport);
 void show_title_cards(char **cards, u32 count, u32 fadeIn, u32 hold, u32 fadeOut, s32 *skippable);
 
+void initialize_perspective(s32 fieldOfView, s32 aspect, s32 nearClip, s32 farClip,
+                            s32 width, s32 height, s32 left, s32 top, void *viewport);
+void emit_colored_rectangle(s32 x, s32 y, s32 width, s32 height, u8 r, u8 g, u8 b, u8 a);
+
 #endif

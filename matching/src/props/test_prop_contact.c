@@ -1,4 +1,5 @@
 #include "room_actors.h"
+#include "props.h"
 
 s32 test_prop_contact(RoomActor *prop, RoomActor *other)
 {

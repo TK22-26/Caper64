@@ -8,10 +8,10 @@ void build_pad_query(u8 command)
     PadQuery request;
 
     for (i = 14; i >= 0; i--) {
-        PAD_BUFFER.words[i] = 0;
+        gPadCommandBuffer.words[i] = 0;
     }
-    PAD_BUFFER.status = 1;
-    data = (u8 *)&PAD_BUFFER;
+    gPadCommandBuffer.status = 1;
+    data = (u8 *)&gPadCommandBuffer;
     request.dummy = PAD_NOP;
     request.tx = 1;
     request.rx = 3;
@@ -20,7 +20,7 @@ void build_pad_query(u8 command)
     request.typeHigh = PAD_NOP;
     request.status = PAD_NOP;
     request.end = PAD_NOP;
-    for (i = 0; i < PAD_COUNT; i++) {
+    for (i = 0; i < gPadCount; i++) {
         *(PadQuery *)data = request;
         data += sizeof(request);
     }

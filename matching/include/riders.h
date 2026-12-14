@@ -16,7 +16,7 @@ typedef struct {
     RoomClip *current, *previous, *steer, *fall, *bump;
     SoundSource *sound;
     RoomNode *root;
-    void *joints[0];
+    RoomNode *joints[0];
 } RideState;
 
 typedef struct {
@@ -35,7 +35,7 @@ typedef struct {
     s32 delay, ramp, turnStep, yaw;
     s32 turnsLeft;
     s32 turnTimer, speed, goalSpeed, acceleration;
-    void *joints[0];
+    RoomNode *joints[0];
 } PursuitState;
 
 typedef struct {
@@ -53,22 +53,16 @@ typedef struct {
     f32 pursuerTime, riderTime;
 } ChaseCourse;
 
-extern ChaseCourse D_80089C30, D_80089D58, *D_80095560;
-extern Spline *D_80095564;
-extern SplineCursor D_80095568, D_80095598, D_800955C8;
-extern MeshRecord108 D_800955F8;
-extern Rider *D_80095664;
-extern Pursuer *D_80095668;
-extern Basis D_80095670;
-extern RoomActor *D_800BBAB4;
-extern RoomPad D_800BFB50;
-extern s32 D_800B594C;
-
-void euler_rotation_q12(RoomPoint *angles, Basis *matrix);
-u32 length_int3(RoomPoint *point);
-s32 distance_int3(RoomPoint *a, RoomPoint *b);
-s16 heading_integer(s32 x1, s32 z1, s32 x2, s32 z2);
-void release_sound_source(SoundSource *source);
+extern ChaseCourse gChaseCourse0, gChaseCourse1, *gChaseCourse;
+extern Spline *gChaseSpline;
+extern SplineCursor gChaseCameraPath, gRiderPath, gPursuerPath;
+extern MeshRecord108 gChaseCamera;
+extern Rider *gRider;
+extern Pursuer *gPursuer;
+extern Basis gChaseView;
+extern RoomActor *gRiderGroupHead;
+extern RoomPad gPad;
+extern s32 gChaseFinished;
 
 void begin_chase_fade(Rider *rider, RideState *ride);
 void aim_chase_camera(Rider *rider, RideState *ride);

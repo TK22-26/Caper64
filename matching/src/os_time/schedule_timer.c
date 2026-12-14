@@ -17,10 +17,10 @@ s32 schedule_timer(Timer *timer, u64 delay, u64 period, MessageQueue *queue, voi
     timer->message = message;
 
     saved = disable_interrupts();
-    if (TIMER_HEAD->next != TIMER_HEAD) {
+    if (gTimerHead->next != gTimerHead) {
         u32 elapsed;
-        first = TIMER_HEAD->next;
-        elapsed = read_count() - LAST_TIMER_COUNT;
+        first = gTimerHead->next;
+        elapsed = read_count() - gLastTimerCount;
         if (elapsed < first->remaining) {
             first->remaining -= elapsed;
         } else {
@@ -28,7 +28,7 @@ s32 schedule_timer(Timer *timer, u64 delay, u64 period, MessageQueue *queue, voi
         }
     }
     insert_timer(timer);
-    arm_timer_compare(TIMER_HEAD->next->remaining);
+    arm_timer_compare(gTimerHead->next->remaining);
     restore_interrupts(saved);
     return 0;
 }

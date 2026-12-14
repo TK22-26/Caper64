@@ -23,7 +23,7 @@ void scheduler_video_worker(void *argument)
             break;
         case SCHED_RESET:
 #if REVISION == 11
-            if (VIDEO_STANDARD == VIDEO_PAL) {
+            if (gVideoStandard == VIDEO_PAL) {
                 scheduler->resetCountdown = 25 / scheduler->retraces - 3;
             } else {
                 scheduler->resetCountdown = 30 / scheduler->retraces - 3;

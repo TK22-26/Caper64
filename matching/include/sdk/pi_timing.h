@@ -7,8 +7,8 @@ static __inline__ void sync_pi_timing(PiHandle *handle)
 {
     while (PI_STATUS & 3) {
     }
-    if (D_80090690[handle->domain]->type != handle->type) {
-        PiHandle *current = D_80090690[handle->domain];
+    if (gPiDomainHandles[handle->domain]->type != handle->type) {
+        PiHandle *current = gPiDomainHandles[handle->domain];
 
         if (handle->domain == 0) {
             if (current->latency != handle->latency) {

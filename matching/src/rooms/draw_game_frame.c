@@ -1,24 +1,19 @@
 #include "room_runtime.h"
-#include "screen_graphics.h"
+#include "scene_view.h"
 
-extern u8 D_800849D0[];
-extern s32 D_800BB9D8;
-extern void set_scene_view(void *camera);
-extern void object_reset_depth_buckets(void);
-extern void object_collect_near_camera(void);
-extern s32 draw_sorted_objects(void);
-extern void draw_game_hud(s32 frame);
+extern u8 gSceneLighting[];
+extern s32 gSceneLightCount;
 
 s32 draw_game_frame(s32 frame) {
-    void **view = D_800C02C8;
+    Basis **view = gActiveCamera;
     s32 drawn = 0;
 
     if (*view != NULL) {
-        bind_viewport(D_800BB7F0, frame, 0);
-        emit_scene_lighting(D_800849D0, D_800849D0 + 8, D_800BB9D8);
+        bind_viewport(gRoomViewport, frame, 0);
+        emit_scene_lighting(gSceneLighting, gSceneLighting + 8, gSceneLightCount);
         set_scene_view(*view);
-        if (D_800B2E40 != NULL) {
-            draw_horizon(D_800B2E40, D_800BB7F0);
+        if (gHorizonSprite != NULL) {
+            draw_horizon(gHorizonSprite, gRoomViewport);
         }
         object_reset_depth_buckets();
         object_collect_near_camera();

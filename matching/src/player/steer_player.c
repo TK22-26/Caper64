@@ -2,7 +2,7 @@
 
 void steer_player(RoomActor *actor, RoomPlayerState *state)
 {
-    switch (D_80086ED8) {
+    switch (gControlStyle) {
     case 0:
         steer_camera_relative(actor, state);
         break;

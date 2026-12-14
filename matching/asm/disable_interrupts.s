@@ -1,7 +1,7 @@
 /* Return the old COP0 Status.IE bit to the caller. The global interrupt
  * mask may change between the first load and disabling interrupts. */
-    lui     $t2, %hi(D_80091BD0)
-    addiu   $t2, $t2, %lo(D_80091BD0)
+    lui     $t2, %hi(gGlobalInterruptMask)
+    addiu   $t2, $t2, %lo(gGlobalInterruptMask)
     lw      $t3, 0($t2)
     andi    $t3, $t3, 0xFF00
     mfc0    $t0, $12
@@ -12,10 +12,10 @@
     lw      $t0, 0($t2)
     andi    $t0, $t0, 0xFF00
     beq     $t0, $t3, .Ldisable_interrupts_done
-     lui    $t2, %hi(D_800909E0)
+     lui    $t2, %hi(gRunningThread)
 
     /* Reconcile the saved status with the new mask, keeping IE clear. */
-    addiu   $t2, $t2, %lo(D_800909E0)
+    addiu   $t2, $t2, %lo(gRunningThread)
     lw      $t1, 0x118($t2)
     andi    $t2, $t1, 0xFF00
     and     $t2, $t2, $t0

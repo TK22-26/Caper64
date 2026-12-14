@@ -1,6 +1,6 @@
 #include "room_pak.h"
 
-extern const char D_800872F8[];
+extern const char gPakReturnToOptions[];
 
 s32 require_pak_save(void)
 {
@@ -10,7 +10,7 @@ s32 require_pak_save(void)
         status = OPEN_GAME_NOTE(1, 1);
         switch (status) {
         case 0:
-            if (D_80094E20.occupied & 7) {
+            if (gGameNoteHeader.occupied & 7) {
                 break;
             }
             status = -3;
@@ -18,7 +18,7 @@ s32 require_pak_save(void)
         case -2:
         case -3:
         case -7:
-            if (show_pak_dialog(11, 1) == D_800872F8) {
+            if (show_pak_dialog(11, 1) == gPakReturnToOptions) {
                 status = PAK_CANCEL;
             }
             break;

@@ -1,7 +1,5 @@
 #include "common.h"
 
-void swap_records(u32 size, u8 *a, u8 *b);
-
 void sort_records(u8 *base, u32 count, u32 size, s32 (*compare)(void *, void *))
 {
     u8 *end;

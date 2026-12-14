@@ -23,8 +23,6 @@ typedef struct {
     RoomTextIndex *index;
 } RoomTextDirectory;
 
-u8 resource_name_hash(const char *name);
-s32 compare_strings(const char *left, const char *right);
 void relocate_text_directory(RoomTextDirectory *directory);
 void *resolve_text_key(RoomTextDirectory *directory, const char *name);
 

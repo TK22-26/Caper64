@@ -1,9 +1,7 @@
 #include "riders.h"
 
-extern RoomActor *D_800BBA70[];
-
-/* The chase rider heads actor group 17, also addressed directly as D_800BBAB4. */
-#define CHASE_RIDER (D_800BBA70[17])
+/* The chase rider heads actor group 17, also addressed directly as gRiderGroupHead. */
+#define CHASE_RIDER (gActorGroups[17])
 
 void reset_pursuer(Pursuer *pursuer, PursuitState *ride, s32 mode) {
     RoomPoint angles, target;

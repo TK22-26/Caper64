@@ -5,24 +5,24 @@ void object_set_update(SceneObject *object, SceneUpdate update)
 {
     if (object->update) {
         object->update = update;
-        if (D_80095BE8.target == object) {
-            object_watch(object->next, &D_80095BE8);
+        if (gObjectUpdateWatch.target == object) {
+            object_watch(object->updateNext, &gObjectUpdateWatch);
         }
-        if (object->previous) {
-            if ((object->previous->next = object->next) != NULL) {
-                object->next->previous = object->previous;
+        if (object->updatePrevious) {
+            if ((object->updatePrevious->updateNext = object->updateNext) != NULL) {
+                object->updateNext->updatePrevious = object->updatePrevious;
             }
-        } else if ((D_800BAFE4 = object->next) != NULL) {
-            object->next->previous = NULL;
+        } else if ((gObjectUpdateHead = object->updateNext) != NULL) {
+            object->updateNext->updatePrevious = NULL;
         }
     }
     object->update = update;
     if (update) {
-        object->previous = NULL;
-        object->next = D_800BAFE4;
-        if (D_800BAFE4) {
-            D_800BAFE4->previous = object;
+        object->updatePrevious = NULL;
+        object->updateNext = gObjectUpdateHead;
+        if (gObjectUpdateHead) {
+            gObjectUpdateHead->updatePrevious = object;
         }
-        D_800BAFE4 = object;
+        gObjectUpdateHead = object;
     }
 }

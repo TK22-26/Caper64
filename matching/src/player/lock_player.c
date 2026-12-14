@@ -15,5 +15,5 @@ void lock_player(RoomPlayer *player)
     state->pace = 0;
     state->finishOnWrap = 0;
     animation_apply_frame(&player->actor, state->joints, state->rest, 0, NULL);
-    player->actor.transformValid = 0;
+    player->actor.transformsReady = 0;
 }

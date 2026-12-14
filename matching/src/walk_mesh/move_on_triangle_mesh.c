@@ -37,7 +37,7 @@ s32 move_on_triangle_mesh(void *navigation, RoomFloor *floor, RoomFloor **next,
     s32 wall, entry;
     s32 collided, done, canRetry;
 
-    D_800B0640 = ((MeshIndex *)navigation)->triangles;
+    gWalkMeshTriangles = ((MeshIndex *)navigation)->triangles;
     slides = 0;
     attempts = 0;
     bounce = (f32)elasticity / 4096;
@@ -77,27 +77,27 @@ s32 move_on_triangle_mesh(void *navigation, RoomFloor *floor, RoomFloor **next,
                 intersect_boundary_ca(face, &from, &to, &hit, &normal, radius)) {
                 SLIDE_FROM_WALL(2);
             } else if (face->linkAB != -1 &&
-                       resolve_adjacent_edges(face, &D_800B0640[face->neighborAB], &from, &to,
+                       resolve_adjacent_edges(face, &gWalkMeshTriangles[face->neighborAB], &from, &to,
                                               &movement, &speed, radius, bounce, slides, 0)) {
                 RETRY_AFTER_CONTACT();
             } else if (face->linkBC != -1 &&
-                       resolve_adjacent_edges(face, &D_800B0640[face->neighborBC], &from, &to,
+                       resolve_adjacent_edges(face, &gWalkMeshTriangles[face->neighborBC], &from, &to,
                                               &movement, &speed, radius, bounce, slides, 0)) {
                 RETRY_AFTER_CONTACT();
             } else if (face->linkCA != -1 &&
-                       resolve_adjacent_edges(face, &D_800B0640[face->neighborCA], &from, &to,
+                       resolve_adjacent_edges(face, &gWalkMeshTriangles[face->neighborCA], &from, &to,
                                               &movement, &speed, radius, bounce, slides, 0)) {
                 RETRY_AFTER_CONTACT();
             } else if (face->linkAB != -1 &&
-                       resolve_adjacent_caps(face, &D_800B0640[face->neighborAB], &from, &to,
+                       resolve_adjacent_caps(face, &gWalkMeshTriangles[face->neighborAB], &from, &to,
                                               &movement, &speed, radius, bounce, slides, 0)) {
                 RETRY_AFTER_CONTACT();
             } else if (face->linkBC != -1 &&
-                       resolve_adjacent_caps(face, &D_800B0640[face->neighborBC], &from, &to,
+                       resolve_adjacent_caps(face, &gWalkMeshTriangles[face->neighborBC], &from, &to,
                                               &movement, &speed, radius, bounce, slides, 0)) {
                 RETRY_AFTER_CONTACT();
             } else if (face->linkCA != -1 &&
-                       resolve_adjacent_caps(face, &D_800B0640[face->neighborCA], &from, &to,
+                       resolve_adjacent_caps(face, &gWalkMeshTriangles[face->neighborCA], &from, &to,
                                               &movement, &speed, radius, bounce, slides, 0)) {
                 RETRY_AFTER_CONTACT();
             } else {
@@ -107,17 +107,17 @@ s32 move_on_triangle_mesh(void *navigation, RoomFloor *floor, RoomFloor **next,
                         segment_intersection(face->a.x, face->a.z, face->b.x, face->b.z,
                                              from.x, from.z, to.x, to.z, &x, &z)) {
                         entry = face->linkAB;
-                        adjacent = &D_800B0640[face->neighborAB];
+                        adjacent = &gWalkMeshTriangles[face->neighborAB];
                     } else if (entry != 1 && face->neighborBC != -1 &&
                         segment_intersection(face->b.x, face->b.z, face->c.x, face->c.z,
                                              from.x, from.z, to.x, to.z, &x, &z)) {
                         entry = face->linkBC;
-                        adjacent = &D_800B0640[face->neighborBC];
+                        adjacent = &gWalkMeshTriangles[face->neighborBC];
                     } else if (entry != 2 && face->neighborCA != -1 &&
                         segment_intersection(face->c.x, face->c.z, face->a.x, face->a.z,
                                              from.x, from.z, to.x, to.z, &x, &z)) {
                         entry = face->linkCA;
-                        adjacent = &D_800B0640[face->neighborCA];
+                        adjacent = &gWalkMeshTriangles[face->neighborCA];
                     }
                 }
                 if (face != adjacent) {

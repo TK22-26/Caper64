@@ -2,37 +2,37 @@
 #include "scheduler.h"
 #include "sdk/pi.h"
 
-extern VideoMode D_80090AC0, D_80091380, D_80090F20;
-extern VideoMode D_800BB040;
-extern MessageQueue D_800C14B0, D_800C0240;
-extern void *D_800B5880[50], *D_800B32F0[8], *D_800BB0C8[8];
-extern SceneClient D_800B32A0;
+extern VideoMode gNtscGameMode, gMpalGameMode, gPalGameMode;
+extern VideoMode gGameVideoMode;
+extern MessageQueue gPiCommandQueue, gSecondaryVideoQueue;
+extern void *gPiCommandMessages[50], *gFrameEventMessages[8], *gSecondaryVideoMessages[8];
+extern SceneClient gFrameSchedulerClient;
 
 s32 initialize_video_scheduler(void)
 {
-    pi_initialize_manager(150, &D_800C14B0, D_800B5880, 50);
-    create_message_queue(&D_800C07C8, D_800B32F0, 8);
-    create_message_queue(&D_800C0240, D_800BB0C8, 8);
+    pi_initialize_manager(150, &gPiCommandQueue, gPiCommandMessages, 50);
+    create_message_queue(&gFrameQueue, gFrameEventMessages, 8);
+    create_message_queue(&gSecondaryVideoQueue, gSecondaryVideoMessages, 8);
 
-    switch ((s32)VIDEO_STANDARD) {
+    switch ((s32)gVideoStandard) {
     case VIDEO_NTSC:
-        D_800BB040 = D_80090AC0;
+        gGameVideoMode = gNtscGameMode;
         break;
     case VIDEO_MPAL:
-        D_800BB040 = D_80091380;
+        gGameVideoMode = gMpalGameMode;
         break;
     case VIDEO_PAL:
-        D_800BB040 = D_80090F20;
+        gGameVideoMode = gPalGameMode;
         break;
     }
-    D_800BB040.width = 480;
-    D_800BB040.scale = 0x300;
-    D_800BB040.fields[0].origin = 960;
-    D_800BB040.fields[0].scale = 0x400;
-    D_800BB040.fields[1].origin = 960;
-    D_800BB040.fields[1].scale = 0x400;
-    scheduler_initialize(&D_800C0E20, &D_800BB040, 1);
-    scheduler_add_client(&D_800C0E20, &D_800B32A0, &D_800C07C8);
+    gGameVideoMode.width = 480;
+    gGameVideoMode.scale = 0x300;
+    gGameVideoMode.fields[0].origin = 960;
+    gGameVideoMode.fields[0].scale = 0x400;
+    gGameVideoMode.fields[1].origin = 960;
+    gGameVideoMode.fields[1].scale = 0x400;
+    scheduler_initialize(&gSceneScheduler, &gGameVideoMode, 1);
+    scheduler_add_client(&gSceneScheduler, &gFrameSchedulerClient, &gFrameQueue);
     vi_set_features(VI_GAMMA_OFF);
     vi_set_features(VI_GAMMA_DITHER_OFF);
     vi_set_features(VI_DIVOT_ON);

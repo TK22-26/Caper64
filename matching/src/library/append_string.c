@@ -1,6 +1,5 @@
 #include "common.h"
-
-char *copy_string(char *destination, const char *source);
+#include "game_strings.h"
 
 char *append_string(char *destination, const char *source)
 {

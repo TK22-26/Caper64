@@ -2,5 +2,5 @@
 
 u32 heap_allocation_count(void)
 {
-    return D_800BB870;
+    return gHeapAllocationCount;
 }

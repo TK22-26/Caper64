@@ -10,9 +10,9 @@ SceneNode **resource_create_nodes(ResourceCatalog *catalog, SceneObject *object,
     u32 i;
 
     if (tree) {
-        nodes = resource_allocate_clear(tree->count * sizeof(*nodes));
+        nodes = resource_allocate_clear(tree->jointCount * sizeof(*nodes));
         if (nodes) {
-            for (i = 0; !failed && i < tree->count; i++) {
+            for (i = 0; !failed && i < tree->jointCount; i++) {
                 s32 parent = tree->joints[i] >> 24;
                 NodeData *data = (NodeData *)((u8 *)tree + (tree->joints[i] & MODEL_OFFSET));
                 SceneNode *node = node_create(data);
@@ -34,7 +34,7 @@ SceneNode **resource_create_nodes(ResourceCatalog *catalog, SceneObject *object,
                 }
             }
             if (failed) {
-                for (i = 0; i < tree->count; i++) {
+                for (i = 0; i < tree->jointCount; i++) {
                     if (nodes[i]) {
                         node_detach(nodes[i]);
                         node_destroy(nodes[i]);
@@ -44,8 +44,8 @@ SceneNode **resource_create_nodes(ResourceCatalog *catalog, SceneObject *object,
                 nodes = NULL;
             } else {
                 /* All joints share the segment base stored in the last node. */
-                for (i = 0; !failed && i < tree->count; i++) {
-                    nodes[i]->segment = &nodes[tree->count - 1]->segmentBase;
+                for (i = 0; !failed && i < tree->jointCount; i++) {
+                    nodes[i]->segment = &nodes[tree->jointCount - 1]->segmentBase;
                 }
             }
         }

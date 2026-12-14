@@ -1,9 +1,9 @@
 /* Walk the physical heap, including allocations. Return the first
  * misaligned or overlong block, or zero at the exact end of the arena. */
-    lui     $v0, %hi(D_800C06B4)
-    lw      $v0, %lo(D_800C06B4)($v0)
-    lui     $a1, %hi(D_800BAF84)
-    lw      $a1, %lo(D_800BAF84)($a1)
+    lui     $v0, %hi(gHeapBase)
+    lw      $v0, %lo(gHeapBase)($v0)
+    lui     $a1, %hi(gHeapSizeBytes)
+    lw      $a1, %lo(gHeapSizeBytes)($a1)
     nop
     addu    $a1, $v0, $a1
 .Lcheck_block:

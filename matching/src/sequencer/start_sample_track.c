@@ -8,7 +8,7 @@ s32 start_sample_track(MusicTrack *track, SequenceTable *table, s32 sample,
     track->effects = table;
     track->volume = volume;
     track->balance = pan;
-    track->handle = D_800B0680++;
+    track->handle = gNextAudioHandle++;
     track->priority = priority;
     if (table->data) {
         track->source = (SoundBank *)table->data;

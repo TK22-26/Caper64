@@ -1,11 +1,9 @@
 #include "common.h"
 #include "sdk/pi.h"
+#include "sdk/memory.h"
 
-extern s32 D_800906A0;
-extern PiHandle D_800BB0F8;
-void clear_bytes(void *buffer, s32 count);
-
-#define CARTRIDGE D_800BB0F8
+extern s32 gCartridgeNeedsInit;
+extern PiHandle gCartridgeHandle;
 
 PiHandle *pi_initialize_cartridge(void)
 {
@@ -14,16 +12,16 @@ PiHandle *pi_initialize_cartridge(void)
     u32 saved;
 
     acquire_pi_access();
-    if (!D_800906A0) {
+    if (!gCartridgeNeedsInit) {
         release_pi_access();
-        return &CARTRIDGE;
+        return &gCartridgeHandle;
     } else {
-        D_800906A0 = 0;
-        CARTRIDGE.type = 0;
-        CARTRIDGE.base = 0xB0000000;
-        CARTRIDGE.domain = 0;
-        CARTRIDGE.speed = 0;
-        clear_bytes(&CARTRIDGE.transfer, sizeof(CARTRIDGE.transfer));
+        gCartridgeNeedsInit = 0;
+        gCartridgeHandle.type = 0;
+        gCartridgeHandle.base = 0xB0000000;
+        gCartridgeHandle.domain = 0;
+        gCartridgeHandle.speed = 0;
+        clear_bytes(&gCartridgeHandle.transfer, sizeof(gCartridgeHandle.transfer));
 
         while (PI_STATUS & 3) {
         }
@@ -35,21 +33,21 @@ PiHandle *pi_initialize_cartridge(void)
         PI_PAGE_1 = 0;
         PI_RELEASE_1 = 3;
         PI_PULSE_1 = 0xFF;
-        timing = *(volatile u32 *)(CARTRIDGE.base | 0xA0000000);
+        timing = *(volatile u32 *)(gCartridgeHandle.base | 0xA0000000);
         PI_LATENCY_1 = latency;
         PI_PAGE_1 = page;
         PI_RELEASE_1 = release;
         PI_PULSE_1 = pulse;
 
-        CARTRIDGE.latency = timing;
-        CARTRIDGE.pageSize = (timing >> 16) & 0xF;
-        CARTRIDGE.release = (timing >> 20) & 0xF;
-        CARTRIDGE.pulse = timing >> 8;
+        gCartridgeHandle.latency = timing;
+        gCartridgeHandle.pageSize = (timing >> 16) & 0xF;
+        gCartridgeHandle.release = (timing >> 20) & 0xF;
+        gCartridgeHandle.pulse = timing >> 8;
         saved = disable_interrupts();
-        CARTRIDGE.next = PI_HANDLES;
-        PI_HANDLES = &CARTRIDGE;
+        gCartridgeHandle.next = gPiHandles;
+        gPiHandles = &gCartridgeHandle;
         restore_interrupts(saved);
     }
     release_pi_access();
-    return &CARTRIDGE;
+    return &gCartridgeHandle;
 }

@@ -24,26 +24,21 @@ enum {
     SAVE_INVENTORY_BASE = SAVE_COUNT_BASE + 4
 };
 
-extern u8 D_800C09A0[];
-extern s32 D_800BB9D0, D_800BAFF4, D_800BBA18;
-extern u32 D_800BBA68;
-extern s32 D_80086ED8, D_80086EDC, D_80086EE0;
-extern char D_800C0DD8[16], D_800BB028[16], D_800BB9C0[16], D_800C0258[16];
-extern u8 D_800948E0[8], D_800948D8[8];
-extern s16 *D_800948D4, *D_800948D0;
-extern u8 *D_800948EC, *D_800948E8;
-extern u8 *D_800948F4, *D_800948F0;
-extern u32 D_800948F8;
-extern s32 D_800C0BA4, D_800B3310;
-extern u8 *D_800B595C;
-extern RoomScriptState D_800B2E48[1], D_800BB178[1];
-extern RoomScriptState D_800B9980[19], D_800C15E0[19];
+extern u8 gSaveBuffer[];
+extern s32 gEpisodeIndex, gPlayerCourage, gSavedCourage;
+extern u32 gEpisodeTicks;
+extern s32 gControlStyle, gEffectsVolume, gMusicVolume;
+extern char gRoomName[16], gEntranceName[16], gSavedRoomName[16], gSavedEntranceName[16];
+extern u8 gEpisodeFlags[8], gSavedEpisodeFlags[8];
+extern s16 *gScriptVariables, *gSavedScriptVariables;
+extern u8 *gScriptFlags, *gSavedScriptFlags;
+extern u8 *gCollectedPickupBits, *gSavedPickupBits;
+extern u32 gPickupBitsetBytes;
+extern s32 gSelectedItemId, gInventoryCount;
+extern u8 *gInventoryFlags;
+extern RoomScriptState gEpisodeScriptState[1], gSavedEpisodeState[1];
+extern RoomScriptState gRoomScriptStates[19], gSavedRoomStates[19];
 
-extern void resource_copy_bytes(const void *src, void *dst, u32 size);
-extern char *copy_string(char *dst, const char *src);
-extern void *resource_allocate_clear(u32 size);
-extern void resource_deallocate(void *memory);
-extern void music_set_master_volume(s32 group, s32 volume);
 extern void reset_episode_events(void);
 extern void save_inventory_snapshot(void);
 extern void restore_inventory_snapshot(void);
@@ -54,9 +49,9 @@ u8 *pack_episode_save(void);
 u32 episode_save_size(void);
 void save_episode_checkpoint(void);
 void restore_episode_checkpoint(void);
-s32 pickup_available(u32 id);
-void mark_pickup_collected(u32 id);
 void release_pickup_bits(void);
 s32 allocate_pickup_bits(u32 count);
+
+void begin_episode_clock(void);
 
 #endif

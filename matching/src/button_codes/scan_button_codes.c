@@ -1,4 +1,5 @@
 #include "common.h"
+#include "game_controller.h"
 
 typedef struct {
     u32 count, cursor;
@@ -6,7 +7,7 @@ typedef struct {
     void (*callback)(s32 index);
 } ButtonCode;
 
-extern ButtonCode D_80086DFC[8];
+extern ButtonCode gButtonCodes[8];
 
 void scan_button_codes(u16 *current, u16 *previous)
 {
@@ -14,15 +15,15 @@ void scan_button_codes(u16 *current, u16 *previous)
 
     for (i = 0; i < 8; i++) {
         u32 pressed = *current;
-        u32 button = D_80086DFC[i].sequence[D_80086DFC[i].cursor];
+        u32 button = gButtonCodes[i].sequence[gButtonCodes[i].cursor];
         if ((pressed & button) && !(*previous & button)) {
-            D_80086DFC[i].cursor++;
-            if (D_80086DFC[i].cursor >= D_80086DFC[i].count) {
-                D_80086DFC[i].cursor = 0;
-                D_80086DFC[i].callback(i);
+            gButtonCodes[i].cursor++;
+            if (gButtonCodes[i].cursor >= gButtonCodes[i].count) {
+                gButtonCodes[i].cursor = 0;
+                gButtonCodes[i].callback(i);
             }
         } else if (*current && !*previous) {
-            D_80086DFC[i].cursor = 0;
+            gButtonCodes[i].cursor = 0;
         }
     }
 }

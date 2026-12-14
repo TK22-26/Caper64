@@ -4,7 +4,7 @@ typedef struct {
     f64 values[8];
 } LogTable;
 
-extern const LogTable D_800942E0;
+extern const LogTable gEnvelopeLogTable;
 
 static __inline__ f64 normalize_ratio(f64 value, s32 *exponent)
 {
@@ -53,7 +53,7 @@ s16 compute_envelope_rate(f64 start, f64 target, s32 samples, u16 *fraction)
     }
 
     /* Approximate the per-sample multiplier, then advance by eight samples. */
-    logs = D_800942E0;
+    logs = gEnvelopeLogTable;
     power = (s32)(reciprocal * 1073741824.0);
     ratio = normalize_ratio(target / start, &exponent);
     factor = (logs.values[(s32)(ratio * 16.0) - 8] + exponent) * 0.6931471805599453

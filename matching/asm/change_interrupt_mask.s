@@ -2,8 +2,8 @@
  * disabled by the global mask. Status.IE survives the update. */
     mfc0    $t4, $12
     andi    $v0, $t4, 0xFF01
-    lui     $t0, %hi(D_80091BD0)
-    addiu   $t0, $t0, %lo(D_80091BD0)
+    lui     $t0, %hi(gGlobalInterruptMask)
+    addiu   $t0, $t0, %lo(gGlobalInterruptMask)
     lw      $t3, 0($t0)
     addiu   $at, $zero, -1
     xor     $t0, $t3, $at
@@ -26,9 +26,9 @@
     and     $t0, $a0, $at
     and     $t0, $t0, $t3
     srl     $t0, $t0, 15
-    lui     $t2, %hi(D_80094190)
+    lui     $t2, %hi(gMiMaskCommands)
     addu    $t2, $t2, $t0
-    lhu     $t2, %lo(D_80094190)($t2)
+    lhu     $t2, %lo(gMiMaskCommands)($t2)
     lui     $at, 0xA430
     sw      $t2, 12($at)
 

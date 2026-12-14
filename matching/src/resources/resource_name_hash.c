@@ -1,4 +1,5 @@
 #include "common.h"
+#include "resources.h"
 
 u8 resource_name_hash(const char *name)
 {

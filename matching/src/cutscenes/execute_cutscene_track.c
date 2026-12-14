@@ -4,6 +4,9 @@
 #include "room_lighting.h"
 #include "room_motion.h"
 #include "heap.h"
+#include "audio_transition.h"
+#include "game_dialogue.h"
+#include "game_strings.h"
 
 enum TrackCommand {
     COMMAND_END = 0,
@@ -51,43 +54,21 @@ typedef struct {
     u32 start, end;
 } SongEntry;
 
-extern RoomActor *D_800BBA70[];
-#define PLAYER_ACTOR (D_800BBA70[4])
-extern void *D_800B7960, *D_800B344C;
-extern RoomTextDirectory *D_800C02CC, *D_800C06BC;
-extern SongEntry D_80086630[];
-extern void *D_800BFB80;
-extern s32 D_800B3280;
-extern s32 D_800B2FC4, D_800BB098, D_800BB0A0;
-extern u8 D_800BFB68, D_800BB16C, D_800C0BA2, D_800BAFE0;
-extern u8 D_800B7968, D_800C0BA1, D_800B5871, D_800B5870;
-extern u8 D_800BB6F8, D_800BB0A4, D_800B2FF4, D_800BB0F0;
-extern s32 D_800BFB8C, D_800BB01C, D_800B2FCC, D_800BFB24;
-extern s32 D_800BAFDC, D_800B2FF8, D_800BFB98, D_800BFB90;
-extern char D_800BB878[][16], D_80094900[], *D_800BB4F0;
-extern const char D_80093430[];
-extern ScreenSprite *D_800BB9E4, *D_800B2E40;
-
-s32 random_below(s32 limit);
-RoomShot *find_mesh_record_108(void *mesh, const char *name);
-MeshRecord52 *find_mesh_record_52(void *mesh, const char *name);
-RoomActor *find_actors_by_name(const char *name);
-void set_cutscene_camera(CutsceneDirector *director, RoomShot *shot);
-void restore_cutscene_camera(CutsceneDirector *director);
-CutsceneActor *find_cutscene_actors(const char *name);
-CutsceneActor *create_cutscene_item(const char *name);
-void *resource_load_secondary(void *archive, const char *name);
-void prepare_dialogue_box(void);
-char *append_string(char *destination, const char *source);
-void node_set_tree_flag(RoomNode *node, s32 enabled);
-void node_detach(RoomNode *node);
-void node_destroy(RoomNode *node);
-void node_attach_child(RoomActor *owner, RoomNode *parent, RoomNode *node);
-void object_update_motion(RoomActor *actor);
-void controller_post_command(s32 port, u32 command, void *buffer, u32 size);
-void retire_music_buffer(void *song, s32 handle, s32 fade);
-void defer_music_start(void *song, s32 *handle);
-void resource_rom_transfer(u32 offset, void *dest, u32 size);
+#define PLAYER_ACTOR (gActorGroups[4])
+extern void *gActiveMesh, *gItemTextDirectory;
+extern RoomTextDirectory *gSharedTextDirectory, *gEpisodePaths;
+extern SongEntry gSongTable[];
+extern void *gSongData;
+extern s32 gSongHandle;
+extern s32 gFadeAlphaQ16, gFadeStepQ16, gHorizonOffset;
+extern u8 gFadeAlpha, gFadeBlue, gFadeGreen, gFadeRed;
+extern u8 gDialogueRed, gDialogueGreen, gDialogueBlue, gDialogueAlpha;
+extern u8 gDialogueFrameRed, gDialogueFrameGreen, gDialogueFrameBlue, gDialogueFrameAlpha;
+extern s32 gDialogueAlign, gDialoguePadding, gDialogueSpriteY, gDialogueFrameX;
+extern s32 gDialogueFrameY, gDialogueWidth, gDialogueSpriteX, gDialogueHeight;
+extern char gScriptNames[][16], gDialogueBuffer[], *gDialogueText;
+extern const char gDialogueSeparator[];
+extern ScreenSprite *gDialogueSprite, *gHorizonSprite;
 
 /* The first byte selects the command. The remaining fields depend on the
  * opcode. A negative leading character selects an entry in the name table. */
@@ -99,14 +80,14 @@ void resource_rom_transfer(u32 offset, void *dest, u32 size);
 #define READ_NAME(at) { \
     key = LABEL(at); \
     if (SIGNED(at) < 0) { \
-        key = D_800BB878[-SIGNED(at)]; \
+        key = gScriptNames[-SIGNED(at)]; \
     } \
 }
 
 #define PLAY_CLIP(repeat, nextPhase) { \
     if (state->phase != TRACK_SKIP) { \
         READ_NAME(4); \
-        state->clip = resource_load_commands(D_800C0D88, key); \
+        state->clip = resource_load_commands(gResourceCatalog, key); \
         if (state->clip) { \
             u8 *cmd = state->script; \
             state->speed = (s8)cmd[1]; \
@@ -123,7 +104,7 @@ void resource_rom_transfer(u32 offset, void *dest, u32 size);
             } else if (state->frame == -3) { \
                 state->frame = (state->clip->frameCount - 1) / 2; \
             } \
-            actor->transformValid = 0; \
+            actor->transformsReady = 0; \
             state->phase = nextPhase; \
         } else { \
             state->phase = TRACK_READY; \
@@ -134,46 +115,46 @@ void resource_rom_transfer(u32 offset, void *dest, u32 size);
 }
 
 #define FADE_TO(running) { \
-    D_800B2E44 = (s8)fade[2]; \
-    D_800BAFE0 = BYTE(5); \
-    D_800C0BA2 = BYTE(6); \
-    D_800BB16C = BYTE(7); \
+    gFadeFramesLeft = (s8)fade[2]; \
+    gFadeRed = BYTE(5); \
+    gFadeGreen = BYTE(6); \
+    gFadeBlue = BYTE(7); \
     if (running) { \
-        value = D_800BFB68; \
+        value = gFadeAlpha; \
     } else { \
-        D_800BFB68 = BYTE(1); \
+        gFadeAlpha = BYTE(1); \
         value = BYTE(1); \
     } \
-    D_800BB098 = ((BYTE(4) - value) << 16) / D_800B2E44; \
-    D_800B2FC4 = value << 16; \
+    gFadeStepQ16 = ((BYTE(4) - value) << 16) / gFadeFramesLeft; \
+    gFadeAlphaQ16 = value << 16; \
 }
 
 #define OPEN_DIALOG(text) { \
     u8 *style = state->script; \
     s16 *layout; \
-    D_800B7968 = style[1]; \
-    D_800C0BA1 = style[2]; \
-    D_800B5871 = style[3]; \
-    D_800B5870 = style[9]; \
-    D_800BB6F8 = style[4]; \
-    D_800BB0A4 = style[5]; \
-    D_800B2FF4 = style[6]; \
-    D_800BB0F0 = style[7]; \
-    D_800BB01C = style[8]; \
-    D_800BFB8C = style[10]; \
+    gDialogueRed = style[1]; \
+    gDialogueGreen = style[2]; \
+    gDialogueBlue = style[3]; \
+    gDialogueAlpha = style[9]; \
+    gDialogueFrameRed = style[4]; \
+    gDialogueFrameGreen = style[5]; \
+    gDialogueFrameBlue = style[6]; \
+    gDialogueFrameAlpha = style[7]; \
+    gDialoguePadding = style[8]; \
+    gDialogueAlign = style[10]; \
     layout = (s16 *)(state->script + 12); \
-    D_800BFB98 = layout[0]; \
-    D_800B2FCC = layout[1]; \
-    D_800BFB24 = layout[2]; \
-    D_800BAFDC = layout[3]; \
-    D_800B2FF8 = layout[4]; \
-    D_800BFB90 = layout[5]; \
+    gDialogueSpriteX = layout[0]; \
+    gDialogueSpriteY = layout[1]; \
+    gDialogueFrameX = layout[2]; \
+    gDialogueFrameY = layout[3]; \
+    gDialogueWidth = layout[4]; \
+    gDialogueHeight = layout[5]; \
     name = (char *)LABEL(24); \
     if (SIGNED(24) < 0) { \
-        name = D_800BB878[(u8)-SIGNED(24)]; \
+        name = gScriptNames[(u8)-SIGNED(24)]; \
     } \
-    D_800BB9E4 = resource_load_secondary(D_800C0D88, LABEL(40)); \
-    text = resolve_text_key(D_800C02CC, name); \
+    gDialogueSprite = resource_load_secondary(gResourceCatalog, LABEL(40)); \
+    text = resolve_text_key(gSharedTextDirectory, name); \
 }
 
 /* Open splines reserve boundary control points. Commands use -1 for the
@@ -208,18 +189,18 @@ void resource_rom_transfer(u32 offset, void *dest, u32 size);
         if (state->recipient) { \
             state->item = create_cutscene_item(name); \
             if (state->item) { \
-                D_800B5878 = name; \
+                gHudMessageKey = name; \
                 state->item->actor.position.x = state->giver->actor.position.x; \
                 state->item->actor.position.y = state->giver->actor.position.y + \
-                                                (u32)state->giver->actor.size / 2; \
+                                                (u32)state->giver->actor.radius / 2; \
                 state->item->actor.position.z = state->giver->actor.position.z; \
                 target.x = 0; \
                 target.y = 0; \
-                target.z = -(D_800BB7F0[0].nearClip + state->item->actor.size); \
-                transform_q12(D_800C02C8[0], &target, &target); \
-                target.x += ((Basis *)D_800C02C8[0])->row[3][0] / 4096; \
-                target.y += ((Basis *)D_800C02C8[0])->row[3][1] / 4096; \
-                target.z += ((Basis *)D_800C02C8[0])->row[3][2] / 4096; \
+                target.z = -(gRoomViewport[0].nearClip + state->item->actor.radius); \
+                transform_q12(gActiveCamera[0], &target, &target); \
+                target.x += gActiveCamera[0]->row[3][0] / 4096; \
+                target.y += gActiveCamera[0]->row[3][1] / 4096; \
+                target.z += gActiveCamera[0]->row[3][2] / 4096; \
                 state->itemStep.x = ((target.x - state->item->actor.position.x) << 12) / 6; \
                 state->itemStep.y = ((target.y - state->item->actor.position.y) << 12) / 6; \
                 state->itemStep.z = ((target.z - state->item->actor.position.z) << 12) / 6; \
@@ -268,14 +249,14 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
             if (state->phase != TRACK_SKIP) {
                 RoomClip *clip;
                 READ_NAME(4);
-                clip = resource_load_commands(D_800C0D88, key);
+                clip = resource_load_commands(gResourceCatalog, key);
                 if (clip) {
                     s32 frame = SIGNED(1);
                     if (frame == -1) {
                         frame = clip->frameCount - 1;
                     }
                     animation_seek_frame(state->joints, clip, frame);
-                    actor->transformValid = 0;
+                    actor->transformsReady = 0;
                 }
             }
             state->script += 20;
@@ -294,7 +275,7 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
             if (state->phase != TRACK_SKIP) {
                 RoomShot *shot;
                 READ_NAME(4);
-                shot = find_mesh_record_108(D_800B7960, key);
+                shot = find_mesh_record_108(gActiveMesh, key);
                 if (shot) {
                     set_cutscene_camera(state->director, shot);
                 }
@@ -304,12 +285,12 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
         case COMMAND_PLACE_AT_POINT: {
             MeshRecord52 *point;
             READ_NAME(4);
-            point = find_mesh_record_52(D_800B7960, key);
+            point = find_mesh_record_52(gActiveMesh, key);
             if (point) {
                 actor->position = point->position;
                 actor->angles = point->angles;
                 actor->scale = point->scale;
-                actor->transformValid = 0;
+                actor->transformsReady = 0;
             }
             state->script += 20;
             break;
@@ -324,8 +305,8 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
         case COMMAND_WALK_TO_POINT:
             if (state->phase != TRACK_SKIP) {
                 MeshRecord52 *point;
-                state->clip = resource_load_commands(D_800C0D88, LABEL(8));
-                if (state->clip && (point = find_mesh_record_52(D_800B7960, LABEL(24)))) {
+                state->clip = resource_load_commands(gResourceCatalog, LABEL(8));
+                if (state->clip && (point = find_mesh_record_52(gActiveMesh, LABEL(24)))) {
                     s32 *cmd = (s32 *)state->script;
                     s32 distance, frames, speed;
 
@@ -335,7 +316,7 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
                     state->speed = 1;
                     state->frame = 0;
                     state->loop = 1;
-                    actor->transformValid = 0;
+                    actor->transformsReady = 0;
                     distance = distance_int3(&actor->position, &point->position) << 12;
                     frames = distance / cmd[1];
                     speed = distance / frames;
@@ -364,18 +345,18 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
             actor->angles.x += rotate[1];
             actor->angles.y += rotate[2];
             actor->angles.z += rotate[3];
-            actor->transformValid = 0;
+            actor->transformsReady = 0;
             state->script += 8;
             break;
         }
         case COMMAND_FADE:
             if (state->phase != TRACK_SKIP) {
                 u8 *fade = state->script;
-                if (D_800B2E44) {
-                    if (D_800BFB68 != fade[4]) {
+                if (gFadeFramesLeft) {
+                    if (gFadeAlpha != fade[4]) {
                         FADE_TO(1);
                     } else {
-                        D_800B2E44 = 0;
+                        gFadeFramesLeft = 0;
                     }
                 } else {
                     FADE_TO(0);
@@ -404,14 +385,14 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
             if (state->phase != TRACK_SKIP) {
                 state->zoomFrames = zoom[1];
                 state->zoomStep = zoom[2];
-                state->zoomStep = ((state->zoomStep - D_800BB7F0[0].height) << 16) /
+                state->zoomStep = ((state->zoomStep - gRoomViewport[0].height) << 16) /
                                   state->zoomFrames;
-                state->viewHeight = D_800BB7F0[0].height << 16;
+                state->viewHeight = gRoomViewport[0].height << 16;
                 state->phase = TRACK_ZOOM;
             } else {
-                initialize_perspective(D_800BB7F0[0].fieldOfView, 320 * 4096 / 240,
-                                       D_800BB7F0[0].nearClip, D_800BB7F0[0].farClip,
-                                       480, 240, 0, 0, D_800BB7F0);
+                initialize_perspective(gRoomViewport[0].fieldOfView, 320 * 4096 / 240,
+                                       gRoomViewport[0].nearClip, gRoomViewport[0].farClip,
+                                       480, 240, 0, 0, gRoomViewport);
             }
             paused = 1;
             state->script += 4;
@@ -419,11 +400,11 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
         }
         case COMMAND_DIALOGUE:
             if (state->phase != TRACK_SKIP) {
-                OPEN_DIALOG(D_800BB4F0);
-                if (D_800BB4F0) {
+                OPEN_DIALOG(gDialogueText);
+                if (gDialogueText) {
                     prepare_dialogue_box();
                     state->phase = TRACK_DIALOG;
-                    D_800BB014 = 3;
+                    gHudMode = 3;
                     paused = 1;
                 }
             }
@@ -435,26 +416,26 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
 
                 OPEN_DIALOG(name);
                 if (name) {
-                    copy_string(D_80094900, name);
-                    append_string(D_80094900, D_80093430);
+                    copy_string(gDialogueBuffer, name);
+                    append_string(gDialogueBuffer, gDialogueSeparator);
                     any = 0;
-                    for (i = 0; i < D_800B3310; i++) {
-                        u8 item = D_800B595C[i];
+                    for (i = 0; i < gInventoryCount; i++) {
+                        u8 item = gInventoryFlags[i];
                         if (((item & 0xF0) == 0x20 || (item & 0xF0) == 0x30) &&
                             (item & 0x0F) == ITEM_SPENT) {
-                            name = resolve_text_key(D_800B344C, D_800BFB28[i]);
+                            name = resolve_text_key(gItemTextDirectory, gInventoryItemNames[i]);
                             if (name) {
-                                append_string(D_80094900, name);
-                                append_string(D_80094900, D_80093430);
+                                append_string(gDialogueBuffer, name);
+                                append_string(gDialogueBuffer, gDialogueSeparator);
                                 any = 1;
                             }
                         }
                     }
                     if (any) {
-                        D_800BB4F0 = D_80094900;
+                        gDialogueText = gDialogueBuffer;
                         prepare_dialogue_box();
                         state->phase = TRACK_DIALOG;
-                        D_800BB014 = 3;
+                        gHudMode = 3;
                         paused = 1;
                     }
                 }
@@ -464,10 +445,10 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
         case COMMAND_FOLLOW_PATH: {
             Spline *path;
 
-            state->clip = resource_load_commands(D_800C0D88, LABEL(32));
-            path = resolve_text_key(D_800C06BC, LABEL(16));
+            state->clip = resource_load_commands(gResourceCatalog, LABEL(32));
+            path = resolve_text_key(gEpisodePaths, LABEL(16));
             if (path) {
-                MeshRecord52 *point = find_mesh_record_52(D_800B7960, LABEL(48));
+                MeshRecord52 *point = find_mesh_record_52(gActiveMesh, LABEL(48));
                 u32 *rate;
                 u16 *parameters;
                 s32 first;
@@ -539,12 +520,12 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
                         actor->angles.y = angles.y;
                     }
                     if (state->path.pitch) {
-                        state->model->angles.x = angles.x;
+                        state->model->rotation.x = angles.x;
                     }
                     actor->position.x = (s32)skipped.x + state->origin.x;
                     actor->position.y = (s32)skipped.y + state->origin.y;
                     actor->position.z = (s32)skipped.z + state->origin.z;
-                    actor->transformValid = 0;
+                    actor->transformsReady = 0;
                 }
             }
             state->script += 64;
@@ -553,7 +534,7 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
         case COMMAND_SAMPLE_PATH: {
             Spline *path;
             READ_NAME(4);
-            path = resolve_text_key(D_800C06BC, key);
+            path = resolve_text_key(gEpisodePaths, key);
             if (path) {
                 u8 *cmd = state->script;
                 f32 progress = (f32)cmd[3] / 128.0;
@@ -573,12 +554,12 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
                     actor->angles.y = angles.y;
                 }
                 if (state->path.pitch) {
-                    state->model->angles.x = angles.x;
+                    state->model->rotation.x = angles.x;
                 }
                 actor->position.x = (s32)sampled.x;
                 actor->position.y = (s32)sampled.y;
                 actor->position.z = (s32)sampled.z;
-                actor->transformValid = 0;
+                actor->transformsReady = 0;
                 state->path.spline = NULL;
             }
             state->script += 20;
@@ -593,8 +574,8 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
                     node_detach(state->shadow);
                     node_destroy(state->shadow);
                 }
-                model = resource_load_models(D_800C0D88, LABEL(8));
-                if (model && resource_populate_nodes(D_800C0D88, actor, model,
+                model = resource_load_models(gResourceCatalog, LABEL(8));
+                if (model && resource_populate_nodes(gResourceCatalog, actor, model,
                                                       &state->shadow, NULL)) {
                     state->shadowX = cmd[1] * 4;
                     state->shadowZ = cmd[2] * 4;
@@ -607,25 +588,25 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
             break;
         case COMMAND_LIGHT_SCALE:
             if (state->phase != TRACK_SKIP) {
-                D_800B3298 = USHORT(2);
+                gLightScale = USHORT(2);
             }
             state->script += 4;
             break;
         case COMMAND_FOG_SCALE:
             if (state->phase != TRACK_SKIP) {
-                D_800C06C4 = USHORT(2);
+                gFogStartScale = USHORT(2);
             }
             state->script += 4;
             break;
         case COMMAND_COPY_PLAYER:
-            actor->position = D_800BBA80->actor.position;
-            actor->angles = D_800BBA80->actor.angles;
-            actor->transformValid = 0;
+            actor->position = gPlayer->actor.position;
+            actor->angles = gPlayer->actor.angles;
+            actor->transformsReady = 0;
             state->script += 4;
             break;
         case COMMAND_SHOW_USED_ITEM:
-            if (state->phase != TRACK_SKIP && D_800B796C >= 0) {
-                SHOW_ITEM(D_800BFB28[D_800B796C]);
+            if (state->phase != TRACK_SKIP && gLastUsedItemId >= 0) {
+                SHOW_ITEM(gInventoryItemNames[gLastUsedItemId]);
             }
             state->script += 36;
             break;
@@ -636,12 +617,12 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
             state->script += 52;
             break;
         case COMMAND_PLACE_PLAYER: {
-            MeshRecord52 *point = find_mesh_record_52(D_800B7960, LABEL(4));
+            MeshRecord52 *point = find_mesh_record_52(gActiveMesh, LABEL(4));
             if (point) {
-                D_800BBA80->actor.angles = point->angles;
-                D_800BBA80->actor.scale = point->scale;
-                if (D_800BBA80->actor.moveTo) {
-                    D_800BBA80->actor.moveTo(&D_800BBA80->actor, &point->position);
+                gPlayer->actor.angles = point->angles;
+                gPlayer->actor.scale = point->scale;
+                if (gPlayer->actor.moveTo) {
+                    gPlayer->actor.moveTo(&gPlayer->actor, &point->position);
                 }
             }
             state->script += 20;
@@ -650,7 +631,7 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
         case COMMAND_PLACE_ACTORS: {
             MeshRecord52 *point;
             READ_NAME(20);
-            point = find_mesh_record_52(D_800B7960, key);
+            point = find_mesh_record_52(gActiveMesh, key);
             if (point) {
                 RoomActor *other = find_actors_by_name(LABEL(4));
                 while (other) {
@@ -661,8 +642,8 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
                     }
                     other->angles = point->angles;
                     other->scale = point->scale;
-                    other->transformValid = 0;
-                    other = other->match;
+                    other->transformsReady = 0;
+                    other = other->matchNext;
                 }
             }
             state->script += 36;
@@ -690,7 +671,7 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
                     node_detach(state->shadow);
                     node_attach_child(actor, state->joints[cmd[1]], state->shadow);
                     object_compute_radius(actor);
-                    actor->transformValid = 0;
+                    actor->transformsReady = 0;
                     object_build_transforms(actor);
                 }
             }
@@ -703,12 +684,12 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
                 PLAYER_ACTOR->moveTo(PLAYER_ACTOR, &actor->position);
             }
             /* Refresh both motion samples after an instantaneous move. */
-            PLAYER_ACTOR->transformValid = 0;
-            if (!PLAYER_ACTOR->transformValid) {
+            PLAYER_ACTOR->transformsReady = 0;
+            if (!PLAYER_ACTOR->transformsReady) {
                 object_build_transforms(PLAYER_ACTOR);
             }
             object_update_motion(PLAYER_ACTOR);
-            PLAYER_ACTOR->motionValid = 0;
+            PLAYER_ACTOR->motionReady = 0;
             object_update_motion(PLAYER_ACTOR);
             state->script += 4;
             break;
@@ -722,12 +703,12 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
                 }
                 other->angles = actor->angles;
                 other->scale = actor->scale;
-                other->transformValid = 0;
+                other->transformsReady = 0;
                 object_build_transforms(other);
                 object_update_motion(other);
-                other->motionValid = 0;
+                other->motionReady = 0;
                 object_update_motion(other);
-                other = other->match;
+                other = other->matchNext;
             }
             state->script += 20;
             break;
@@ -746,33 +727,33 @@ void execute_cutscene_track(RoomActor *actor, CutsceneState *state)
                 actor->position = other->position;
                 actor->angles = other->angles;
                 actor->scale = other->scale;
-                actor->transformValid = 0;
+                actor->transformsReady = 0;
             }
             state->script += 20;
             break;
         }
         case COMMAND_PLAY_MUSIC: {
             s32 id = SIGNED(1);
-            if (D_800BFB80) {
-                retire_music_buffer(D_800BFB80, D_800B3280, 0);
-                D_800BFB80 = NULL;
-                D_800B3280 = 0;
-                D_800BBB10 = -1;
+            if (gSongData) {
+                retire_music_buffer(gSongData, gSongHandle, 0);
+                gSongData = NULL;
+                gSongHandle = 0;
+                gScriptMusicTrack = -1;
             }
-            D_800BFB80 = resource_allocate_high(D_80086630[id].end - D_80086630[id].start);
-            if (D_800BFB80) {
-                resource_rom_transfer(D_80086630[id].start, D_800BFB80,
-                                      D_80086630[id].end - D_80086630[id].start);
-                defer_music_start(D_800BFB80, &D_800B3280);
-                D_800B3280 = 0;
-                D_800BBB10 = id;
+            gSongData = resource_allocate_high(gSongTable[id].end - gSongTable[id].start);
+            if (gSongData) {
+                resource_rom_transfer(gSongTable[id].start, gSongData,
+                                      gSongTable[id].end - gSongTable[id].start);
+                defer_music_start(gSongData, &gSongHandle);
+                gSongHandle = 0;
+                gScriptMusicTrack = id;
             }
             state->script += 4;
             break;
         }
         case COMMAND_SET_BACKGROUND:
-            D_800BB0A0 = SHORT(2);
-            D_800B2E40 = resource_load_secondary(D_800C0D88, LABEL(4));
+            gHorizonOffset = SHORT(2);
+            gHorizonSprite = resource_load_secondary(gResourceCatalog, LABEL(4));
             state->script += 20;
             break;
         case COMMAND_LOOP_CLIP:

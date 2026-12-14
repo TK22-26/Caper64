@@ -1,15 +1,15 @@
 #include "scheduler.h"
+#include "startup.h"
 
-void run_title_loop(void *argument);
-extern Thread D_800C04F8;
-extern char *D_800BFB20;
+extern Thread gGameThread;
+extern char *gDemoCutscene;
 
 void run_initial_thread(void *arg)
 {
     if (initialize_video_scheduler()) {
         /* The title thread's stack grows down from the demo name slot. */
-        initialize_thread(&D_800C04F8, 2, run_title_loop, arg, &D_800BFB20, 10);
-        start_thread(&D_800C04F8);
+        initialize_thread(&gGameThread, 2, run_title_loop, arg, &gDemoCutscene, 10);
+        start_thread(&gGameThread);
         set_thread_priority(NULL, 1);
         for (;;) {}
     }

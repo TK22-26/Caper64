@@ -10,8 +10,8 @@ void relocate_sequence_table(SequenceTable *source)
     if (table->relocated & 1) {
         return;
     }
-    if (!D_800B0698) {
-        D_800B0698 = table;
+    if (!gSequenceTable) {
+        gSequenceTable = table;
     }
     table->relocated = 1;
     table->data = NULL;

@@ -97,6 +97,10 @@ The full build gets the header, boot firmware, signal processor programs, remain
 
 The [source index](config/modules.json) groups all 931 functions by subsystem. Within each group, functions follow their cartridge address order. For example, [episode saves](src/saves/), [Controller Pak menus](src/pak_menu/) and the [Pak file system](src/os_pak/) are separate groups. Use the same groups in the tracker.
 
+[Named symbols](config/aliases.json) connect the source to the address map. For example, `gPlayer` is entry 4 in `gActorGroups`. Its label `D_800BBA80` gives the USA 1.1 address. The [address map](config/globals.json) gives `800BBA20` for USA 1.0. The same names appear in the linked ELF for either revision. A single address can have two names when it marks the end of one resource and the beginning of the next.
+
+For a short example, [packing an episode save](src/saves/pack_episode_save.c) shows how elapsed ticks become seconds. To follow the title screen timeout, see how [run_menu_pages](src/menus/run_menu_pages.c) passes the result through [open_title_menu](src/menus/open_title_menu.c) to [the title loop](src/presentation/run_title_loop.c), which starts a demo. The [scene layouts](include/scene_types.h) describe how scripts, collision and rendering share actors and joints.
+
 C files live in `matching/src/<module>/<name>.c`. [Shared declarations](include/) describe the MIPS ABI and the recovered game structures. [Assembly sources](asm/) include startup, hardware services and hand-scheduled routines. The [layout](config/layout.json), [data symbols](config/globals.json) and [constant assignments](config/tables.json) cover both versions.
 
 ```sh

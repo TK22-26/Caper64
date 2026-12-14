@@ -10,9 +10,9 @@ void steer_camera_relative(RoomActor *actor, RoomPlayerState *state)
     vector.y = state->steeringYaw;
     vector.z = 0;
     euler_rotation_q12(&vector, &matrix);
-    stick.x = D_800BFB50.x;
+    stick.x = gPad.x;
     stick.y = 0;
-    stick.z = -D_800BFB50.y;
+    stick.z = -gPad.y;
     transform_q12(&matrix, &stick, &stick);
     square_components(&stick, &squares);
     magnitude = squares.x + squares.y + squares.z;
@@ -68,7 +68,7 @@ void steer_camera_relative(RoomActor *actor, RoomPlayerState *state)
             state->finishOnWrap = 0;
             animation_apply_frame(actor, state->joints, state->rest, 0, NULL);
             state->steeringYaw = state->cameraYaw;
-            actor->transformValid = 0;
+            actor->transformsReady = 0;
         }
         actor->velocity.x = 0;
         actor->velocity.y = 0;

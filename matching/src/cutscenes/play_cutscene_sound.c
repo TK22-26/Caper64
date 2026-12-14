@@ -1,4 +1,5 @@
 #include "room_cinema.h"
+#include "sound_source.h"
 
 void play_cutscene_sound(CutsceneActor *actor, u16 effect)
 {

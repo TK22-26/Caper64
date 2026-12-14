@@ -11,21 +11,21 @@ typedef struct {
     u8 pulse;
 } PiTiming;
 
-extern PiTiming D_800BB77C;
-extern PiTiming D_800B33A4;
+extern PiTiming gPiDomain1Timing;
+extern PiTiming gPiDomain2Timing;
 
 static __inline__ void read_domain_timings(void)
 {
-    D_800BB77C.type = 7;
-    D_800B33A4.type = 7;
-    D_800BB77C.latency = PI_LATENCY_1;
-    D_800BB77C.pulse = PI_PULSE_1;
-    D_800BB77C.pageSize = PI_PAGE_1;
-    D_800BB77C.release = PI_RELEASE_1;
-    D_800B33A4.latency = PI_LATENCY_2;
-    D_800B33A4.pulse = PI_PULSE_2;
-    D_800B33A4.pageSize = PI_PAGE_2;
-    D_800B33A4.release = PI_RELEASE_2;
+    gPiDomain1Timing.type = 7;
+    gPiDomain2Timing.type = 7;
+    gPiDomain1Timing.latency = PI_LATENCY_1;
+    gPiDomain1Timing.pulse = PI_PULSE_1;
+    gPiDomain1Timing.pageSize = PI_PAGE_1;
+    gPiDomain1Timing.release = PI_RELEASE_1;
+    gPiDomain2Timing.latency = PI_LATENCY_2;
+    gPiDomain2Timing.pulse = PI_PULSE_2;
+    gPiDomain2Timing.pageSize = PI_PAGE_2;
+    gPiDomain2Timing.release = PI_RELEASE_2;
 }
 
 #endif

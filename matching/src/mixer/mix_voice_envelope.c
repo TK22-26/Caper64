@@ -1,7 +1,7 @@
 #include "common.h"
 #include "sequence/mixer.h"
 
-extern s16 D_80090550[];
+extern s16 gMixerGainTable[];
 
 AudioCommand *mix_voice_envelope(PhysicalVoice *source, s16 *out, s16 *aux, s32 count,
                                  AudioCommand *commands)
@@ -16,11 +16,11 @@ AudioCommand *mix_voice_envelope(PhysicalVoice *source, s16 *out, s16 *aux, s32 
     cursor = resample_voice_block(voice, out, cursor);
     if (voice->envelope.first) {
         voice->envelope.first = 0;
-        voice->envelope.leftTarget = (voice->envelope.volume * D_80090550[voice->envelope.pan]) >> 15;
+        voice->envelope.leftTarget = (voice->envelope.volume * gMixerGainTable[voice->envelope.pan]) >> 15;
         voice->envelope.leftStep = compute_gain_step(
             voice->envelope.left, voice->envelope.leftTarget,
             voice->envelope.duration, &voice->envelope.leftFraction);
-        voice->envelope.rightTarget = (voice->envelope.volume * D_80090550[127 - voice->envelope.pan]) >> 15;
+        voice->envelope.rightTarget = (voice->envelope.volume * gMixerGainTable[127 - voice->envelope.pan]) >> 15;
         voice->envelope.rightStep = compute_gain_step(
             voice->envelope.right, voice->envelope.rightTarget,
             voice->envelope.duration, &voice->envelope.rightFraction);

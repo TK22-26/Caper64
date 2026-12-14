@@ -1,8 +1,9 @@
 #include "scene_object.h"
+#include "scene_view.h"
 
 void object_sort_list_b(void)
 {
-    SceneObject *first = (SceneObject *)D_800BB038[0];
+    SceneObject *first = (SceneObject *)gItemPreviewList[0];
     SceneObject *object;
 
     for (object = first; object; object = object->listNext) {

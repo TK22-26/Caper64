@@ -3,132 +3,24 @@
 
 #include "heap.h"
 #include "scene_lists.h"
-#include "basis.h"
+#include "scene_types.h"
 
-typedef struct SceneObject SceneObject;
-typedef struct ObjectWatch ObjectWatch;
-typedef struct SceneNode SceneNode;
-typedef void (*SceneUpdate)(SceneObject *);
-typedef s32 (*SceneContact)(SceneObject *, SceneObject *);
-typedef void (*ScenePosition)(SceneObject *, Vector3 *);
+extern ObjectWatch gObjectUpdateWatch;
+extern s32 gStopObjectUpdates;
 
-struct ObjectWatch {
-    SceneObject *target;
-    void (*notify)(SceneObject *, ObjectWatch *);
-    ObjectWatch *previous;
-    ObjectWatch *next;
-};
+/* The manager allocates variable-size objects with a shared SceneObject prefix. */
+void *object_create(SceneObject **list, s32 type, SceneUpdate update, SceneContact contact,
+                    SceneUpdate release, ScenePosition moveTo, u32 extraBytes);
+void object_destroy(void *instance);
 
-struct SceneObject {
-    u32 attributes;
-    s32 type;
-    s32 id;
-    Vector3 position;
-    Vector3 velocity;
-    Vector3 angles;
-    Vector3 scale;
-    u32 radius;
-    s32 hidden;
-    u32 transformsReady;
-    u32 moving;
-    s32 paused;
-    SceneNode *roots;
-    SceneNode *nodes;
-    SceneObject **list;
-    SceneObject *listPrevious;
-    SceneObject *listNext;
-    SceneObject *groupPrevious;
-    SceneObject *groupNext;
-    SceneObject *parent;
-    SceneObject *previousSibling;
-    SceneObject *nextSibling;
-    SceneObject *children;
-    SceneObject *previous;
-    SceneObject *next;
-    u32 flags;
-    SceneObject *sortNext;
-    SceneUpdate update;
-    SceneContact contact;
-    SceneUpdate release;
-    ScenePosition moveTo;
-    ObjectWatch *watchers;
-    s32 brightness;
-};
-
-typedef struct {
-    Vector3 center;
-    s32 radius;
-} SphereEnclosure;
-
-typedef struct {
-    Vector3 center, extent;
-    Basis axes;
-} BoxEnclosure;
-
-typedef struct {
-    Vector3 center;
-    Vector3 velocity;
-} TransformedSphere;
-
-typedef struct {
-    Basis transform;
-    Vector3 velocity;
-} TransformedBox;
-
-/* The motion pass tests both counts together with a single word load.
- * The enclosure renderer reads the two halfwords independently. */
-typedef union {
-    struct {
-        u16 sphereCount, boxCount;
-    } byShape;
-    u32 packed;
-} EnclosureCounts;
-
-typedef struct ModelList ModelList;
-
-typedef struct {
-    ModelList *display[4];
-    SphereEnclosure *spheres;
-    BoxEnclosure *boxes;
-    Vector3 offset;
-    u32 flags;
-    EnclosureCounts counts;
-    u32 radius;
-    u16 segmentCount, reserved32;
-    void *segments[0];
-} NodeData;
-
-struct SceneNode {
-    u32 packed[16];
-    void *segmentBase;
-    void **segment;
-    SceneObject *owner;
-    SceneNode *parent;
-    SceneNode *sibling;
-    SceneNode *children;
-    SceneNode *previous;
-    SceneNode *next;
-    Vector3 translation;
-    Vector3 rotation;
-    Vector3 scale;
-    u32 flags;
-    NodeData *data;
-    void **buffer;
-    u32 reserved90;
-    Basis transform;
-    TransformedSphere *spheres;
-    TransformedBox *boxes;
-    u32 reservedDC;
-};
-
-extern ObjectWatch D_80095BE8;
-extern s32 D_800BFDA8;
-extern SceneObject *D_800BBA70[];
+typedef void (*AnimationSound)(SceneObject *, u16);
+void animation_apply_frame(SceneObject *actor, SceneNode **nodes, AnimationClip *clip,
+                           u32 target, AnimationSound sound);
+void animation_seek_frame(SceneNode **nodes, AnimationClip *clip, u32 target);
 
 void scaled_rotation_q12(Vector3 *angles, Vector3 *scale, Basis *dest);
 void diagonal_scale_basis(Vector3 *scale, Basis *dest);
 void pack_basis(Basis *matrix, void *packed);
-u32 length_int3(Vector3 *point);
 void node_build_transforms(SceneNode *first, Basis *parent, Basis *parentScale);
 void object_build_transforms(SceneObject *object);
 s32 node_allocate_buffers(SceneNode *node);
@@ -149,7 +41,17 @@ s32 object_sort_visible(SceneObject *first);
 void object_watch(SceneObject *object, ObjectWatch *watch);
 void object_unwatch(ObjectWatch *watch);
 void object_watch_successor(SceneObject *object, ObjectWatch *watch);
-void object_destroy(SceneObject *object);
 void object_unparent(SceneObject *object);
+
+void node_set_flag(SceneNode *node, s32 enabled);
+void node_set_tree_flag(SceneNode *node, s32 enabled);
+void object_destroy_all(SceneObject **head);
+void object_pause_group(SceneObject *except, s32 group);
+void object_resume_all(void);
+void object_update_one(SceneObject *object);
+void object_set_update(SceneObject *object, SceneUpdate update);
+
+void object_update_all(void);
+void emit_model_list(SceneNode *node, void *commands);
 
 #endif

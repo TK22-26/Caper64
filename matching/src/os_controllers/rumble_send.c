@@ -3,7 +3,7 @@
 
 s32 rumble_send(Pak *pak, s32 enabled)
 {
-    PakBlock *request = (PakBlock *)&RUMBLE_BUFFERS[pak->port];
+    PakBlock *request = (PakBlock *)&gRumbleBuffers[pak->port];
     s32 i;
     s32 result;
 
@@ -11,15 +11,15 @@ s32 rumble_send(Pak *pak, s32 enabled)
         return PAK_INVALID;
     }
     acquire_serial_lock();
-    RUMBLE_BUFFERS[pak->port].status = 1;
+    gRumbleBuffers[pak->port].status = 1;
     request = (PakBlock *)((u8 *)request + pak->port);
     for (i = 0; i < PAK_BLOCK_SIZE; i++) {
         request->data[i] = enabled;
     }
-    PAD_COMMAND = PAD_END;
-    serial_start_dma(DMA_WRITE, &RUMBLE_BUFFERS[pak->port]);
+    gLastPadCommand = PAD_END;
+    serial_start_dma(DMA_WRITE, &gRumbleBuffers[pak->port]);
     receive_message(pak->queue, NULL, BLOCK);
-    serial_start_dma(DMA_READ, &RUMBLE_BUFFERS[pak->port]);
+    serial_start_dma(DMA_READ, &gRumbleBuffers[pak->port]);
     receive_message(pak->queue, NULL, BLOCK);
     result = request->rx & 0xC0;
     if (!result) {

@@ -3,8 +3,10 @@
 #include "room_script.h"
 #include "room_motion.h"
 #include "sdk/controllers.h"
+#include "scene_query.h"
+#include "sequence/playback.h"
 
-extern PadInput D_800BFB50;
+extern PadInput gPad;
 enum { PAD_LEFT = 0x200, PAD_RIGHT = 0x100, PAD_TURN = PAD_LEFT | PAD_RIGHT };
 
 enum {
@@ -13,24 +15,14 @@ enum {
     LEFT_TOP = CATCH_LEFT_FIRST + CATCH_STACK_LIMIT - 1
 };
 
-extern Basis D_80094DE0;
-extern RoomActor *D_800BBA70[], *D_800BBA98;
-extern s32 D_800BAF78, D_800BBA10;
-extern u32 D_800849A4[], D_800849A8;
-
-RoomActor *visit_object_groups(RoomActor *actor, u32 *groups, u32 count,
-                               RoomContact handler, u32 *flags);
-void enable_prop_toss(ThrowingActor *self);
-void disable_prop_toss(ThrowingActor *self);
-void begin_courage_boost(void);
-s32 abs(s32 value);
-s32 music_count_handle(s32 handle);
-void begin_catch_fade(RoomActor *actor, CatchState *state);
-void finish_catch_round(RoomActor *actor, CatchState *state);
+extern Basis gCatchView;
+extern RoomActor *gFallingPropHead;
+extern s32 gCatchIntroTimer, gCatchTimer;
+extern u32 gCatchContactGroups[], gCatchContactGroupCount;
 
 #define POSE(clip, frame) { \
-    animation_apply_frame(actor, (void **)state->joints, state->clip, state->frame, NULL); \
-    actor->transformValid = 0; \
+    animation_apply_frame(actor, state->joints, state->clip, state->frame, NULL); \
+    actor->transformsReady = 0; \
 }
 
 #define REACTION(active, clip, frame) { \
@@ -70,42 +62,42 @@ void tick_catch_round(Catcher *catcher)
     u32 flags;
     s32 piece;
 
-    if (actor->suspended) {
+    if (actor->parent) {
         return;
     }
     switch (state->phase) {
     case 0:
-        if (D_800B2E44) {
+        if (gFadeFramesLeft) {
             break;
         }
-        D_800BBA80->actor.hidden = 1;
+        gPlayer->actor.hidden = 1;
         update_listener_position(&state->camera->eye);
-        oriented_camera_pose_q12(&D_80094DE0, &state->camera->eye,
+        oriented_camera_pose_q12(&gCatchView, &state->camera->eye,
                                  &state->camera->target, &state->camera->up);
         change_clip_planes(state->camera->fieldOfView, state->camera->nearClip,
-                           state->camera->farClip, D_800BB7F0);
-        update_listener_orientation(&D_80094DE0);
-        D_800B328C = state->camera->background[0];
-        D_800C02C0 = state->camera->background[1];
-        D_800B329C = state->camera->background[2];
-        D_800BB000 = state->camera->fogRange;
-        D_800B2FD0 = state->camera->fogDistance;
-        D_800C15D0 = state->camera->fog[0];
-        D_800BAFEC = state->camera->fog[1];
-        D_800BB0B1 = state->camera->fog[2];
-        SET_LIGHT_COLOR(D_800849D0.ambient, state->camera->ambient);
-        SET_LIGHT_COLOR(D_800849D0.lights[0].color, state->camera->color[0]);
-        SET_LIGHT_DIRECTION(D_800849D0.lights[0], state->camera->direction[0]);
-        SET_LIGHT_COLOR(D_800849D0.lights[1].color, state->camera->color[1]);
-        SET_LIGHT_DIRECTION(D_800849D0.lights[1], state->camera->direction[1]);
-        SET_LIGHT_COLOR(D_800849D0.lights[2].color, state->camera->color[2]);
-        SET_LIGHT_DIRECTION(D_800849D0.lights[2], state->camera->direction[2]);
-        D_800C02C8[0] = &D_80094DE0;
+                           state->camera->farClip, gRoomViewport);
+        update_listener_orientation(&gCatchView);
+        gBackgroundRed = state->camera->background[0];
+        gBackgroundGreen = state->camera->background[1];
+        gBackgroundBlue = state->camera->background[2];
+        gFogStart = state->camera->fogRange;
+        gFogEnd = state->camera->fogDistance;
+        gEnvironmentRed = state->camera->fog[0];
+        gEnvironmentGreen = state->camera->fog[1];
+        gEnvironmentBlue = state->camera->fog[2];
+        SET_LIGHT_COLOR(gSceneLighting.ambient, state->camera->ambient);
+        SET_LIGHT_COLOR(gSceneLighting.lights[0].color, state->camera->color[0]);
+        SET_LIGHT_DIRECTION(gSceneLighting.lights[0], state->camera->direction[0]);
+        SET_LIGHT_COLOR(gSceneLighting.lights[1].color, state->camera->color[1]);
+        SET_LIGHT_DIRECTION(gSceneLighting.lights[1], state->camera->direction[1]);
+        SET_LIGHT_COLOR(gSceneLighting.lights[2].color, state->camera->color[2]);
+        SET_LIGHT_DIRECTION(gSceneLighting.lights[2], state->camera->direction[2]);
+        gActiveCamera[0] = &gCatchView;
 
         state->target = spawn_prop_toss(&state->toss);
         actor->hidden = 0;
-        D_800B3288->hidden = 1;
-        for (item = D_800BBA70[12]; item; item = item->next) {
+        gItemPreview->hidden = 1;
+        for (item = gActorGroups[12]; item; item = item->groupNext) {
             RoomScriptState *script = &((RoomScriptActor *)item)->state;
 
             if (script->timer) {
@@ -113,45 +105,45 @@ void tick_catch_round(Catcher *catcher)
                 script->timer = 0;
             }
         }
-        D_800B2E44 = 12;
-        D_800B2FC4 = 0xFF0000;
-        D_800BAFE0 = 0;
-        D_800C0BA2 = 0;
-        D_800BB16C = 0;
-        D_800BFB68 = 0;
-        D_800BB098 = -D_800B2FC4 / D_800B2E44;
+        gFadeFramesLeft = 12;
+        gFadeAlphaQ16 = 0xFF0000;
+        gFadeRed = 0;
+        gFadeGreen = 0;
+        gFadeBlue = 0;
+        gFadeAlpha = 0;
+        gFadeStepQ16 = -gFadeAlphaQ16 / gFadeFramesLeft;
         state->phase = 1;
         break;
     case 1:
-        if (!D_800B2E44) {
-            D_800BB014 = 1;
-            D_800BAF78 = 20;
-            D_800BBA10 = ROUND_FRAMES;
+        if (!gFadeFramesLeft) {
+            gHudMode = 1;
+            gCatchIntroTimer = 20;
+            gCatchTimer = ROUND_FRAMES;
             play_sound_effect(NULL, 0x87, 0, 4096);
             state->phase = 2;
         }
         break;
     case 2:
-        if (--D_800BAF78 == 0) {
-            D_800C06C0 = music_start_song(D_800C15AC);
-            D_800BBA10 = ROUND_FRAMES;
+        if (--gCatchIntroTimer == 0) {
+            gCatchSongHandle = music_start_song(gCatchSongData);
+            gCatchTimer = ROUND_FRAMES;
             state->phase = 3;
             enable_prop_toss(state->target);
-            D_800BAF78 = 1;
+            gCatchIntroTimer = 1;
         }
         break;
     case 3:
-        if (D_800BBA10 == ROUND_FRAMES - 20) {
-            D_800BAF78 = 0;
+        if (gCatchTimer == ROUND_FRAMES - 20) {
+            gCatchIntroTimer = 0;
         }
-        visit_object_groups(actor, D_800849A4, D_800849A8, filter_catch_contact, &flags);
+        visit_object_groups(actor, gCatchContactGroups, gCatchContactGroupCount, filter_catch_contact, &flags);
 
-        if (abs(D_800BFB50.x) > 8) {
+        if (abs(gPad.x) > 8) {
             angles.x = 0;
             angles.y = actor->angles.y;
             angles.z = 0;
             euler_rotation_q12(&angles, &matrix);
-            point.x = D_800BFB50.x / 4;
+            point.x = gPad.x / 4;
             point.y = 0;
             point.z = 0;
             transform_q12(&matrix, &point, &point);
@@ -162,15 +154,15 @@ void tick_catch_round(Catcher *catcher)
                 actor->position.x = point.x;
                 actor->position.y = point.y;
                 actor->position.z = point.z;
-            } else if (D_800BFB50.x >= 0) {
+            } else if (gPad.x >= 0) {
                 actor->position = state->rightLimit;
             } else {
                 actor->position = state->leftLimit;
             }
-            actor->transformValid = 0;
+            actor->transformsReady = 0;
         }
-        if (D_800BFB50.buttons & PAD_TURN) {
-            if (D_800BFB50.buttons & PAD_LEFT) {
+        if (gPad.buttons & PAD_TURN) {
+            if (gPad.buttons & PAD_LEFT) {
                 if (state->motion > 0) {
                     state->speed = 0;
                     state->motion = 0;
@@ -211,19 +203,19 @@ void tick_catch_round(Catcher *catcher)
                 actor->position.x = point.x;
                 actor->position.y = point.y;
                 actor->position.z = point.z;
-            } else if (D_800BFB50.buttons & PAD_RIGHT) {
+            } else if (gPad.buttons & PAD_RIGHT) {
                 actor->position = state->rightLimit;
             } else {
                 actor->position = state->leftLimit;
             }
-            actor->transformValid = 0;
+            actor->transformsReady = 0;
         }
         REACTION(caughtRight, rightCatch, rightFrame);
         REACTION(caughtLeft, leftCatch, leftFrame);
         REACTION(headHit, headClip, headFrame);
 
         if (state->frame >= ROUND_FRAMES) {
-            if (!D_800BBA98) {
+            if (!gFallingPropHead) {
                 if (state->leftCount >= CATCH_STACK_LIMIT && state->rightCount >= CATCH_STACK_LIMIT) {
                     begin_courage_boost();
                 }
@@ -247,7 +239,7 @@ void tick_catch_round(Catcher *catcher)
             }
         } else {
             state->frame++;
-            D_800BBA10--;
+            gCatchTimer--;
             if (state->frame >= ROUND_FRAMES) {
                 disable_prop_toss(state->target);
             }
@@ -293,7 +285,7 @@ void tick_catch_round(Catcher *catcher)
         }
         break;
     case 9:
-        if (!D_800B2E44) {
+        if (!gFadeFramesLeft) {
             finish_catch_round(actor, state);
         }
         break;

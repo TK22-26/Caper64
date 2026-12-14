@@ -1,13 +1,13 @@
 /* Recover the header and find the address-ordered insertion point.
  * a1 is the lower free block, v0 the upper one. */
-    lui     $t1, %hi(D_800BB870)
-    lw      $t1, %lo(D_800BB870)($t1)
+    lui     $t1, %hi(gHeapAllocationCount)
+    lw      $t1, %lo(gHeapAllocationCount)($t1)
     addu    $a1, $zero, $zero
     addiu   $t1, $t1, -1
-    lui     $at, %hi(D_800BB870)
-    sw      $t1, %lo(D_800BB870)($at)
-    lui     $v0, %hi(D_800C0E0C)
-    lw      $v0, %lo(D_800C0E0C)($v0)
+    lui     $at, %hi(gHeapAllocationCount)
+    sw      $t1, %lo(gHeapAllocationCount)($at)
+    lui     $v0, %hi(gHeapFreeList)
+    lw      $v0, %lo(gHeapFreeList)($v0)
     addiu   $a0, $a0, -16
     b       .Lreturn_find
      lw     $a2, 0($a0)
@@ -36,8 +36,8 @@
     b       .Lreturn_upper
      addu   $a0, $a1, $zero
 .Lreturn_head:
-    lui     $at, %hi(D_800C0E0C)
-    sw      $a0, %lo(D_800C0E0C)($at)
+    lui     $at, %hi(gHeapFreeList)
+    sw      $a0, %lo(gHeapFreeList)($at)
 .Lreturn_upper:
     beqz    $v0, .Lreturn_done
      addu   $v1, $a2, $a0

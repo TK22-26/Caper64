@@ -7,15 +7,15 @@ void destroy_system_thread(Thread *thread)
     u32 mask = disable_interrupts();
 
     if (thread == NULL) {
-        thread = RUNNING_THREAD;
+        thread = gRunningThread;
     } else if (thread->state != THREAD_STOPPED) {
         detach_thread(thread->queue, thread);
     }
 
-    if (ACTIVE_THREADS == thread) {
-        ACTIVE_THREADS = thread->activeNext;
+    if (gActiveThreads == thread) {
+        gActiveThreads = thread->activeNext;
     } else {
-        prev = ACTIVE_THREADS;
+        prev = gActiveThreads;
         while (prev->priority != -1) {
             if (prev->activeNext == thread) {
                 prev->activeNext = thread->activeNext;
@@ -24,7 +24,7 @@ void destroy_system_thread(Thread *thread)
             prev = prev->activeNext;
         }
     }
-    if (thread == RUNNING_THREAD) {
+    if (thread == gRunningThread) {
         dispatch_thread();
     }
     restore_interrupts(mask);

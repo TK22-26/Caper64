@@ -1,11 +1,10 @@
 #include "geometry.h"
 #include "room_catch.h"
 #include "props.h"
+#include "sound_source.h"
 
-extern const char *D_80089EA0[];
-extern s32 D_80089EB8[];
-s32 catch_target_height(Catcher *catcher);
-s32 random_below(s32 limit);
+extern const char *gTossModelKeys[];
+extern s32 gTossSoundIds[];
 
 void tick_prop_toss(RoomActor *actor) {
     TossState *state = (TossState *)(actor + 1);
@@ -13,19 +12,19 @@ void tick_prop_toss(RoomActor *actor) {
     RoomPoint target;
     s32 height, time;
 
-    if (!actor->suspended && state->canToss && state->clip != NULL) {
-        animation_apply_frame(actor, (void **)state->joints, state->clip, state->frame, NULL);
-        actor->transformValid = 0;
+    if (!actor->parent && state->canToss && state->clip != NULL) {
+        animation_apply_frame(actor, state->joints, state->clip, state->frame, NULL);
+        actor->transformsReady = 0;
         state->frame++;
         if ((state->frame == 1) | (state->frame == 10)) {
             if (state->frame == 10) {
-                setup.position.x = state->joints[4]->worldX / 4096;
-                setup.position.y = state->joints[4]->worldY / 4096;
-                setup.position.z = state->joints[4]->worldZ / 4096;
+                setup.position.x = state->joints[4]->transform.row[3][0] / 4096;
+                setup.position.y = state->joints[4]->transform.row[3][1] / 4096;
+                setup.position.z = state->joints[4]->transform.row[3][2] / 4096;
             } else {
-                setup.position.x = state->joints[5]->worldX / 4096;
-                setup.position.y = state->joints[5]->worldY / 4096;
-                setup.position.z = state->joints[5]->worldZ / 4096;
+                setup.position.x = state->joints[5]->transform.row[3][0] / 4096;
+                setup.position.y = state->joints[5]->transform.row[3][1] / 4096;
+                setup.position.z = state->joints[5]->transform.row[3][2] / 4096;
             }
 
             target.x = state->highPoint.x - state->lowPoint.x;
@@ -39,9 +38,9 @@ void tick_prop_toss(RoomActor *actor) {
             setup.velocity.y = 0x33000;
             setup.velocity.z = ((target.z - setup.position.z) << 12) / time;
             /* Retail leaves the three angle words at sp+0x24 untouched. */
-            setup.model = D_80089EA0[random_below(6)];
+            setup.model = gTossModelKeys[random_below(6)];
             spawn_falling_prop(&setup);
-            play_sound_effect(actor, D_80089EB8[random_below(6)], 0, 4096);
+            play_sound_effect(actor, gTossSoundIds[random_below(6)], 0, 4096);
         }
         if (state->frame >= state->clip->frameCount) {
             state->frame = 0;

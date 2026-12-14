@@ -9,7 +9,4 @@ enum {
     PAD_TURN = PAD_LEFT | PAD_RIGHT
 };
 
-void square_components(RoomPoint *point, RoomPoint *squares);
-f32 sqrtf(f32 value);
-
 #endif

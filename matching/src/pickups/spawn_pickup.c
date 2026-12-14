@@ -1,7 +1,6 @@
 #include "room_models.h"
-
-s32 item_held(const char *name);
-void check_pickup(RoomPickup *pickup);
+#include "game_strings.h"
+#include "room_inventory.h"
 
 RoomPickup *spawn_pickup(RoomSpawn *spawn)
 {
@@ -9,13 +8,13 @@ RoomPickup *spawn_pickup(RoomSpawn *spawn)
     RoomPickup *pickup;
 
     if (!item_held(spawn->model)) {
-        model = resource_load_models(D_800C0D88, spawn->model);
+        model = resource_load_models(gResourceCatalog, spawn->model);
         if (model) {
-            pickup = object_create(D_800BBB18, 6, (RoomUpdate)check_pickup, NULL,
+            pickup = object_create(gRoomActorList, 6, (RoomUpdate)check_pickup, NULL,
                                    NULL, NULL, sizeof(RoomPickup) - sizeof(RoomActor)
                                    + model->jointCount * sizeof(void *));
             if (pickup) {
-                if (resource_populate_nodes(D_800C0D88, &pickup->actor, model, pickup->joints, NULL)) {
+                if (resource_populate_nodes(gResourceCatalog, &pickup->actor, model, pickup->joints, NULL)) {
                     copy_string(pickup->name, spawn->model);
                     pickup->radius = spawn->value;
                     pickup->actor.position = spawn->position;

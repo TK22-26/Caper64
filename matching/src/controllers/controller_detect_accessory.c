@@ -1,8 +1,9 @@
 #include "common.h"
 #include "scheduler.h"
 #include "sdk/pfs.h"
+#include "game_controller.h"
 
-extern PadStatus D_80095740[4];
+extern PadStatus gControllerStatus[4];
 
 enum { PAD_MISSING, PAD_UNKNOWN, PAD_STANDARD, PAD_RUMBLE, PAD_TRANSFER };
 
@@ -12,16 +13,16 @@ s32 controller_detect_accessory(s32 port, s32 skipPak)
     s32 type = PAD_MISSING;
 
     controller_lock_serial();
-    request_pad_query(&D_800956E8);
-    receive_message(&D_800956E8, NULL, BLOCK);
-    read_pad_status(D_80095740);
-    if (!(D_80095740[port].error & 8) && (D_80095740[port].type & 0x1F07) == 5) {
+    request_pad_query(&gControllerSerialQueue);
+    receive_message(&gControllerSerialQueue, NULL, BLOCK);
+    read_pad_status(gControllerStatus);
+    if (!(gControllerStatus[port].error & 8) && (gControllerStatus[port].type & 0x1F07) == 5) {
         type = PAD_STANDARD;
-        if (!skipPak && pfs_initialize(&D_800956E8, &pak, port) == PAK_WRONG_DEVICE) {
+        if (!skipPak && pfs_initialize(&gControllerSerialQueue, &pak, port) == PAK_WRONG_DEVICE) {
             type = PAD_UNKNOWN;
-            if (rumble_initialize(&D_800956E8, &pak, port) == 0) {
+            if (rumble_initialize(&gControllerSerialQueue, &pak, port) == 0) {
                 type = PAD_RUMBLE;
-            } else if (transfer_pak_initialize(&D_800956E8, &pak, port) == 0) {
+            } else if (transfer_pak_initialize(&gControllerSerialQueue, &pak, port) == 0) {
                 type = PAD_TRANSFER;
             }
         }

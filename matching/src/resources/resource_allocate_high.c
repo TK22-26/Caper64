@@ -1,4 +1,5 @@
 #include "heap.h"
+#include "sdk/interrupts.h"
 
 void *resource_allocate_high(u32 bytes)
 {

@@ -3,8 +3,8 @@
 
 void initialize_synth(AudioSynth *synth, AudioConfig *config)
 {
-    if (AUDIO_SYNTH == NULL) {
-        AUDIO_SYNTH = synth;
+    if (gAudioSynth == NULL) {
+        gAudioSynth = synth;
         audio_synth_initialize(synth, config);
     }
 }

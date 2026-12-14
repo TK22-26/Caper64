@@ -1,8 +1,8 @@
 #include "display_list.h"
 #include "screen_graphics.h"
 
-extern void *D_800B5874, *D_800BB0EC;
-extern u32 D_800BFB7C;
+extern void *gAmbientLight, *gDirectionalLights;
+extern u32 gDirectionalLightCount;
 
 void emit_scene_lighting(void *ambient, void *directional, s32 count) {
     u32 i;
@@ -10,9 +10,9 @@ void emit_scene_lighting(void *ambient, void *directional, s32 count) {
     if (!count) {
         count++;
     }
-    D_800BFB7C = count;
-    D_800B5874 = ambient;
-    D_800BB0EC = directional;
+    gDirectionalLightCount = count;
+    gAmbientLight = ambient;
+    gDirectionalLights = directional;
     /* The original sequence sets lighting on both sides of a pipeline sync. */
     SET_GEOMETRY(0x20000);
     PIPE_SYNC();

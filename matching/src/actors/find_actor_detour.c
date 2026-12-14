@@ -22,7 +22,7 @@ s32 find_actor_detour(RoomFloor *floor, RoomPoint *start, RoomPoint *goal)
     waypoint.y = 0;
     waypoint.z = start->z + offset.z;
 
-    if (clip_walk_segment(D_800B2F70, floor, &next, start, &waypoint)) {
+    if (clip_walk_segment(gRoomMesh, floor, &next, start, &waypoint)) {
         nearest = 999999;
         found = 0;
         offset.x *= 4;
@@ -32,9 +32,9 @@ s32 find_actor_detour(RoomFloor *floor, RoomPoint *start, RoomPoint *goal)
             waypoint.x = start->x + offset.x;
             waypoint.y = 0;
             waypoint.z = start->z + offset.z;
-            clip_walk_segment(D_800B2F70, floor, &next, start, &waypoint);
+            clip_walk_segment(gRoomMesh, floor, &next, start, &waypoint);
             end = *goal;
-            if (!clip_walk_segment(D_800B2F70, next, &next, &waypoint, &end)) {
+            if (!clip_walk_segment(gRoomMesh, next, &next, &waypoint, &end)) {
                 distance = distance_int3(goal, &waypoint);
                 if (!found) {
                     nearest = distance;

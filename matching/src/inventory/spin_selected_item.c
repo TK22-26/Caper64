@@ -1,41 +1,41 @@
 #include "room_inventory.h"
 
-extern s32 D_800BFE18;
+extern s32 gOverlayFocalY;
 
 void spin_selected_item(ItemPreview *preview)
 {
     RoomModel *model;
 
-    if (preview->actor.suspended) {
+    if (preview->actor.parent) {
         return;
     }
-    preview->actor.transformValid = 0;
+    preview->actor.transformsReady = 0;
     preview->actor.angles.y -= 32;
-    if (preview->item == D_800C0BA4) {
+    if (preview->item == gSelectedItemId) {
         return;
     }
-    preview->item = D_800C0BA4;
+    preview->item = gSelectedItemId;
     object_clear_nodes(&preview->actor);
-    if (D_800C0BA4 == -1) {
+    if (gSelectedItemId == -1) {
         return;
     }
-    model = resource_load_models(D_800C0D88, D_800BFB28[D_800C0BA4]);
-    if (model && resource_populate_nodes(D_800C0D88, &preview->actor, model, preview->joints, NULL)) {
-        preview->actor.position.y = (-preview->actor.position.z * 60) / D_800BFE18;
-        preview->actor.transformValid = 0;
+    model = resource_load_models(gResourceCatalog, gInventoryItemNames[gSelectedItemId]);
+    if (model && resource_populate_nodes(gResourceCatalog, &preview->actor, model, preview->joints, NULL)) {
+        preview->actor.position.y = (-preview->actor.position.z * 60) / gOverlayFocalY;
+        preview->actor.transformsReady = 0;
         preview->actor.scale.x = 4096;
         preview->actor.scale.y = 4096;
         preview->actor.scale.z = 4096;
         object_compute_radius(&preview->actor);
 
-        if ((u32)preview->actor.size > 110) {
-            preview->actor.scale.x = (110u * 4096 / preview->actor.size) >> 3;
-            preview->actor.scale.y = (110u * 4096 / preview->actor.size) >> 3;
-            preview->actor.scale.z = (110u * 4096 / preview->actor.size) >> 3;
-        } else if ((u32)preview->actor.size < 36) {
-            preview->actor.scale.x = (36u * 4096 / preview->actor.size) >> 3;
-            preview->actor.scale.y = (36u * 4096 / preview->actor.size) >> 3;
-            preview->actor.scale.z = (36u * 4096 / preview->actor.size) >> 3;
+        if ((u32)preview->actor.radius > 110) {
+            preview->actor.scale.x = (110u * 4096 / preview->actor.radius) >> 3;
+            preview->actor.scale.y = (110u * 4096 / preview->actor.radius) >> 3;
+            preview->actor.scale.z = (110u * 4096 / preview->actor.radius) >> 3;
+        } else if ((u32)preview->actor.radius < 36) {
+            preview->actor.scale.x = (36u * 4096 / preview->actor.radius) >> 3;
+            preview->actor.scale.y = (36u * 4096 / preview->actor.radius) >> 3;
+            preview->actor.scale.z = (36u * 4096 / preview->actor.radius) >> 3;
         } else {
             preview->actor.scale.x = 512;
             preview->actor.scale.y = 512;

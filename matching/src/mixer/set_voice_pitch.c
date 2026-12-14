@@ -8,7 +8,7 @@ void set_voice_pitch(MixerVoice *voice, f32 pitch)
     if (voice->physical != NULL) {
         update = reserve_mixer_update();
         if (update != NULL) {
-            update->time = AUDIO_MIXER->nextTime + voice->physical->offset;
+            update->time = gAudioMixer->nextTime + voice->physical->offset;
             update->type = SET_PITCH;
             update->value.ratio = pitch;
             update->next = NULL;

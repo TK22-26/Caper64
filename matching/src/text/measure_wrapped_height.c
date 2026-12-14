@@ -1,4 +1,5 @@
 #include "screen_text.h"
+#include "game_strings.h"
 
 u32 measure_wrapped_height(ScreenFont *font, const char *text, s32 width) {
     u32 offset = 0;

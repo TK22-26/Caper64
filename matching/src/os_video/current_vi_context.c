@@ -3,5 +3,5 @@
 
 VideoContext *current_vi_context(void)
 {
-    return CURRENT_VIDEO;
+    return gCurrentVideo;
 }

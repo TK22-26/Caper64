@@ -7,7 +7,7 @@ s32 resource_populate_nodes(ResourceCatalog *catalog, SceneObject *object, Model
     s32 failed = 0;
     u32 i;
 
-    for (i = 0; !failed && i < tree->count; i++) {
+    for (i = 0; !failed && i < tree->jointCount; i++) {
         s32 parent = tree->joints[i] >> 24;
         NodeData *data = (NodeData *)((u8 *)tree + (tree->joints[i] & MODEL_OFFSET));
         SceneNode *node = node_create(data);
@@ -29,7 +29,7 @@ s32 resource_populate_nodes(ResourceCatalog *catalog, SceneObject *object, Model
         }
     }
     if (failed) {
-        for (i = 0; i < tree->count; i++) {
+        for (i = 0; i < tree->jointCount; i++) {
             if (nodes[i]) {
                 node_detach(nodes[i]);
                 node_destroy(nodes[i]);
@@ -37,8 +37,8 @@ s32 resource_populate_nodes(ResourceCatalog *catalog, SceneObject *object, Model
         }
     } else {
         /* All joints share the segment base stored in the last node. */
-        for (i = 0; !failed && i < tree->count; i++) {
-            nodes[i]->segment = &nodes[tree->count - 1]->segmentBase;
+        for (i = 0; !failed && i < tree->jointCount; i++) {
+            nodes[i]->segment = &nodes[tree->jointCount - 1]->segmentBase;
         }
     }
     return !failed;

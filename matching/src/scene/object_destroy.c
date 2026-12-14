@@ -1,8 +1,9 @@
 #include "common.h"
 #include "scene_object.h"
 
-void object_destroy(SceneObject *object)
+void object_destroy(void *instance)
 {
+    SceneObject *object = instance;
     ObjectWatch *watch;
     SceneObject *child;
 
@@ -31,7 +32,7 @@ void object_destroy(SceneObject *object)
         if ((object->groupPrevious->groupNext = object->groupNext) != NULL) {
             object->groupNext->groupPrevious = object->groupPrevious;
         }
-    } else if ((D_800BBA70[object->type] = object->groupNext) != NULL) {
+    } else if ((gActorGroups[object->type] = object->groupNext) != NULL) {
         object->groupNext->groupPrevious = NULL;
     }
 
@@ -55,12 +56,12 @@ void object_destroy(SceneObject *object)
     }
 
     if (object->update) {
-        if (object->previous) {
-            if ((object->previous->next = object->next) != NULL) {
-                object->next->previous = object->previous;
+        if (object->updatePrevious) {
+            if ((object->updatePrevious->updateNext = object->updateNext) != NULL) {
+                object->updateNext->updatePrevious = object->updatePrevious;
             }
-        } else if ((D_800BAFE4 = object->next) != NULL) {
-            object->next->previous = NULL;
+        } else if ((gObjectUpdateHead = object->updateNext) != NULL) {
+            object->updateNext->updatePrevious = NULL;
         }
     }
     object_clear_nodes(object);

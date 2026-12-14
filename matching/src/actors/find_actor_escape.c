@@ -28,7 +28,7 @@ void find_actor_escape(RoomFloor *floor, RoomPoint *start, RoomPoint *target, Ro
         candidate.x = start->x + ray.x;
         candidate.y = 0;
         candidate.z = start->z + ray.z;
-        clip_walk_segment(D_800B2F70, floor, &next, start, &candidate);
+        clip_walk_segment(gRoomMesh, floor, &next, start, &candidate);
         distance = distance_int3(start, &candidate);
         if (longest < distance) {
             best = candidate;

@@ -1,4 +1,5 @@
 #include "geometry.h"
+#include "frame_buffers.h"
 
 typedef struct {
     u8 color[4], copy[4];

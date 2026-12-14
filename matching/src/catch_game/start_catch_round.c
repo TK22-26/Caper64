@@ -1,24 +1,20 @@
 #include "room_catch.h"
+#include "sequence/playback.h"
 
 typedef struct {
     u32 start, end;
 } CatchSong;
 
-extern void *D_800B7960;
-extern CatchSong D_80086630[];
-extern const char D_80093680[];
-extern const char D_8009368C[];
-extern const char D_80093698[];
-extern const char D_800936A4[];
-extern const char D_800936B0[];
-extern const char D_800936BC[];
-extern const char D_800936C8[];
-extern const char D_800936D4[];
-
-RoomShot *find_mesh_record_108(void *room, const char *name);
-CatchMark *find_mesh_record_52(void *room, const char *name);
-void music_stop_handle(s32 handle, s32 fade);
-void *load_rom_block(u32 eatLeft, u32 length);
+extern void *gActiveMesh;
+extern CatchSong gSongTable[];
+extern const char gCatcherModelKey[];
+extern const char gCatchIdleKey[];
+extern const char gCatchRightKey[];
+extern const char gCatchLeftKey[];
+extern const char gCatchEatBothKey[];
+extern const char gCatchEatRightKey[];
+extern const char gCatchEatLeftKey[];
+extern const char gCatchHeadKey[];
 
 s32 start_catch_round(RoomActor *player, const char *camera, const char *leftName,
                       const char *rightName, const char *lowName, const char *highName,
@@ -28,13 +24,13 @@ s32 start_catch_round(RoomActor *player, const char *camera, const char *leftNam
     CatchMark *left, *right, *thrower, *low, *high;
     s32 result = 0;
 
-    settings.camera = find_mesh_record_108(D_800B7960, camera);
+    settings.camera = find_mesh_record_108(gActiveMesh, camera);
     if (settings.camera &&
-        (left = find_mesh_record_52(D_800B7960, leftName)) &&
-        (right = find_mesh_record_52(D_800B7960, rightName)) &&
-        (thrower = find_mesh_record_52(D_800B7960, throwerName)) &&
-        (low = find_mesh_record_52(D_800B7960, lowName)) &&
-        (high = find_mesh_record_52(D_800B7960, highName))) {
+        (left = find_mesh_record_52(gActiveMesh, leftName)) &&
+        (right = find_mesh_record_52(gActiveMesh, rightName)) &&
+        (thrower = find_mesh_record_52(gActiveMesh, throwerName)) &&
+        (low = find_mesh_record_52(gActiveMesh, lowName)) &&
+        (high = find_mesh_record_52(gActiveMesh, highName))) {
         settings.left = left->position;
         settings.right = right->position;
         settings.angles = left->angles;
@@ -42,22 +38,22 @@ s32 start_catch_round(RoomActor *player, const char *camera, const char *leftNam
         settings.low = low;
         settings.high = high;
         settings.player = player;
-        settings.model = D_80093680;
-        settings.idle = D_8009368C;
-        settings.rightCatch = D_80093698;
-        settings.leftCatch = D_800936A4;
-        settings.eatBoth = D_800936B0;
-        settings.eatRight = D_800936BC;
-        settings.eatLeft = D_800936C8;
-        settings.headClip = D_800936D4;
+        settings.model = gCatcherModelKey;
+        settings.idle = gCatchIdleKey;
+        settings.rightCatch = gCatchRightKey;
+        settings.leftCatch = gCatchLeftKey;
+        settings.eatBoth = gCatchEatBothKey;
+        settings.eatRight = gCatchEatRightKey;
+        settings.eatLeft = gCatchEatLeftKey;
+        settings.headClip = gCatchHeadKey;
         if (spawn_catcher(&settings)) {
-            if (D_800B3280) {
-                music_stop_handle(D_800B3280, 0);
-                D_800B3280 = 0;
+            if (gSongHandle) {
+                music_stop_handle(gSongHandle, 0);
+                gSongHandle = 0;
             }
-            D_800C15AC = load_rom_block(D_80086630[song].start,
-                                        D_80086630[song].end - D_80086630[song].start);
-            if (D_800C15AC) {
+            gCatchSongData = load_rom_block(gSongTable[song].start,
+                                        gSongTable[song].end - gSongTable[song].start);
+            if (gCatchSongData) {
                 result = 1;
             }
         }

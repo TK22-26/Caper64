@@ -2,12 +2,12 @@
 
 s32 push_audio_command(VoiceCommand *command)
 {
-    s32 next = (D_800B06A8 + 1) % D_800B06AC;
+    s32 next = (gVoiceCommandWriteIndex + 1) % gVoiceCommandCapacity;
 
-    if (next == D_800B06A4) {
+    if (next == gVoiceCommandReadIndex) {
         return 0;
     }
-    move_mixer_bytes((u8 *)&D_800B06B0[D_800B06A8], (u8 *)command, sizeof(VoiceCommand));
-    D_800B06A8 = next;
+    move_mixer_bytes((u8 *)&gVoiceCommands[gVoiceCommandWriteIndex], (u8 *)command, sizeof(VoiceCommand));
+    gVoiceCommandWriteIndex = next;
     return 1;
 }

@@ -4,19 +4,19 @@ s32 load_inventory(s32 count, ItemName *names, const u8 *initial)
 {
     s32 loaded;
 
-    D_800B3310 = count;
-    D_800B595C = resource_allocate_clear(count);
-    if (!D_800B595C) {
+    gInventoryCount = count;
+    gInventoryFlags = resource_allocate_clear(count);
+    if (!gInventoryFlags) {
         return 0;
     }
-    D_800B587C = resource_allocate_clear(D_800B3310);
-    if (D_800B587C) {
-        resource_copy_bytes(initial, D_800B595C, D_800B3310);
-        resource_copy_bytes(initial, D_800B587C, D_800B3310);
-        D_800BFB28 = names;
+    gSavedInventoryFlags = resource_allocate_clear(gInventoryCount);
+    if (gSavedInventoryFlags) {
+        resource_copy_bytes(initial, gInventoryFlags, gInventoryCount);
+        resource_copy_bytes(initial, gSavedInventoryFlags, gInventoryCount);
+        gInventoryItemNames = names;
         loaded = 1;
     } else {
-        resource_deallocate(D_800B595C);
+        resource_deallocate(gInventoryFlags);
         loaded = 0;
     }
     return loaded;

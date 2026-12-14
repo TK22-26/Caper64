@@ -1,4 +1,5 @@
 #include "common.h"
+#include "game_strings.h"
 
 char *copy_string_limit(char *destination, const char *source, u32 count)
 {

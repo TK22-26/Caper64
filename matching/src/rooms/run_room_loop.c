@@ -1,29 +1,20 @@
 #include "game_dialogue.h"
 #include "scheduler.h"
 #include "screen_graphics.h"
+#include "room_pak.h"
+#include "audio_transition.h"
+#include "credits.h"
+#include "scene_view.h"
+#include "sequence/playback.h"
+#include "room_inventory.h"
 
 enum { BUTTON_R = 0x10, BUTTON_START = 0x1000, BUTTON_Z = 0x2000 };
 enum { RETRACE = 1, FRAME_DONE = 2, PRE_NMI = 3 };
 
-extern RoomScript *D_80094864, *D_80094860;
-extern char D_800B2FD8[];
-extern s32 D_800B3280, D_800BB004, D_800C02D0, D_800BB2A0, D_800BAFF0, D_800BB170;
-extern void *D_800BFB80;
-
-extern void suspend_sound_sources(void);
-extern void resume_sound_sources(void);
-extern void update_sound_sources(void);
-extern s32 poll_audio_transitions(void);
-extern void music_stop_group(s32 group, s32 fade);
-extern void resource_evict_secondary(void *catalog, void *texture);
-extern void *resource_load_secondary(void *catalog, const char *name);
-extern void open_options_menu(void);
-extern void show_credits(s32 mode);
-extern void inventory_screen(void);
-extern s32 update_room_script(RoomScript *script, RoomActor *body, RoomScriptState *state,
-                             s32 trigger, s32 direction, s32 value, RoomActor *other);
-extern void object_update_all(void);
-extern s32 draw_game_frame(s32 frame);
+extern RoomScript *gEpisodeScript, *gRoomScript;
+extern char gHorizonName[];
+extern s32 gSongHandle, gCreditsRequested, gRetraceCounter, gRoomTick, gCutsceneActive, gPlayerActionBusy;
+extern void *gSongData;
 
 s32 run_room_loop(void) {
     void *message;
@@ -32,88 +23,88 @@ s32 run_room_loop(void) {
     s32 pendingFrames = 0;
     s32 audioBusy = 0;
 
-    D_800BB2A0 = 0;
-    while (receive_message(&D_800C07C8, &message, NO_BLOCK) == -1) {}
-    while (!D_800BFB88 || pendingFrames || D_800B2E44) {
-        if (D_800BFB88) {
+    gRoomTick = 0;
+    while (receive_message(&gFrameQueue, &message, NO_BLOCK) == -1) {}
+    while (!gExitRoom || pendingFrames || gFadeFramesLeft) {
+        if (gExitRoom) {
             options = 0;
             inventory = 0;
         }
 
         /* Both menus wait for the outstanding display lists to finish. */
-        if (!D_800BFB88 && options && !pendingFrames) {
+        if (!gExitRoom && options && !pendingFrames) {
             options = 0;
-            if (D_800BFB80 && D_800B3280) {
-                music_set_volume(D_800B3280, 0);
+            if (gSongData && gSongHandle) {
+                music_set_volume(gSongHandle, 0);
             }
             suspend_sound_sources();
-            if (D_800B2E40) {
-                resource_evict_secondary(D_800C0D88, D_800B2E40);
+            if (gHorizonSprite) {
+                resource_evict_secondary(gResourceCatalog, gHorizonSprite);
             }
             open_options_menu();
-            if (D_800BB004) {
-                D_800BB004 = 0;
+            if (gCreditsRequested) {
+                gCreditsRequested = 0;
                 show_credits(1);
             }
-            if (D_800B2E40) {
-                D_800B2E40 = resource_load_secondary(D_800C0D88, D_800B2FD8);
+            if (gHorizonSprite) {
+                gHorizonSprite = resource_load_secondary(gResourceCatalog, gHorizonName);
             }
-            if (!D_800BFB88) {
+            if (!gExitRoom) {
                 resume_sound_sources();
             }
-            if (D_800BFB80 && D_800B3280 && !D_800BFB88) {
-                music_set_volume(D_800B3280, 128);
+            if (gSongData && gSongHandle && !gExitRoom) {
+                music_set_volume(gSongHandle, 128);
             }
         }
-        if (!D_800BFB88 && inventory && !pendingFrames) {
+        if (!gExitRoom && inventory && !pendingFrames) {
             inventory = 0;
             inventory_screen();
         }
 
-        receive_message(&D_800C07C8, &message, BLOCK);
+        receive_message(&gFrameQueue, &message, BLOCK);
         switch (*(s16 *)message) {
             case RETRACE:
-                if (!(D_800C02D0 & 1)) {
+                if (!(gRetraceCounter & 1)) {
                     audioBusy = poll_audio_transitions();
                 }
-                if ((!D_800BFB88 || D_800B2E44) && !options && !inventory && !(D_800C02D0 & 1)) {
-                    D_800BAFC0 = D_800BFB50;
-                    controller_copy_input(&D_800BFB50);
-                    if (!D_800B2E44 && !D_800BFB68 && !D_800BB014 && !D_800BAFF0 &&
-                        (D_800BFB50.buttons & BUTTON_START) && !(D_800BAFC0.buttons & BUTTON_START) &&
-                        !D_800BFB88 && !D_800BB170 && !inventory && !audioBusy) {
+                if ((!gExitRoom || gFadeFramesLeft) && !options && !inventory && !(gRetraceCounter & 1)) {
+                    gPrevPad = gPad;
+                    controller_copy_input(&gPad);
+                    if (!gFadeFramesLeft && !gFadeAlpha && !gHudMode && !gCutsceneActive &&
+                        (gPad.buttons & BUTTON_START) && !(gPrevPad.buttons & BUTTON_START) &&
+                        !gExitRoom && !gPlayerActionBusy && !inventory && !audioBusy) {
                         options = 1;
                     }
-                    if (!D_800B2E44 && !D_800BFB68 && !D_800BB014 && !D_800BAFF0 &&
-                        (((D_800BFB50.buttons & BUTTON_Z) && !(D_800BAFC0.buttons & BUTTON_Z)) ||
-                         ((D_800BFB50.buttons & BUTTON_R) && !(D_800BAFC0.buttons & BUTTON_R))) &&
-                        !D_800BFB88 && !D_800BB170 && !options) {
+                    if (!gFadeFramesLeft && !gFadeAlpha && !gHudMode && !gCutsceneActive &&
+                        (((gPad.buttons & BUTTON_Z) && !(gPrevPad.buttons & BUTTON_Z)) ||
+                         ((gPad.buttons & BUTTON_R) && !(gPrevPad.buttons & BUTTON_R))) &&
+                        !gExitRoom && !gPlayerActionBusy && !options) {
                         inventory = 1;
                     }
-                    update_dialogue_input(&D_800BFB50, &D_800BAFC0, pendingFrames);
-                    if (!D_800BFB88 && !options && !inventory) {
-                        if (!D_800BAFF0 && D_800BB014 != 3) {
-                            if (D_80094864) {
-                                update_script(D_80094864, NULL, D_800B2E48, 0, 0, 0, NULL);
+                    update_dialogue_input(&gPad, &gPrevPad, pendingFrames);
+                    if (!gExitRoom && !options && !inventory) {
+                        if (!gCutsceneActive && gHudMode != 3) {
+                            if (gEpisodeScript) {
+                                update_script(gEpisodeScript, NULL, gEpisodeScriptState, 0, 0, 0, NULL);
                             }
-                            if (D_80094860) {
-                                update_room_script(D_80094860, NULL, &D_800B9980[D_800BB0C0],
+                            if (gRoomScript) {
+                                update_room_script(gRoomScript, NULL, &gRoomScriptStates[gRoomIndex],
                                                    0, 0, 0, NULL);
                             }
                         }
                         object_update_all();
                         update_sound_sources();
                     }
-                    D_800BB2A0++;
+                    gRoomTick++;
                     if (pendingFrames < 2) {
-                        begin_scene_list(D_800BB7F0, 1);
+                        begin_scene_list(gRoomViewport, 1);
                         draw_game_frame(0);
                         pendingFrames++;
-                        submit_scene_list(&D_800C07C8);
+                        submit_scene_list(&gFrameQueue);
                     }
                 }
-                D_800C02D0++;
-                D_800BBA68++;
+                gRetraceCounter++;
+                gEpisodeTicks++;
                 break;
             case FRAME_DONE:
                 pendingFrames--;
@@ -121,11 +112,11 @@ s32 run_room_loop(void) {
             case PRE_NMI:
                 music_stop_group(3, 0);
                 pendingFrames += 3;
-                D_800BFB88 = 1;
-                D_800BFDA8 = 1;
+                gExitRoom = 1;
+                gStopObjectUpdates = 1;
                 break;
         }
     }
-    D_800BFDA8 = 0;
+    gStopObjectUpdates = 0;
     return 1;
 }

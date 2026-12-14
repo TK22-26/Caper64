@@ -1,9 +1,7 @@
 #include "room_actors.h"
 #include "scene_view.h"
 
-extern s32 D_800BB0A0;
-extern f32 sqrtf(f32 value);
-extern s32 player_camera_yaw(RoomPlayer *player);
+extern s32 gHorizonOffset;
 
 void draw_horizon(ScreenSprite *horizon, void *viewport) {
     ScreenViewport *view = viewport;
@@ -16,7 +14,7 @@ void draw_horizon(ScreenSprite *horizon, void *viewport) {
     /* Project the camera's forward axis onto the vertical screen axis. */
     forward.x = forward.y = 0;
     forward.z = 0x7FFF;
-    transform_q12(&D_800C0960, &forward, &direction);
+    transform_q12(&gCameraBasis, &forward, &direction);
     distance = sqrtf((f32)direction.x * direction.x + direction.z * direction.z);
     if (distance) {
         pitch = direction.y;
@@ -39,8 +37,8 @@ void draw_horizon(ScreenSprite *horizon, void *viewport) {
     if (baseline >= 0) {
         bottom = baseline;
         scale = 1.0f / (dy / 1024.0f);
-        top = bottom - (s32)((horizon->height - D_800BB0A0) * scale);
-        bottom += (s32)(D_800BB0A0 * scale);
+        top = bottom - (s32)((horizon->height - gHorizonOffset) * scale);
+        bottom += (s32)(gHorizonOffset * scale);
         startT = 0;
         if (top < view->top) {
             startT = (view->top - top) * (1.0f / scale) * 1024.0f;
@@ -52,7 +50,7 @@ void draw_horizon(ScreenSprite *horizon, void *viewport) {
         if (top < bottom) {
             scale = 1.0f - (dx - 1024) / 1024.0f;
             startS = (view->width / 2) * scale;
-            startS += (-player_camera_yaw(D_800BBA80) >> 3) & 511;
+            startS += (-player_camera_yaw(gPlayer) >> 3) & 511;
             draw_background_strips(horizon, 0, top, view->width, bottom - top, startS, startT, dx, dy);
         }
     }

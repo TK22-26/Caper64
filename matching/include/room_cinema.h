@@ -60,7 +60,7 @@ typedef struct {
     SplineCursor path;
     RoomNode *shadow;
     RoomNode *model;
-    void *joints[0];
+    RoomNode *joints[0];
 } CutsceneState;
 
 struct CutsceneActor {
@@ -81,20 +81,24 @@ struct CutsceneDirector {
     CutsceneDirectorState state;
 };
 
-extern RoomTextDirectory *D_800BBADC;
-extern RoomActor *D_800BBAAC;
-extern s32 D_800B2E44;
-extern s32 D_800C15C8;
+extern RoomTextDirectory *gEpisodeText;
+extern RoomActor *gCutsceneActorHead;
+extern s32 gFadeFramesLeft;
+extern s32 gCutsceneTrackReady;
 
 CutsceneDirector *create_cutscene_director(Cutscene *scene);
 CutsceneActor *create_cutscene_actor(CutsceneDirector *director, CutsceneTrack *track);
 void play_cutscene_sound(CutsceneActor *actor, u16 effect);
-void animation_seek_frame(void **joints, RoomClip *clip, u32 frame);
 void execute_cutscene_track(RoomActor *actor, CutsceneState *state);
 s32 advance_cutscene_track(RoomActor *actor, CutsceneState *state);
 void update_cutscene_shadow(RoomActor *actor, CutsceneState *state);
 void update_cutscene_actor(CutsceneActor *actor);
 void release_cutscene_item(CutsceneActor *actor);
 void advance_cutscene_director(CutsceneDirector *director);
+
+void set_cutscene_camera(CutsceneDirector *director, RoomShot *shot);
+void restore_cutscene_camera(CutsceneDirector *director);
+CutsceneActor *find_cutscene_actors(const char *name);
+CutsceneActor *create_cutscene_item(const char *name);
 
 #endif

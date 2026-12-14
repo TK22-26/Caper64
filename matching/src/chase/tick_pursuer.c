@@ -1,10 +1,8 @@
 #include "riders.h"
 #include "room_motion.h"
+#include "scene_query.h"
 
-extern u32 D_80089E90[], D_80089E98;
-
-RoomActor *visit_object_groups(RoomActor *actor, u32 *groups, u32 count,
-                               RoomContact handler, u32 *flags);
+extern u32 gPursuerContactGroups[], gPursuerContactGroupCount;
 
 void tick_pursuer(RoomActor *actor) {
     PursuitState *ride = (PursuitState *)(actor + 1);
@@ -15,7 +13,7 @@ void tick_pursuer(RoomActor *actor) {
     Triangle *next;
     s32 heading, yaw, desired, delta;
 
-    if (!actor->suspended) {
+    if (!actor->parent) {
         if (ride->cooldown) {
             --ride->cooldown;
         }
@@ -41,9 +39,10 @@ void tick_pursuer(RoomActor *actor) {
                     }
                     /* Fall through - update movement while accelerating. */
                 case 2:
-                    visit_object_groups(actor, D_80089E90, D_80089E98, pursuer_contact, &contacts);
+                    visit_object_groups(actor, gPursuerContactGroups, gPursuerContactGroupCount,
+                                        pursuer_contact, &contacts);
                     move_pursuer((Pursuer *)actor, ride);
-                    if (distance_int3(&D_800BBAB4->position, &actor->position) > 1300) {
+                    if (distance_int3(&gRiderGroupHead->position, &actor->position) > 1300) {
                         ride->speed = 46 << 12;
                     } else {
                         ride->speed = 31 << 12;
@@ -54,7 +53,7 @@ void tick_pursuer(RoomActor *actor) {
                         ride->turnTimer = ride->turnInterval;
                         /* Keep the target lookup separate from copying its position. */
                         do {
-                            player = D_800BBAB4;
+                            player = gRiderGroupHead;
                         } while (0);
                         origin = &actor->position;
                         target = player->position;
@@ -69,7 +68,7 @@ void tick_pursuer(RoomActor *actor) {
                             movement.x = toward.x * ride->speed;
                             movement.y = 0;
                             movement.z = toward.z * ride->speed;
-                            move_on_triangle_mesh(D_800B2F70, ride->floor, &next, origin,
+                            move_on_triangle_mesh(gRoomMesh, ride->floor, &next, origin,
                                                   &movement, &adjusted, 90, 1220);
                             adjusted.x = actor->position.x + adjusted.x / 4096;
                             adjusted.z = actor->position.z + adjusted.z / 4096;
@@ -106,7 +105,7 @@ void tick_pursuer(RoomActor *actor) {
 
         if (ride->current) {
             animation_apply_frame(actor, ride->joints, ride->current, ride->frame, play_pursuer_cue);
-            actor->transformValid = 0;
+            actor->transformsReady = 0;
             if (++ride->frame >= ride->current->frameCount) {
                 ride->frame = 0;
                 if (ride->reacting) {

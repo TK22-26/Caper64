@@ -8,7 +8,7 @@ s32 music_start_song_at_marker(SongInfo *song, s32 marker)
     MusicTrack *track;
     s32 i;
 
-    for (i = 0, track = D_800B066C; i < D_800B0664; i++, track++) {
+    for (i = 0, track = gMusicTracks; i < gTrackCapacity; i++, track++) {
         if (track->handle == handle && track->song == song && track->pc) {
             u8 command;
 
@@ -18,7 +18,7 @@ s32 music_start_song_at_marker(SongInfo *song, s32 marker)
                 if (command == 0xAB && track->pc[1] == marker) {
                     goto foundMarker;
                 }
-                track->pc = D_800900C0[command & 0x7F](track, track->pc + 1);
+                track->pc = gTrackCommandHandlers[command & 0x7F](track, track->pc + 1);
             } else {
                 track->pc++;
                 if (track->override) {

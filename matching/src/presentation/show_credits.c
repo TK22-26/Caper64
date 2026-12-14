@@ -1,9 +1,7 @@
 #include "credits.h"
 
-extern char *D_80089ED0[];
-extern char D_80093DFC[];
-
-s32 bind_font_textures(void);
+extern char *gCreditImageNames[];
+extern char gCreditTextKey[];
 
 void show_credits(s32 fadeOut) {
     TextClip clip;
@@ -22,5 +20,5 @@ void show_credits(s32 fadeOut) {
     clip.y = 0;
     clip.width = 400;
     clip.height = 240;
-    play_credit_roll(D_80089ED0, 1, D_80093DFC, &clip, &ink, &shade, 4096, fadeOut);
+    play_credit_roll(gCreditImageNames, 1, gCreditTextKey, &clip, &ink, &shade, 4096, fadeOut);
 }

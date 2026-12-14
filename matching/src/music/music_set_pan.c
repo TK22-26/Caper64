@@ -1,4 +1,5 @@
 #include "sequence/track.h"
+#include "sequence/playback.h"
 
 s32 music_set_pan(s32 handle, s32 pan)
 {
@@ -10,9 +11,9 @@ s32 music_set_pan(s32 handle, s32 pan)
         return 0;
     }
     i = 0;
-    track = D_800B066C;
+    track = gMusicTracks;
     count = 0;
-    for (; i < D_800B0664; i++, track++) {
+    for (; i < gTrackCapacity; i++, track++) {
         if (track->handle == handle) {
             track->balance = pan;
             track->lastPan = 0xFF;

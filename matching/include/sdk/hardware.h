@@ -1,6 +1,8 @@
 #ifndef CAPER64_SDK_HARDWARE_H
 #define CAPER64_SDK_HARDWARE_H
 
+#include "common.h"
+
 #define SP_MEMORY (*(volatile u32 *)0xA4040000)
 #define SP_DRAM   (*(volatile u32 *)0xA4040004)
 #define SP_READ   (*(volatile u32 *)0xA4040008)
@@ -27,8 +29,7 @@
 
 enum { DMA_READ = 0, DMA_WRITE = 1 };
 
-extern u32 D_80000308;
-#define ROM_BASE D_80000308
+extern u32 gRomBase;
 
 void write_back_data_cache(void *address, s32 size);
 void invalidate_data_cache(void *address, s32 size);
@@ -45,5 +46,21 @@ s32 display_list_busy(void);
 s32 serial_busy(void);
 s32 audio_queue_full(void);
 u32 guest_physical_address(void *address);
+
+void write_back_all_data_cache(void);
+
+u32 probe_virtual_address(void *address);
+void handle_exception(void);
+u32 read_cpu_status(void);
+u32 read_interrupt_cause(void);
+void set_cpu_status(u32 status);
+u32 exchange_fp_control(u32 control);
+void set_watchpoint(u32 address);
+s32 serial_read(u32 address, u32 *value);
+s32 serial_write(u32 address, u32 value);
+void invalidate_instruction_cache(void *address, s32 size);
+void unmap_user_pages(void);
+void map_debug_port(void);
+void initialize_console(void);
 
 #endif

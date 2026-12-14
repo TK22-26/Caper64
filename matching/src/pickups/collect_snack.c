@@ -1,10 +1,11 @@
 #include "room_actors.h"
+#include "sound_source.h"
 
 s32 collect_snack(RoomActor *snack, RoomActor *other)
 {
     RoomPoint first, second;
 
-    switch (other->kind) {
+    switch (other->type) {
     case 4:
     case 17:
         if (contact_test_objects(other, snack, &first, &second)) {

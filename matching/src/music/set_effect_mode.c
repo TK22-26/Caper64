@@ -7,12 +7,12 @@ s32 set_effect_mode(s32 mode)
 
     if (!mode) {
         command.type = CHANGE_EFFECT;
-        command.value = D_800B0694;
-        D_800B0694 = command.value;
+        command.value = gRequestedEffectPreset;
+        gRequestedEffectPreset = command.value;
         result = push_audio_command(&command);
     }
     if (result) {
-        D_800B0690 = mode;
+        gEffectMode = mode;
     }
     return result;
 }

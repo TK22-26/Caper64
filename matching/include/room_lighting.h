@@ -18,11 +18,11 @@ typedef struct {
     RoomLight lights[3];
 } RoomLighting;
 
-extern RoomLighting D_800849D0;
-extern s32 D_800B3298, D_800C06C4;
-extern u8 D_800B328C, D_800C02C0, D_800B329C;
-extern u8 D_800C15D0, D_800BAFEC, D_800BB0B1;
-extern u32 D_800BB000, D_800B2FD0;
+extern RoomLighting gSceneLighting;
+extern s32 gLightScale, gFogStartScale;
+extern u8 gBackgroundRed, gBackgroundGreen, gBackgroundBlue;
+extern u8 gEnvironmentRed, gEnvironmentGreen, gEnvironmentBlue;
+extern u32 gFogStart, gFogEnd;
 
 void scale_camera_rgb(u32 scale, u8 *source, u8 *destination);
 void tint_cutscene_color(u32 scale, u8 *source, u8 *destination);

@@ -138,4 +138,11 @@ MixerPull mix_delay_sections;
 MixerPull mix_output_channels;
 MixerPull write_audio_buffer;
 
+DelayEffect *allocate_bus_delay(s16 index, AudioConfig *config, AudioHeap *heap);
+s32 allocate_mixer_voice(MixerVoice *voice, VoiceConfig *config);
+void return_mixer_update(AudioUpdate *update);
+void retire_mixer_voice(AudioLink *voice);
+s16 step_voice_gain(s32 gain, s32 samples, s16 whole, u16 fraction);
+void attach_mixer_player(AudioPlayer *player);
+
 #endif

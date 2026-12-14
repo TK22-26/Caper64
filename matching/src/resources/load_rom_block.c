@@ -1,6 +1,5 @@
 #include "heap.h"
-
-void resource_rom_transfer(u32 offset, void *dest, u32 size);
+#include "resources.h"
 
 void *load_rom_block(u32 offset, u32 size)
 {

@@ -5,7 +5,7 @@
 
 /* Each RDP or RSP command occupies a pair of 32-bit words. */
 #define EMIT(op, value) { \
-    DisplayCommand *packet = D_800C02C4++; \
+    DisplayCommand *packet = gDisplayListCursor++; \
     packet->first = (op); \
     packet->second = (value); \
 }

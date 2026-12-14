@@ -1,8 +1,8 @@
 #include "common.h"
 #include "sdk/effects.h"
 
-extern s32 D_800903C0[], D_80090428[], D_800904B0[];
-extern s32 D_800904D8[], D_80090500[], D_80090528[];
+extern s32 gDelayPreset1[], gDelayPreset2[], gDelayPreset5[];
+extern s32 gDelayPreset3[], gDelayPreset4[], gDefaultDelayPreset[];
 
 void create_delay_effect(DelayEffect **slot, AudioConfig *config, AudioHeap *heap)
 {
@@ -14,25 +14,25 @@ void create_delay_effect(DelayEffect **slot, AudioConfig *config, AudioHeap *hea
     *slot = effect;
     switch (config->effect) {
     case 1:
-        parameters = D_800903C0;
+        parameters = gDelayPreset1;
         break;
     case 2:
-        parameters = D_80090428;
+        parameters = gDelayPreset2;
         break;
     case 5:
-        parameters = D_800904B0;
+        parameters = gDelayPreset5;
         break;
     case 3:
-        parameters = D_800904D8;
+        parameters = gDelayPreset3;
         break;
     case 4:
-        parameters = D_80090500;
+        parameters = gDelayPreset4;
         break;
     case 6:
         parameters = config->parameters;
         break;
     default:
-        parameters = D_80090528;
+        parameters = gDefaultDelayPreset;
         break;
     }
 

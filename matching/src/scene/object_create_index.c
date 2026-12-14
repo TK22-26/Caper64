@@ -1,8 +1,6 @@
 #include "common.h"
 #include "scene_query.h"
 
-void sort_records(u8 *base, u32 count, u32 size, s32 (*compare)(void *, void *));
-
 ObjectIndex *object_create_index(SceneObject *first)
 {
     SceneObject *object;

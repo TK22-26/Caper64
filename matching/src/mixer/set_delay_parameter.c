@@ -24,7 +24,7 @@ s32 set_delay_parameter(DelayEffect *effect, s32 parameter, s32 *value)
         effect->taps[index].gain = setting;
         break;
     case 5:
-        effect->taps[index].increment = 2.0 * (setting / 1000.0f) / AUDIO_MIXER->sampleRate;
+        effect->taps[index].increment = 2.0 * (setting / 1000.0f) / gAudioMixer->sampleRate;
         break;
     case 6:
         effect->taps[index].depth = ((f32)setting / 173123.404906676)

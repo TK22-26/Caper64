@@ -1,7 +1,7 @@
 /* Count usable payload only. As in the two allocation paths, a3
  * holds the next link while v1 holds the physical block length. */
-    lui     $a0, %hi(D_800C0E0C)
-    lw      $a0, %lo(D_800C0E0C)($a0)
+    lui     $a0, %hi(gHeapFreeList)
+    lw      $a0, %lo(gHeapFreeList)($a0)
     addu    $v0, $zero, $zero
     beqz    $a0, .Lfree_total
      nop

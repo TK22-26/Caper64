@@ -1,7 +1,6 @@
 #include "common.h"
 #include "sdk/pfs.h"
-
-void clear_bytes(void *buffer, s32 count);
+#include "sdk/memory.h"
 
 s32 pfs_check_files(Pak *pak)
 {

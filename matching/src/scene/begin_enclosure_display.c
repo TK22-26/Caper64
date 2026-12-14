@@ -1,7 +1,7 @@
 #include "enclosures.h"
 
 void begin_enclosure_display(void) {
-    D_80095BF8 = D_80095C00[D_800BAF80];
+    gEnclosureVertexCursor = gEnclosureVertexBuffers[gFrameBufferIndex];
     PIPE_SYNC();
     CYCLE_TYPE(0);
     TEXTURE_OFF();

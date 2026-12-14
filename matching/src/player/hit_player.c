@@ -4,7 +4,7 @@ void hit_player(RoomPlayer *player, s32 delta, s32 cooldown)
 {
     RoomPlayerState *state = &player->state;
 
-    if (!D_800B2FE8 && !state->cooldown) {
+    if (!gCourageBoostActive && !state->cooldown) {
         adjust_player_courage(delta);
         state->idleTimer = 1350;
         state->action = 8;
@@ -17,7 +17,7 @@ void hit_player(RoomPlayer *player, s32 delta, s32 cooldown)
         state->finishOnWrap = 1;
         state->steeringYaw = state->cameraYaw;
         state->clip = state->hurt;
-        if (D_800BAFF4 < 4) {
+        if (gPlayerCourage < 4) {
             state->clip = state->hurtWeak;
         }
         state->frame = 0;

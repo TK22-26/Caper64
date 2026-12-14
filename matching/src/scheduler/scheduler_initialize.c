@@ -2,9 +2,9 @@
 #include "scheduler.h"
 
 /* The worker stacks grow down from these boundaries. */
-extern void *D_800B7960;
-extern u8 D_800B5870;
-extern void *D_800B9970[1];
+extern void *gActiveMesh;
+extern u8 gDialogueAlpha;
+extern void *gTransferPakDelayMessages[1];
 
 void scheduler_initialize(SceneScheduler *scheduler, VideoMode *mode, u8 retraces)
 {
@@ -34,12 +34,12 @@ void scheduler_initialize(SceneScheduler *scheduler, VideoMode *mode, u8 retrace
     register_event(14, &scheduler->video, (void *)SCHED_RESET);
 
     initialize_thread(&scheduler->videoThread, 19, scheduler_video_worker,
-                      scheduler, &D_800B7960, 120);
+                      scheduler, &gActiveMesh, 120);
     start_thread(&scheduler->videoThread);
     initialize_thread(&scheduler->audioThread, 18, scheduler_audio_worker,
-                      scheduler, &D_800B5870, 110);
+                      scheduler, &gDialogueAlpha, 110);
     start_thread(&scheduler->audioThread);
     initialize_thread(&scheduler->graphicsThread, 17, scheduler_graphics_worker,
-                      scheduler, D_800B9970, 100);
+                      scheduler, gTransferPakDelayMessages, 100);
     start_thread(&scheduler->graphicsThread);
 }

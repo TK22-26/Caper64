@@ -3,7 +3,7 @@
 
 void create_serial_lock(void)
 {
-    SERIAL_LOCK_READY = 1;
-    create_message_queue(&SERIAL_LOCK, SERIAL_BUFFER, 1);
-    send_message(&SERIAL_LOCK, NULL, NO_BLOCK);
+    gSerialLockReady = 1;
+    create_message_queue(&gSerialLock, gSerialLockMessages, 1);
+    send_message(&gSerialLock, NULL, NO_BLOCK);
 }

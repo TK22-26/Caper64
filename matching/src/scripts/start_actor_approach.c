@@ -1,20 +1,18 @@
 #include "room_approach.h"
 #include "room_motion.h"
 
-void plan_actor_turn(RoomActor *actor, RoomScriptState *state);
-
 void start_actor_approach(ApproachCommand *command, RoomActor *actor,
                           RoomScriptState *state, RoomActor *target) {
     void *clip;
     RoomFloor *floor;
 
     if (actor != NULL && state != NULL && target != NULL) {
-        floor = find_floor_triangle(D_800B2F70, &actor->position);
+        floor = find_floor_triangle(gRoomMesh, &actor->position);
         state->floor = floor;
         if (floor != NULL) {
             state->floorId = floor->id;
             state->path.spline = NULL;
-            clip = resource_load_commands(D_800C0D88, command->animation);
+            clip = resource_load_commands(gResourceCatalog, command->animation);
             if (state->clip != clip) {
                 state->frame = 0;
             }

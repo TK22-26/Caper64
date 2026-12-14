@@ -3,5 +3,5 @@
 
 void release_pi_access(void)
 {
-    send_message(&PI_LOCK, NULL, NO_BLOCK);
+    send_message(&gPiLock, NULL, NO_BLOCK);
 }

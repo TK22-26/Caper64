@@ -24,7 +24,7 @@ s32 allocate_mixer_voice(MixerVoice *voice, VoiceConfig *config)
             voice->physical = physical;
 
             update = reserve_mixer_update();
-            update->time = AUDIO_MIXER->nextTime;
+            update->time = gAudioMixer->nextTime;
             update->type = SET_VOLUME;
             update->value.number = 0;
             update->duration = MIXER_BLOCK * 2;
@@ -32,7 +32,7 @@ s32 allocate_mixer_voice(MixerVoice *voice, VoiceConfig *config)
 
             update = reserve_mixer_update();
             if (update != NULL) {
-                update->time = AUDIO_MIXER->nextTime + physical->offset;
+                update->time = gAudioMixer->nextTime + physical->offset;
                 update->type = STOP_VOICE;
                 update->next = NULL;
                 control_physical_voice(voice->physical, SET_UPDATE, update);

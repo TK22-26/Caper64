@@ -1,10 +1,6 @@
 #include "sound_source.h"
 
-extern s32 D_80084780[];
-extern s32 D_80094700[];
-extern void square_components(SoundPosition *point, SoundPosition *squares);
-extern void transform_q12(s32 *matrix, SoundPosition *from, SoundPosition *to);
-extern f32 sqrtf(f32 value);
+extern s32 gSoundVolumeByDistance[];
 
 s32 spatialize_sound(SoundPosition *ear, SoundPosition *point, s32 *volume, s32 *pan, s32 *distance) {
     SoundPosition unit, delta, squares;
@@ -32,7 +28,7 @@ s32 spatialize_sound(SoundPosition *ear, SoundPosition *point, s32 *volume, s32 
                         unit.x = delta.x * 64 / length;
                         unit.y = delta.y * 64 / length;
                         unit.z = delta.z * 64 / length;
-                        transform_q12(D_80094700, &unit, &delta);
+                        transform_q12(&gListenerBasis, &unit, &delta);
                         balance = delta.x + 128;
                     }
                     if (length < 0) {
@@ -41,7 +37,7 @@ s32 spatialize_sound(SoundPosition *ear, SoundPosition *point, s32 *volume, s32 
                     if (length > 8192) {
                         length = 8192;
                     }
-                    *volume = D_80084780[length >> 6];
+                    *volume = gSoundVolumeByDistance[length >> 6];
                     *pan = balance;
                     audible = 1;
                 }

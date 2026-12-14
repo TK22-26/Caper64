@@ -48,14 +48,14 @@ typedef struct {
 enum { SCENE_RUNNING, SCENE_RESET_WAIT, SCENE_RESET_STOP };
 enum { SCENE_RETRACE = 1, SCENE_RESET = 3 };
 
-extern SceneScheduler D_800C0E20;
-extern MessageQueue D_800C07C8;
-extern MessageQueue D_800947F0;
-extern MessageQueue D_80094808;
-extern MessageQueue D_800956E8;
-extern volatile s32 D_800C06A8;
-extern ControllerRequest D_80095B20;
-extern MessageQueue D_800956D0;
+extern SceneScheduler gSceneScheduler;
+extern MessageQueue gFrameQueue;
+extern MessageQueue gAudioRetraceQueue;
+extern MessageQueue gAudioTaskReplyQueue;
+extern MessageQueue gControllerSerialQueue;
+extern volatile s32 gControllerSerialState;
+extern ControllerRequest gControllerRequest;
+extern MessageQueue gControllerWorkerQueue;
 
 s32 initialize_video_scheduler(void);
 MessageQueue *scheduler_audio_queue(SceneScheduler *scheduler);
@@ -69,9 +69,8 @@ void scheduler_video_worker(void *argument);
 void scheduler_audio_worker(void *argument);
 void scheduler_graphics_worker(void *argument);
 
-MessageQueue *controller_serial_queue(void);
 void controller_worker(void *argument);
-void controller_lock_serial(void);
-void controller_unlock_serial(void);
+
+void scheduler_request_reset(SceneScheduler *scheduler);
 
 #endif

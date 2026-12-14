@@ -86,9 +86,7 @@ enum {
     SCHED_RESET = 669
 };
 
-u32 change_interrupt_mask(u32 mask);
 void create_video_manager(s32 priority);
-void write_back_all_data_cache(void);
 void prepare_signal_task(SignalTask *task);
 void resume_signal_processor(SignalTask *task);
 void request_task_yield(void);

@@ -52,13 +52,10 @@ enum {
     PAD_NOP = 0xFF
 };
 
-extern PifBuffer D_800B32B0;
-extern u8 D_800BB018;
-extern u8 D_800BBA14;
+extern PifBuffer gPadCommandBuffer;
+extern u8 gPadCount;
+extern u8 gLastPadCommand;
 
-#define PAD_BUFFER D_800B32B0
-#define PAD_COUNT D_800BB018
-#define PAD_COMMAND D_800BBA14
 #define PAD_ERROR(reply) (((reply).rx & 0xC0) >> 4)
 
 s32 initialize_controller_ports(MessageQueue *queue, u8 *connected, PadStatus *status);

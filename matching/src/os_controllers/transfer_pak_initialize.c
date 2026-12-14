@@ -2,9 +2,9 @@
 #include "sdk/pfs.h"
 #include "sdk/timers.h"
 
-extern MessageQueue D_800C0940;
-extern void *D_800B9970[1];
-extern Timer D_800BB9F0;
+extern MessageQueue gTransferPakDelayQueue;
+extern void *gTransferPakDelayMessages[1];
+extern Timer gTransferPakDelayTimer;
 
 s32 transfer_pak_initialize(MessageQueue *queue, Pak *pak, s32 port)
 {
@@ -60,9 +60,9 @@ s32 transfer_pak_initialize(MessageQueue *queue, Pak *pak, s32 port)
     if (result) {
         return result;
     }
-    create_message_queue(&D_800C0940, D_800B9970, 1);
-    schedule_timer(&D_800BB9F0, 0x895440, 0, &D_800C0940, D_800B9970);
-    receive_message(&D_800C0940, NULL, BLOCK);
+    create_message_queue(&gTransferPakDelayQueue, gTransferPakDelayMessages, 1);
+    schedule_timer(&gTransferPakDelayTimer, 0x895440, 0, &gTransferPakDelayQueue, gTransferPakDelayMessages);
+    receive_message(&gTransferPakDelayQueue, NULL, BLOCK);
     pak->status = 0x10;
     pak->bank = 0x84;
     pak->banks = 0xFF;

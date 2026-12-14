@@ -1,4 +1,5 @@
 #include "sequence/track.h"
+#include "sequence/playback.h"
 
 s32 adjust_voice_parameter(s32 handle, s32 value)
 {
@@ -15,9 +16,9 @@ s32 adjust_voice_parameter(s32 handle, s32 value)
         value = 127;
     }
     i = 0;
-    track = D_800B066C;
+    track = gMusicTracks;
     count = 0;
-    for (; i < D_800B0664; i++, track++) {
+    for (; i < gTrackCapacity; i++, track++) {
         if (track->handle == handle) {
             track->effectMix = value;
             track->lastEffectMix = 0xFF;

@@ -1,20 +1,20 @@
 #include "common.h"
 #include "sdk/format.h"
 
-extern char D_80091DC0[];
-extern char D_80091DD4[];
+extern char gLowercaseDigits[];
+extern char gUppercaseDigits[];
 
 void format_integer_digits(FormatField *field, char type)
 {
     char buffer[24];
-    char *alphabet = D_80091DC0;
+    char *alphabet = gLowercaseDigits;
     s32 base;
     s32 i;
     u64 magnitude;
     LongDivision pair;
 
     if (type == 'X') {
-        alphabet = D_80091DD4;
+        alphabet = gUppercaseDigits;
     }
     base = type == 'o' ? 8 : type != 'x' && type != 'X' ? 10 : 16;
     i = sizeof(buffer);

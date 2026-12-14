@@ -1,6 +1,6 @@
 #include "room_pak.h"
 
-void open_title_menu(void)
+s32 open_title_menu(void)
 {
-    run_menu_pages(1);
+    return run_menu_pages(1);
 }

@@ -1,28 +1,25 @@
 #include "room_script.h"
 #include "room_text.h"
+#include "game_strings.h"
 
-extern const char D_80093424[];
-extern RoomTextDirectory *D_800C15A8;
-void update_script_actor(RoomScriptActor *body);
-s32 dispatch_script_contact(RoomActor *actor, RoomActor *other);
-void release_actor_audio(RoomScriptActor *body);
-void position_script_actor(RoomActor *actor, RoomPoint *position);
+extern const char gActorRootKey[];
+extern RoomTextDirectory *gEpisodeScripts;
 
 RoomScriptActor *create_script_actor(RoomSpawn *spawn)
 {
-    RoomModel *model = resource_load_models(D_800C0D88, spawn->model);
+    RoomModel *model = resource_load_models(gResourceCatalog, spawn->model);
     RoomScriptActor *body;
     RoomScriptState *state;
 
     if (model) {
-        body = object_create(D_800BBB18, 12, (RoomUpdate)update_script_actor,
+        body = object_create(gRoomActorList, 12, (RoomUpdate)update_script_actor,
                              dispatch_script_contact, (RoomUpdate)release_actor_audio,
                              position_script_actor, sizeof(RoomScriptState) + model->jointCount * sizeof(void *));
         if (body) {
             state = &body->state;
-            if (resource_populate_nodes(D_800C0D88, &body->actor,
-                                        resource_load_models(D_800C0D88, D_80093424), &state->model, NULL) &&
-                resource_populate_nodes(D_800C0D88, &body->actor, model, state->joints, state->model)) {
+            if (resource_populate_nodes(gResourceCatalog, &body->actor,
+                                        resource_load_models(gResourceCatalog, gActorRootKey), &state->model, NULL) &&
+                resource_populate_nodes(gResourceCatalog, &body->actor, model, state->joints, state->model)) {
                 copy_string(state->name, spawn->model);
                 copy_string(state->scriptName, spawn->script);
                 body->actor.position = spawn->position;
@@ -48,7 +45,7 @@ RoomScriptActor *create_script_actor(RoomSpawn *spawn)
                 state->variables[4] = state->variables[5] = state->variables[6] = state->variables[7] = 0;
                 object_compute_radius(&body->actor);
 
-                state->script = resolve_text_key(D_800C15A8, state->scriptName);
+                state->script = resolve_text_key(gEpisodeScripts, state->scriptName);
                 if (!state->script ||
                     initialize_script(state->script, &body->actor, state, 0, 0, 0, NULL) != 1) {
                     return body;

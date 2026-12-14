@@ -1,7 +1,7 @@
 #include "common.h"
 #include "sdk/scheduler.h"
 
-extern VideoMode D_80090A20[];
+extern VideoMode gVideoModes[];
 
 void create_frame_scheduler(Scheduler *scheduler, void *stack, s32 priority, u8 mode,
                             u8 retraces)
@@ -20,7 +20,7 @@ void create_frame_scheduler(Scheduler *scheduler, void *stack, s32 priority, u8 
     create_message_queue(&scheduler->events, scheduler->eventBuffer, 8);
     create_message_queue(&scheduler->commands, scheduler->commandBuffer, 8);
     create_video_manager(254);
-    vi_select_mode(&D_80090A20[mode]);
+    vi_select_mode(&gVideoModes[mode]);
     set_video_blackout(1);
     register_event(4, &scheduler->events, (void *)SCHED_SP);
     register_event(9, &scheduler->events, (void *)SCHED_DP);

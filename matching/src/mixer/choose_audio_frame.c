@@ -2,18 +2,18 @@
 
 u32 choose_audio_frame(u32 queued)
 {
-    if (queued > D_800B08EC + FRAME_SAMPLES) {
-        if (D_800903B0) {
-            D_800903B0 = 0;
-            return D_800B08E4;
+    if (queued > gAudioReserveSamples + FRAME_SAMPLES) {
+        if (gFrameAdjustmentArmed) {
+            gFrameAdjustmentArmed = 0;
+            return gShortAudioFrameSamples;
         }
-    } else if (queued < D_800B08EC) {
-        if (D_800903B0) {
-            D_800903B0 = 0;
-            return D_800B08E8;
+    } else if (queued < gAudioReserveSamples) {
+        if (gFrameAdjustmentArmed) {
+            gFrameAdjustmentArmed = 0;
+            return gLongAudioFrameSamples;
         }
     } else {
-        D_800903B0 = 1;
+        gFrameAdjustmentArmed = 1;
     }
-    return D_800B08E0;
+    return gAudioFrameSamples;
 }

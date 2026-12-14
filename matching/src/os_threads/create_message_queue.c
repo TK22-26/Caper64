@@ -3,8 +3,8 @@
 
 void create_message_queue(MessageQueue *queue, void **items, s32 capacity)
 {
-    queue->readers = &THREAD_TAIL;
-    queue->writers = &THREAD_TAIL;
+    queue->readers = &gThreadTail;
+    queue->writers = &gThreadTail;
     queue->count = 0;
     queue->first = 0;
     queue->capacity = capacity;

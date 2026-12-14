@@ -8,17 +8,17 @@ Triangle *find_floor_triangle(void *navigation, Vector3 *position)
     Triangle *best = NULL;
     u32 i;
 
-    D_800B0640 = ((MeshIndex *)navigation)->triangles;
+    gWalkMeshTriangles = ((MeshIndex *)navigation)->triangles;
     for (i = 0; i < ((MeshIndex *)navigation)->count; i++) {
-        if (contains_int_xz(&D_800B0640[i], position)) {
+        if (contains_int_xz(&gWalkMeshTriangles[i], position)) {
             if (best) {
-                height = plane_height(&D_800B0640[i], position);
+                height = plane_height(&gWalkMeshTriangles[i], position);
                 if (ABS(height - position->y) < ABS(bestHeight - position->y)) {
-                    best = &D_800B0640[i];
+                    best = &gWalkMeshTriangles[i];
                     bestHeight = height;
                 }
             } else {
-                best = &D_800B0640[i];
+                best = &gWalkMeshTriangles[i];
                 bestHeight = plane_height(best, position);
             }
         }
