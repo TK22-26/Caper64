@@ -100,4 +100,6 @@ void set_video_blackout(u8 black);
 
 void video_manager_loop(void *argument);
 
+extern s32 gVideoClockHz;
+
 #endif

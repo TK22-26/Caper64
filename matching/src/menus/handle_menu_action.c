@@ -1,17 +1,16 @@
-#include "room_pak.h"
 #include "episode_save.h"
 #include "game_strings.h"
+#include "room_pak.h"
+#include "room_runtime.h"
 #include "sequence/playback.h"
 
 /* Dialog captions stay in the cartridge's text pool. The menu copies them,
  * including the terminator, to its shared word-aligned caption buffer. */
 extern u32 gPakConfirmationCaption[];
 extern const u32 gDeleteNotePrompt[], gQuitGamePrompt[], gLoadGamePrompt[], gOverwriteGamePrompt[];
-extern const char gPakYes[], gSavePreviewTimeFormat[];
+extern const char gSavePreviewTimeFormat[];
 extern char gSavePreviewTimeText[];
-extern s32 gMenuPreviewEffectHandle;
 extern s32 gPreviousEffectsVolume, gPreviousMusicVolume, gPreviousControlStyle;
-extern s32 gNewGameRequested, gCreditsRequested, gLoadSaveRequested, gReturnToTitle, gExitRoom, gExitEpisode;
 
 enum {
     PAGE_CLOSE, PAGE_DIRECTORY, PAGE_NOTICE, PAGE_TITLE, PAGE_MAIN, PAGE_PAUSE,

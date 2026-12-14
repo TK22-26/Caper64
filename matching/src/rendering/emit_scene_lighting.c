@@ -1,7 +1,7 @@
 #include "display_list.h"
 #include "screen_graphics.h"
 
-extern void *gAmbientLight, *gDirectionalLights;
+extern void *gDirectionalLights;
 extern u32 gDirectionalLightCount;
 
 void emit_scene_lighting(void *ambient, void *directional, s32 count) {

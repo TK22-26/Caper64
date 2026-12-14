@@ -25,23 +25,19 @@ typedef struct {
 } RoomSetup;
 
 /* Each 0xF8-byte spawn includes the model, clip and script names. */
-
 typedef struct {
     u32 count;
     RoomSpawn entries[0];
 } RoomSpawns;
 
-typedef void (*SpawnHandler)(RoomSpawn *spawn);
-
 extern EpisodeRooms gEpisodeRooms[];
 extern RoomSetup *gRoomSetup;
-extern void *gRoomMesh, *gActiveMesh;
+extern void *gActiveMesh;
 extern ScreenSprite *gHorizonSprite;
-extern s32 gRoomIndex, gDemoActive, gRestoreCheckpoint, gExitEpisode, gStopObjectUpdates;
+extern s32 gRoomIndex, gDemoActive, gRestoreCheckpoint, gExitEpisode;
 extern s32 gLoadSaveRequested, gReturnToTitle, gExitRoom;
 extern char *gDemoCutscene;
 
-extern RoomTextDirectory *gEpisodeScripts;
 extern s32 start_named_cutscene(const char *name);
 
 s32 reset_room_runtime(void);
@@ -57,5 +53,10 @@ void leave_room(void);
 s32 find_room_index(const char *name);
 s32 run_episode_rooms(void);
 s32 run_room_loop(void);
+
+extern s32 gNewGameRequested, gCreditsRequested;
+extern s32 gCutsceneActive, gCutsceneTrackReady, gPlayerActionBusy;
+extern s32 gHorizonOffset;
+extern char gHorizonName[], gPreviousRoomName[];
 
 #endif

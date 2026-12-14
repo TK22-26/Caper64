@@ -1,8 +1,8 @@
+#include "episode_save.h"
 #include "room_pak.h"
 #include "screen_text.h"
 
 extern u32 gMenuPreviewSongRomStart, gMenuPreviewSongRomEnd;
-extern s32 gMenuPreviewEffectHandle, gMusicVolume, gEffectsVolume;
 extern PakPanel gPakDirectoryPanels[];
 extern u32 gPakDirectoryPanelCount;
 extern PakPanel gNoticeMenuPanels[];

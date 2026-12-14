@@ -51,13 +51,8 @@ s32 filter_catch_contact(RoomActor *actor, RoomActor *other);
 s32 resolve_catch_contact(RoomActor *actor, RoomActor *other);
 s32 contact_test_object_node(RoomActor *actor, RoomNode *node, RoomPoint *a, RoomPoint *b);
 
-extern s32 gHudMode;
-extern s32 gFadeFramesLeft;
-extern u8 gFadeRed, gFadeGreen, gFadeBlue, gFadeAlpha;
-extern s32 gFadeAlphaQ16;
-extern s32 gFadeStepQ16;
-extern void *gCatchSongData, *gSongData;
-extern s32 gCatchSongHandle, gSongHandle;
+extern void *gCatchSongData;
+extern s32 gCatchSongHandle;
 
 void begin_catch_fade(RoomActor *actor, CatchState *state);
 void finish_catch_round(RoomActor *actor, CatchState *state);
@@ -65,5 +60,7 @@ s32 start_catch_round(RoomActor *player, const char *camera, const char *leftNam
                       const char *rightName, const char *lowName, const char *highName,
                       const char *throwerName, s32 song);
 s32 catch_target_height(Catcher *catcher);
+
+extern s32 gCatchIntroTimer, gCatchTimer;
 
 #endif

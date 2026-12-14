@@ -1,6 +1,6 @@
 #include "room_models.h"
 
-RoomSnack *spawn_snack(RoomSpawn *spawn)
+RoomActor *spawn_snack(RoomSpawn *spawn)
 {
     RoomModel *model;
     RoomSnack *snack;
@@ -20,7 +20,7 @@ RoomSnack *spawn_snack(RoomSpawn *spawn)
                     snack->actor.brightness = 0xBFF + 0x80 * random_below(8);
                     snack->step = 0x80;
                     object_compute_radius(&snack->actor);
-                    return snack;
+                    return &snack->actor;
                 }
                 object_destroy(snack);
             }

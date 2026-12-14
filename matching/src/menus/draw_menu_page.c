@@ -1,9 +1,8 @@
+#include "game_strings.h"
 #include "room_pak.h"
+#include "scheduler.h"
 #include "screen_graphics.h"
 #include "screen_text.h"
-#include "game_strings.h"
-
-extern ScreenFont gGameFont, gSystemFont, gPakFont;
 
 #define DRAW_PANEL(panel, x, y, r, g, b, a) \
     draw_tinted_sprite((panel)->resource, (x), (y), 1024, 1024, \

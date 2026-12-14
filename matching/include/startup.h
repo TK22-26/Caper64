@@ -13,4 +13,6 @@ void run_episode_loop(void);
 void run_title_loop(void *arg);
 void run_initial_thread(void *arg);
 
+extern s32 gInitialPadCount;
+
 #endif

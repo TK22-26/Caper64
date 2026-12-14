@@ -19,4 +19,11 @@ typedef SceneUpdate RoomUpdate;
 typedef SceneContact RoomContact;
 typedef ScenePosition RoomPosition;
 
+/* All spawn handlers return the common first member of the new actor. */
+typedef RoomActor *(*SpawnHandler)(RoomSpawn *spawn);
+RoomActor *create_room_prop(RoomSpawn *spawn);
+RoomActor *create_script_actor(RoomSpawn *spawn);
+RoomActor *spawn_snack(RoomSpawn *spawn);
+extern SpawnHandler gRoomSpawnHandlers[4];
+
 #endif

@@ -90,15 +90,19 @@ class Compiler:
             self.headers[name] = sha(content)
             write(work/'include'/name, content)
 
+    def compile_file(self, name, raw, extra_flags=()):
+        check_c(raw, name)
+        path = self.work/(name + '.c')
+        write(path, raw)
+        options = [*compile_options(self.config, name, self.target.rev), *extra_flags]
+        out = self.work/(name + '.o')
+        run([self.bin/'gcc', '-B'+str(self.bin)+'/', *options, '-c', path.name, '-o', out.name], self.work)
+        return out.read_bytes(), options
+
     def compile(self, fn, source=None):
         raw = fn.source.read_bytes() if source is None else source
-        check_c(raw, fn.name)
-        path = self.work / (fn.name + '.c')
-        write(path, raw)
-        options = compile_options(self.config, fn.name, self.target.rev)
+        original, options = self.compile_file(fn.name, raw)
         out = self.work/(fn.name + '.o')
-        run([self.bin/'gcc', '-B'+str(self.bin)+'/', *options, '-c', path.name, '-o', out.name], self.work)
-        original = out.read_bytes()
         obj, size, pool = isolate(original, fn.name, self.target.tables.get(fn.name))
         write(out, obj)
         return {'source_sha256': sha(raw), 'compiler_object_sha256': sha(original),

@@ -1,11 +1,10 @@
+#include "game_strings.h"
 #include "room_script.h"
 #include "room_text.h"
-#include "game_strings.h"
 
 extern const char gActorRootKey[];
-extern RoomTextDirectory *gEpisodeScripts;
 
-RoomScriptActor *create_script_actor(RoomSpawn *spawn)
+RoomActor *create_script_actor(RoomSpawn *spawn)
 {
     RoomModel *model = resource_load_models(gResourceCatalog, spawn->model);
     RoomScriptActor *body;
@@ -48,7 +47,7 @@ RoomScriptActor *create_script_actor(RoomSpawn *spawn)
                 state->script = resolve_text_key(gEpisodeScripts, state->scriptName);
                 if (!state->script ||
                     initialize_script(state->script, &body->actor, state, 0, 0, 0, NULL) != 1) {
-                    return body;
+                    return &body->actor;
                 }
             }
             object_destroy(body);

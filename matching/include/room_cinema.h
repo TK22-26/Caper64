@@ -81,10 +81,7 @@ struct CutsceneDirector {
     CutsceneDirectorState state;
 };
 
-extern RoomTextDirectory *gEpisodeText;
 extern RoomActor *gCutsceneActorHead;
-extern s32 gFadeFramesLeft;
-extern s32 gCutsceneTrackReady;
 
 CutsceneDirector *create_cutscene_director(Cutscene *scene);
 CutsceneActor *create_cutscene_actor(CutsceneDirector *director, CutsceneTrack *track);

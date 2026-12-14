@@ -3,9 +3,6 @@
 
 extern u8 gSharedTextRomStart[], gInspectionTextRomStart[], gItemTextRomStart[], gItemTextRomEnd[];
 extern u8 gSharedTextRomEnd[], gInspectionTextRomEnd[];
-extern void *gSharedTextDirectory;
-extern void *gInspectionTextDirectory;
-extern void *gItemTextDirectory;
 
 s32 load_inventory_art(void)
 {

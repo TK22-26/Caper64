@@ -73,4 +73,6 @@ void controller_worker(void *argument);
 
 void scheduler_request_reset(SceneScheduler *scheduler);
 
+extern s32 gRetraceCounter;
+
 #endif

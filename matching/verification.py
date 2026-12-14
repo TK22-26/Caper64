@@ -6,6 +6,7 @@ import json
 import struct
 
 from assembly import AS_FLAGS
+from callbacks import DATA_FLAGS, TABLES, table_coverage
 from compiler import LOCK, compile_options
 from elf import Elf, pools
 from link import verify_elf
@@ -13,14 +14,15 @@ from project import HERE, ROOT, read, require, sha
 
 
 ARTIFACTS = ('game.z64', 'game.elf', 'game.map', 'game.ld', 'original.s')
-SCHEMA = 4
+SCHEMA = 5
 
 
 def snapshot():
     inputs = [ROOT/'config/boot.json', ROOT/'config/roms.json',
               ROOT/'scripts/decomp.py', ROOT/'scripts/generate.py', ROOT/'scripts/audio_bridge.py']
     inputs += list((ROOT/'src/decomp').glob('*/module.json'))
-    for pattern in ('*.py', 'config/*.json', 'include/**/*.h', 'src/**/*.c', 'asm/*.s', 'asm/*.inc'):
+    for pattern in ('*.py', 'config/*.json', 'include/**/*.h', 'src/**/*.c',
+                    'data/**/*.c', 'asm/*.s', 'asm/*.inc'):
         inputs.extend(HERE.glob(pattern))
     return {p.relative_to(ROOT).as_posix(): sha(p.read_bytes()) for p in sorted(inputs)}
 
@@ -41,7 +43,7 @@ def program_reader(target, elf=None):
         return from_cartridge
 
     sections = [(s.address, elf.contents(s)) for s in elf.sections
-                if s.name == '.text' or s.name.startswith('.pool_')]
+                if s.name == '.text' or s.name.startswith(('.pool_', '.cb_'))]
 
     def from_sections(address, size):
         for start, content in sections:
@@ -112,7 +114,7 @@ def control_flow(target, region):
     return dict(counts)
 
 
-def coverage(target, records, require_complete=False, elf=None):
+def coverage(target, records, require_complete=False, elf=None, *, callbacks=None):
     """Inventory what the compiler and assembler actually supplied to the linker."""
     missing = sorted(target.units.keys() - records.keys())
     require(records.keys() <= target.units.keys(), 'Object outside the reviewed CPU map')
@@ -156,9 +158,12 @@ def coverage(target, records, require_complete=False, elf=None):
                 slots += 1
 
     transfers = control_flow(target, region)
+    if require_complete:
+        require(callbacks, 'Strict verification requires source for the callback tables')
     identity = program_identity(target, region)
+    identity.update(table_coverage(target, region, callbacks))
     reference = read(HERE/'config/reference.json')[target.rev]
-    for key in ('cpu_sha256', 'mapped_sha256'):
+    for key in ('cpu_sha256', 'mapped_sha256', 'callbacks_sha256'):
         require(identity[key] == reference[key], f'USA {target.rev} {key} differs from reference')
     return {
         **identity,
@@ -172,7 +177,7 @@ def coverage(target, records, require_complete=False, elf=None):
         'fallback_functions': sum(n in target.functions for n in missing),
         'fallback_bytes': sum(target.units[n].size for n in missing),
         'padding_bytes': sum(g['size'] for g in target.gaps.values() if g['kind'] == 'padding'),
-        'complete': not missing and len(emitted) == len(target.constants),
+        'complete': not missing and len(emitted) == len(target.constants) and bool(callbacks),
     }
 
 
@@ -228,8 +233,20 @@ def verify_saved(target, files, require_complete=False):
             report['headers'] == (headers if counts['matched'] else {}), 'Changed compiler or headers')
     require(report['matching_bytes'] == counts['matched'] and report['assembly_bytes'] == counts['mips']
             and report['code_bytes'] == sum(counts.values()), 'Inconsistent coverage totals')
-    require(report['coverage'] == coverage(target, records, require_complete), 'Inconsistent map audit')
+    callbacks = report['callbacks']
+    require(set(callbacks) == (set(TABLES) if counts['matched'] else set()),
+            'Incomplete callback table inventory')
+    for name, row in callbacks.items():
+        path = 'matching/data/' + name + '.c'
+        require(row['source'] == path and row['source_sha256'] == files[path],
+                f'{name}: callback source changed')
+        flags = compile_options(compiler, 'data_' + name, target.rev) + DATA_FLAGS
+        require(row['flags'] == flags, f'{name}: unexpected callback build flags')
+        for field in ('compiler_object_sha256', 'link_object_sha256'):
+            require(len(bytes.fromhex(row[field])) == 32, f'{name}: missing callback object digest')
+    audit = coverage(target, records, require_complete, callbacks=callbacks)
+    require(report['coverage'] == audit, 'Inconsistent map audit')
     elf = Elf((directory/'game.elf').read_bytes(), 2)
-    text = verify_elf(target, elf, records)
+    text = verify_elf(target, elf, records, callbacks)
     require(sha(text) == report['text_sha256'], 'CPU region checksum differs')
     return report, text

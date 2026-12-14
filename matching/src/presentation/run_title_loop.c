@@ -1,14 +1,15 @@
 #include "common.h"
-#include "resources.h"
-#include "screen_graphics.h"
-#include "room_pak.h"
 #include "audio_transition.h"
 #include "credits.h"
 #include "game_strings.h"
+#include "resources.h"
+#include "room_inventory.h"
+#include "room_pak.h"
+#include "room_runtime.h"
+#include "room_script.h"
+#include "screen_graphics.h"
 #include "sdk/video.h"
 #include "sequence/playback.h"
-#include "room_inventory.h"
-#include "room_script.h"
 #include "startup.h"
 
 typedef struct {
@@ -17,17 +18,13 @@ typedef struct {
     char recording[16];
     s32 episode;
 } AttractDemo;
-
 extern u8 gCatalogRomStart[], gSecondaryRomStart[], gCatalogRomEnd[];
 extern char *gTitleCardNames[];
 extern s32 gTitleCardSkippable[];
 extern AttractDemo gAttractDemos[5];
 extern u32 gTitleMusicRomStart, gTitleMusicRomEnd;
-extern s32 gEffectsVolume, gMusicVolume, gNewGameRequested, gSongHandle;
-extern s32 gPlayerCourage, gCreditsRequested, gLoadSaveRequested, gRoomIndex;
-extern s32 gDemoActive, gTitlePadCount, gEpisodeIndex, gInitialPadCount, gTitleMusicHandle;
-extern char gEntranceName[], gRoomName[], *gDemoCutscene;
-extern void *gSongData, *gTitleMusicBuffer;
+extern s32 gTitlePadCount;
+extern void *gTitleMusicBuffer;
 
 static inline void roll_credits(void) {
     gCreditsRequested = 0;

@@ -1,13 +1,10 @@
-#include "room_runtime.h"
+#include "audio_transition.h"
 #include "room_inventory.h"
+#include "room_runtime.h"
 #include "startup.h"
 
-extern s32 gControlStyle, gCourageBoostActive, gNewGameRequested, gSongHandle;
-extern s32 gCutsceneActive, gCreditsRequested, gPlayerActionBusy, D_800C08C4, gCutsceneTrackReady;
-extern u8 gFadeAlpha, gFadeBlue, gFadeGreen, gFadeRed;
-extern void *gSongData;
+extern s32 D_800C08C4;
 extern ResourceCatalog gCatalogStorage;
-extern ScreenViewport gOverlayViewport[], gPreviewViewport[];
 
 void reset_game_globals(void) {
     gResourceCatalog = &gCatalogStorage;

@@ -1,7 +1,6 @@
 #include "common.h"
 #include "sdk/hardware.h"
-
-extern s32 gVideoClockHz;
+#include "sdk/video.h"
 
 s32 configure_ai_frequency(u32 frequency)
 {

@@ -1,7 +1,6 @@
 #include "room_actors.h"
+#include "room_runtime.h"
 #include "scene_view.h"
-
-extern s32 gHorizonOffset;
 
 void draw_horizon(ScreenSprite *horizon, void *viewport) {
     ScreenViewport *view = viewport;

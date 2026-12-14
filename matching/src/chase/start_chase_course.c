@@ -1,7 +1,5 @@
 #include "riders.h"
 
-extern RoomTextDirectory *gEpisodePaths;
-
 s32 start_chase_course(RoomActor *actor, s32 mode) {
     s32 started = 0;
 

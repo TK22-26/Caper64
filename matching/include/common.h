@@ -31,4 +31,6 @@ void sort_records(u8 *base, u32 count, u32 size, s32 (*compare)(void *, void *))
 void set_random_seed(u32 seed);
 s32 random_below(s32 limit);
 
+extern u32 gRandomState;
+
 #endif

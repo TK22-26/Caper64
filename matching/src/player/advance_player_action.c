@@ -1,3 +1,4 @@
+#include "game_dialogue.h"
 #include "room_actions.h"
 
 void advance_player_action(RoomActor *actor, RoomPlayerState *state)

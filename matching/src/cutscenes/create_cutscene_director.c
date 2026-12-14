@@ -1,7 +1,6 @@
 #include "room_cinema.h"
+#include "room_runtime.h"
 #include "room_script.h"
-
-extern s32 gCutsceneActive;
 
 CutsceneDirector *create_cutscene_director(Cutscene *scene)
 {

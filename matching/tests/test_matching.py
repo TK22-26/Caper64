@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from assembly import assemble_unit, assembly_source, binary_sections
 from build import protect_inputs, select_sources
+from callbacks import TABLES, table_coverage
 from compiler import check_c, compile_options
 from elf import Elf, isolate, pool_extent
 from link import difference, verify_cartridge
@@ -191,6 +192,14 @@ class TestMap(unittest.TestCase):
             ('gSharedTextRomEnd', 'gInspectionTextRomStart'),
             ('gInspectionTextRomEnd', 'gItemTextRomStart'),
             ('gCatalogRomEnd', 'gSecondaryRomStart'),
+            # Stacks grow downward. Each upper bound also names the next object.
+            ('gGameStackTop', 'gDemoCutscene'),
+            ('gInitialStackTop', 'gInitialPadCount'),
+            ('gControllerStackTop', 'gInspectionTextDirectory'),
+            ('gVideoStackTop', 'gActiveMesh'),
+            ('gAudioStackTop', 'gDialogueAlpha'),
+            ('gGraphicsStackTop', 'gTransferPakDelayMessages'),
+            ('gBssStart', 'gSoundSourceList'),
         ]
         for rom in revisions():
             target = Target(rom)
@@ -307,6 +316,58 @@ class TestMap(unittest.TestCase):
             self.assertNotIn('.incbin', code)
             self.assertIn('.space', code)
 
+    def test_callback_data_is_compiled_separately(self):
+        for rom in revisions():
+            target = Target(rom)
+            records = {name: {'pool': None} for name in target.units}
+            named = binary_sections(target, records, TABLES)
+            self.assertEqual(len(named), 5)
+            self.assertEqual(sum(size for _, _, size, _ in named), 352)
+            self.assertEqual(sum(table.count for table in TABLES.values()), 63)
+            target.data = bytearray(0x1000000)
+            for name, offset, size, source in named:
+                self.assertTrue(name.startswith('.cb_'))
+                self.assertTrue(source.endswith('(.data)'))
+                target.data[offset:offset+size] = bytes([0xED]) * size
+            _, payload = assembly_source(target, records, None, TABLES)
+            self.assertEqual(len(payload), len(target.data) - (target.end-target.entry) - 352)
+            self.assertNotIn(0xED, payload)
+            target.globals['gRoomSpawnHandlers'] = target.globals['gGameAudioHooks']
+            with self.assertRaisesRegex(Problem, 'Overlapping data'):
+                binary_sections(target, records, TABLES)
+
+    def test_callback_destinations(self):
+        target = Target(revisions()[0])
+        fn = target.functions['track_instrument']
+        records = {key: {'entries': [fn.name] * table.count} for key, table in TABLES.items()}
+        tables = {}
+        for key, table in TABLES.items():
+            base = target.globals[table.symbol]
+            data = bytearray(table.size)
+            for slot in table.slots():
+                struct.pack_into('>I', data, slot, fn.address)
+            if table.active:
+                struct.pack_into('>I', data, table.size - 4, base)
+            if key == 'button_codes':
+                pos = target.globals['gButtonSequences']
+                for i, count in enumerate([10, 10, 12, 11, 12, 12, 14, 14]):
+                    struct.pack_into('>III', data, i * 16, count, 0, pos)
+                    pos += count * 4
+            tables[base] = data
+
+        def read_table(address, size):
+            return tables[address][:size]
+
+        self.assertEqual(table_coverage(target, read_table, {})['callback_from_source'], 0)
+        self.assertEqual(table_coverage(target, read_table, records)['callback_from_source'], 352)
+        commands = tables[target.globals['gTrackCommandHandlers']]
+        struct.pack_into('>I', commands, 0, target.entry)
+        with self.assertRaisesRegex(Problem, 'targets differ'):
+            table_coverage(target, read_table, records)
+        struct.pack_into('>I', commands, 0, fn.address + 4)
+        with self.assertRaisesRegex(Problem, 'outside function map'):
+            table_coverage(target, read_table, records)
+
     def test_hash_commits_to_placement_and_values(self):
         target = Target(revisions()[0])
         target.data = bytes(target.loaded_end)
@@ -365,6 +426,14 @@ class TestReceipts(unittest.TestCase):
                 portable_record(dict(proof, **{key: 0}))
         with self.assertRaises(Problem):
             portable_record(dict(proof, rebuilt_sha256='modified'))
+        duplicate = dict(proof, callbacks={'game_audio': {'entries': ['unit'] * 3}})
+        with self.assertRaisesRegex(Problem, 'callback totals'):
+            portable_record(duplicate)
+        duplicate['coverage'] = dict(proof['coverage'], callback_from_source=12)
+        self.assertEqual(portable_record(duplicate)['callbacks']['game_audio'], ['unit'] * 3)
+        duplicate['callbacks']['game_audio']['entries'][1] = 'missing'
+        with self.assertRaisesRegex(Problem, 'Unknown callback'):
+            portable_record(duplicate)
         row['linked_sha256'] = 'modified'
         with self.assertRaises(Problem):
             portable_record(proof)

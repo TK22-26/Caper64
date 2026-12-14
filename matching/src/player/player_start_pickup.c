@@ -1,6 +1,5 @@
 #include "room_actors.h"
-
-extern s32 gPlayerActionBusy;
+#include "room_runtime.h"
 
 void player_start_pickup(RoomPlayer *player, RoomActor *item)
 {

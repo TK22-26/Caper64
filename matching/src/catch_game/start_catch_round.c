@@ -1,12 +1,8 @@
+#include "audio_transition.h"
 #include "room_catch.h"
+#include "room_runtime.h"
 #include "sequence/playback.h"
 
-typedef struct {
-    u32 start, end;
-} CatchSong;
-
-extern void *gActiveMesh;
-extern CatchSong gSongTable[];
 extern const char gCatcherModelKey[];
 extern const char gCatchIdleKey[];
 extern const char gCatchRightKey[];

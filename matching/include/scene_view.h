@@ -8,7 +8,7 @@
  * Parts of the display code address that row directly at 0x800BB9A8. */
 extern Basis gCameraBasis, gViewBasis, gCameraFacingBases[8];
 extern ScreenViewport *gActiveViewport;
-extern u8 gEnvironmentRed, gEnvironmentGreen, gEnvironmentBlue;
+
 extern s32 gDrawObjectEnclosures;
 
 void resource_identity_matrix(Basis *dest);

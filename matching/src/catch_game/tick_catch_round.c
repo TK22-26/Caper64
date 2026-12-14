@@ -1,12 +1,12 @@
+#include "game_controller.h"
 #include "room_catch.h"
 #include "room_lighting.h"
-#include "room_script.h"
 #include "room_motion.h"
-#include "sdk/controllers.h"
+#include "room_script.h"
 #include "scene_query.h"
+#include "sdk/controllers.h"
 #include "sequence/playback.h"
 
-extern PadInput gPad;
 enum { PAD_LEFT = 0x200, PAD_RIGHT = 0x100, PAD_TURN = PAD_LEFT | PAD_RIGHT };
 
 enum {
@@ -14,10 +14,8 @@ enum {
     RIGHT_TOP = CATCH_RIGHT_FIRST + CATCH_STACK_LIMIT - 1,
     LEFT_TOP = CATCH_LEFT_FIRST + CATCH_STACK_LIMIT - 1
 };
-
 extern Basis gCatchView;
 extern RoomActor *gFallingPropHead;
-extern s32 gCatchIntroTimer, gCatchTimer;
 extern u32 gCatchContactGroups[], gCatchContactGroupCount;
 
 #define POSE(clip, frame) { \

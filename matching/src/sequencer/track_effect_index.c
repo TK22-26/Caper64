@@ -1,7 +1,5 @@
-#include "sequence/track.h"
 #include "sequence/commands.h"
-
-extern s32 gEffectMode;
+#include "sequence/track.h"
 
 u8 *track_effect_index(MusicTrack *track, u8 *cursor)
 {

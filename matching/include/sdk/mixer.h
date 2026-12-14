@@ -145,4 +145,6 @@ void retire_mixer_voice(AudioLink *voice);
 s16 step_voice_gain(s32 gain, s32 samples, s16 whole, u16 fraction);
 void attach_mixer_player(AudioPlayer *player);
 
+extern s16 gMixerGainTable[];
+
 #endif

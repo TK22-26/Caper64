@@ -1,8 +1,8 @@
+#include "game_strings.h"
 #include "room_pak.h"
+#include "scheduler.h"
 #include "screen_graphics.h"
 #include "screen_text.h"
-#include "scheduler.h"
-#include "game_strings.h"
 #include "sequence/playback.h"
 
 enum { RETRACE = 1, FRAME_DONE = 2, PRE_NMI = 3 };
@@ -17,13 +17,9 @@ typedef struct {
 typedef struct {
     char text[4];
 } ChoiceMarker;
-
 extern PakDialog gPakDialogs[];
-extern ScreenFont gPakFont;
-extern const char gPakSkipSaveLoad[], gPakSkipSave[], gPakSkipLoad[], gPakReturnToOptions[];
 extern const ChoiceMarker gPakChoiceMarker;
 extern const char gPakExitHint[], gPakSelectHint[];
-extern ScreenViewport gOverlayViewport[];
 
 #define ENABLED(index) (dialog->choices[(index)] && !(dialog->disabled & (1u << (index))))
 #define PRESSED(button) ((gPad.buttons & (button)) && !(gPrevPad.buttons & (button)))

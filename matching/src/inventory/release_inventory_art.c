@@ -1,8 +1,5 @@
 #include "room_inventory.h"
-
-extern void *gSharedTextDirectory;
-extern void *gInspectionTextDirectory;
-extern void *gItemTextDirectory;
+#include "room_text.h"
 
 void release_inventory_art(void)
 {

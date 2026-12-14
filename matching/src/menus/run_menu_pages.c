@@ -1,11 +1,10 @@
+#include "audio_transition.h"
 #include "room_pak.h"
+#include "scheduler.h"
 #include "screen_graphics.h"
 #include "sequence/playback.h"
 
 enum { RETRACE = 1, FRAME_DONE = 2, PRE_NMI = 3 };
-
-extern s32 gTitleMusicHandle;
-extern ScreenViewport gOverlayViewport[];
 
 s32 run_menu_pages(s32 mode)
 {

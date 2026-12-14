@@ -44,7 +44,6 @@ extern u8 gInitialDelayParameters[];
 extern DelayPreset *gDelayPresets[];
 extern s32 gDelayPresetCount;
 extern WorkerQueues *gAudioWorkerQueues;
-extern void *gAudioWorkerScheduler;
 
 void initialize_audio_heap(AudioHeap *heap, u8 *base, s32 size);
 void fill_mixer_bytes(u8 *dest, u8 value, u32 count);
@@ -59,5 +58,7 @@ MessageQueue *scheduler_command_queue(Scheduler *scheduler);
 PiHandle *pi_initialize_cartridge(void);
 s32 pi_submit_request(PiHandle *handle, DeviceMessage *message, s32 direction);
 SamplePage *find_sample_page(u32 address, u32 size);
+
+extern Scheduler *gAudioWorkerScheduler;
 
 #endif

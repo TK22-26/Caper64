@@ -1,17 +1,12 @@
-#include "game_dialogue.h"
-#include "screen_graphics.h"
 #include "audio_transition.h"
-#include "sdk/timers.h"
+#include "game_dialogue.h"
 #include "room_inventory.h"
+#include "screen_graphics.h"
+#include "sdk/timers.h"
 #include "startup.h"
 
-extern u32 gCourageBarWidth;
-extern u8 gPreviousRoomName;
-extern u8 gHudSpriteRed, gHudSpriteGreen, gHudSpriteBlue, gHudSpriteAlpha;
 extern char *gEpisodeTitleCards[], *gEpisodeScriptNames[];
 extern RoomBlock gTextBlocks[], gScriptBlocks[], gPathBlocks[];
-extern RoomTextDirectory *gEpisodeText, *gEpisodePaths;
-extern RoomScript *gEpisodeScript;
 
 #define CLOCK_MICROSECONDS() ((read_system_time() * 64) / 3000)
 
@@ -111,7 +106,7 @@ void run_episode_loop(void) {
             unpack_episode_save();
             save_episode_checkpoint();
         }
-        gPreviousRoomName = 0;
+        gPreviousRoomName[0] = '\0';
         run_episode_rooms();
         release_pickup_bits();
 

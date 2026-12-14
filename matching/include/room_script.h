@@ -72,11 +72,14 @@ void play_actor_sound(RoomScriptActor *body, u16 effect);
 void update_script_actor(RoomScriptActor *body);
 void release_actor_audio(RoomScriptActor *body);
 void position_script_actor(RoomActor *actor, RoomPoint *position);
-RoomScriptActor *create_script_actor(RoomSpawn *spawn);
 RoomActor *find_actors_by_id(s32 id);
 s32 update_room_script(RoomScript *script, RoomActor *body, RoomScriptState *state,
                        s32 trigger, s32 direction, s32 value, RoomActor *other);
 s32 allocate_script_buffers(void);
 void clear_script_buffers(void);
+
+extern char gScriptNames[][16];
+extern RoomActor *gScriptActorHead;
+extern RoomScript *gEpisodeScript, *gRoomScript;
 
 #endif

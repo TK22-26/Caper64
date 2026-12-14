@@ -1,12 +1,12 @@
-#include "room_cinema.h"
-#include "room_actions.h"
-#include "room_inventory.h"
-#include "room_lighting.h"
-#include "room_motion.h"
-#include "heap.h"
 #include "audio_transition.h"
 #include "game_dialogue.h"
 #include "game_strings.h"
+#include "heap.h"
+#include "room_actions.h"
+#include "room_cinema.h"
+#include "room_inventory.h"
+#include "room_lighting.h"
+#include "room_motion.h"
 
 enum TrackCommand {
     COMMAND_END = 0,
@@ -50,25 +50,10 @@ enum TrackCommand {
     COMMAND_LOOP_CLIP = 38
 };
 
-typedef struct {
-    u32 start, end;
-} SongEntry;
-
 #define PLAYER_ACTOR (gActorGroups[4])
-extern void *gActiveMesh, *gItemTextDirectory;
-extern RoomTextDirectory *gSharedTextDirectory, *gEpisodePaths;
-extern SongEntry gSongTable[];
-extern void *gSongData;
-extern s32 gSongHandle;
-extern s32 gFadeAlphaQ16, gFadeStepQ16, gHorizonOffset;
-extern u8 gFadeAlpha, gFadeBlue, gFadeGreen, gFadeRed;
-extern u8 gDialogueRed, gDialogueGreen, gDialogueBlue, gDialogueAlpha;
-extern u8 gDialogueFrameRed, gDialogueFrameGreen, gDialogueFrameBlue, gDialogueFrameAlpha;
-extern s32 gDialogueAlign, gDialoguePadding, gDialogueSpriteY, gDialogueFrameX;
-extern s32 gDialogueFrameY, gDialogueWidth, gDialogueSpriteX, gDialogueHeight;
-extern char gScriptNames[][16], gDialogueBuffer[], *gDialogueText;
+
+extern char gDialogueBuffer[];
 extern const char gDialogueSeparator[];
-extern ScreenSprite *gDialogueSprite, *gHorizonSprite;
 
 /* The first byte selects the command. The remaining fields depend on the
  * opcode. A negative leading character selects an entry in the name table. */

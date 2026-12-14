@@ -44,8 +44,7 @@ extern SoundBank *gSecondarySoundBank;
 extern SequenceTable *gSequenceTable;
 extern SequenceTable *gAlternateSequenceTable;
 extern void *gSequenceCallback;
-extern void *gAudioWorkerHooks;
-extern void *gAudioWorkerScheduler;
+
 void init_sound_bank(SoundBank *bank, void *samples);
 void relocate_sample_bank(SoundBank *bank, void *samples);
 void relocate_sequence_table(SequenceTable *table);

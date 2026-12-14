@@ -2,6 +2,7 @@
 import re
 import tempfile
 
+from callbacks import TABLES
 from elf import isolate, pools
 from project import ASM, require, run, write, sha
 
@@ -140,14 +141,22 @@ def original(target, romfile, replacements):
     return '\n'.join(lines) + '\n'
 
 
-def binary_sections(target, objects):
-    """Only the header, startup firmware and non-CPU segments come from binary data."""
-    regions = sorted((pool['address']-target.base, name, pool)
-                     for name, row in objects.items() for pool in pools(row['pool']))
+def binary_sections(target, objects, callbacks=()):
+    """Split the input around every source-supplied constant and callback table."""
+    regions = []
+    for name, row in objects.items():
+        for pool in pools(row['pool']):
+            offset = pool['address'] - target.base
+            regions.append((f'.pool_{offset:x}', offset, pool['size'], f'{name}.o({pool["section"]})'))
+    for key in callbacks:
+        table = TABLES[key]
+        offset = target.globals[table.symbol] - target.base
+        regions.append(('.cb_' + key, offset, table.size, f'data_{key}.o(.data)'))
+    regions.sort(key=lambda r: r[1])
     if target.data is None:
         require(objects.keys() == target.units.keys(), 'A source-only link requires all CPU units')
-        return [(f'.pool_{start:x}', start, row['size'], f'{name}.o({row["section"]})')
-                for start, name, row in regions]
+        return regions
+
     audio = target.rom['audio']
     audio_start = int(audio['rom_start'], 16)
     shift = 0x60 if target.rev == '1.0' else 0
@@ -159,25 +168,36 @@ def binary_sections(target, objects):
     require(offsets == sorted(set(offsets)), 'Unexpected overlapping cartridge sections')
     names = ['header', 'ipl3', 'text', 'rsp_boot', 'gfx0', 'gfx1', 'gfx2', 'audio', 'static',
              'gfxdata0', 'gfxdata1', 'gfxdata2', 'audiodata', 'rodata', 'resources']
-    chunks = [('.'+name, start, stop-start, None) for name,start,stop in zip(names,offsets,offsets[1:])
-              if name not in ('text','rodata')]
-    cursor = offsets[-3]
-    for start, name, row in regions:
-        require(cursor <= start and start+row['size'] <= offsets[-2], f'Overlapping pool for {name}')
-        if cursor != start:
-            chunks.append((f'.data_{cursor:x}',cursor,start-cursor,None))
-        chunks.append((f'.pool_{start:x}',start,row['size'],f'{name}.o({row["section"]})'))
-        cursor = start + row['size']
-    if cursor < offsets[-2]:
-        chunks.append((f'.data_{cursor:x}',cursor,offsets[-2]-cursor,None))
-    return sorted(chunks, key=lambda c: c[1])
+    chunks = []
+    assigned = 0
+    for name, start, stop in zip(names, offsets, offsets[1:]):
+        if name == 'text':
+            continue
+        if name not in ('static', 'rodata'):
+            chunks.append(('.'+name, start, stop-start, None))
+            continue
+        cursor = start
+        for region in regions:
+            label, offset, size, source = region
+            if not start <= offset < stop:
+                continue
+            require(cursor <= offset and offset+size <= stop, f'Overlapping data at {label}')
+            if cursor < offset:
+                chunks.append((f'.data_{cursor:x}', cursor, offset-cursor, None))
+            chunks.append(region)
+            assigned += 1
+            cursor = offset + size
+        if cursor < stop:
+            chunks.append((f'.data_{cursor:x}', cursor, stop-cursor, None))
+    require(assigned == len(regions), 'Recovered data falls outside the data segments')
+    return chunks
 
 
-def assembly_source(target, replacements, work):
+def assembly_source(target, replacements, work, callbacks=()):
     """Keep executable bytes out of the assembler's binary input.
 
     Give objdump a temporary image only when units are missing. The assembler
-    sees a packed file of non-CPU ranges with all linked constant pools removed.
+    sees a packed file of non-CPU ranges with all linked constants and callbacks removed.
     The full cartridge is still needed as a separate byte-for-byte reference.
     """
     if len(replacements) == len(target.units):
@@ -189,7 +209,7 @@ def assembly_source(target, replacements, work):
             reference.flush()
             code = original(target, reference.name, replacements)
     payload = bytearray()
-    for name, offset, size, source in binary_sections(target, replacements):
+    for name, offset, size, source in binary_sections(target, replacements, callbacks):
         if source:
             continue
         require(offset + size <= target.entry - target.base or offset >= target.end - target.base,
@@ -200,8 +220,8 @@ def assembly_source(target, replacements, work):
     return code, payload
 
 
-def assemble(target, work, replacements):
-    code, payload = assembly_source(target, replacements, work)
+def assemble(target, work, replacements, callbacks=()):
+    code, payload = assembly_source(target, replacements, work, callbacks)
     if payload:
         write(work/'data.bin', payload)
     write(work/'original.s', code)

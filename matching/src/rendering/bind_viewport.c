@@ -1,6 +1,5 @@
 #include "frame_buffers.h"
-
-extern ScreenViewport *gActiveViewport;
+#include "scene_view.h"
 
 void bind_viewport(void *viewport, s32 frame, s32 clear) {
     s16 maxDepth = 511;

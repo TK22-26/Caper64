@@ -1,10 +1,8 @@
-#include "screen_text.h"
-#include "screen_sprites.h"
 #include "heap.h"
+#include "screen_sprites.h"
+#include "screen_text.h"
 
 extern u8 gFontSetupList[];
-extern ScreenSprite *gCachedFontAtlas;
-extern DisplayCommand *gFontCommandEnd;
 extern u8 gGlyphDrawn[512];
 
 #define ATLAS ((ScreenSprite *)font->texture)

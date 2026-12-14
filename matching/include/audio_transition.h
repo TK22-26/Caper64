@@ -3,6 +3,10 @@
 
 #include "common.h"
 
+typedef struct {
+    u32 start, end;
+} SongEntry;
+
 enum TransitionKind {
     AUDIO_FREE,
     AUDIO_STOP,
@@ -28,5 +32,9 @@ s32 poll_audio_transitions(void);
 
 void load_music_track(s32 track);
 void stop_music_track(void);
+
+extern void *gSongData;
+extern s32 gSongHandle, gTitleMusicHandle;
+extern SongEntry gSongTable[];
 
 #endif

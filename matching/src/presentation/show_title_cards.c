@@ -1,17 +1,14 @@
+#include "audio_transition.h"
 #include "game_dialogue.h"
 #include "resources.h"
+#include "room_lighting.h"
 #include "scheduler.h"
 #include "screen_graphics.h"
-#include "audio_transition.h"
 #include "sequence/playback.h"
 
 enum { BUTTON_START = 0x1000, BUTTON_B = 0x4000, BUTTON_A = 0x8000 };
 enum { RETRACE = 1, FRAME_DONE = 2, PRE_NMI = 3 };
 enum { FADE_IN, HOLD, FADE_OUT };
-
-extern u8 gSceneLighting[], gOverlayViewport[];
-extern u8 gBackgroundRed, gBackgroundGreen, gBackgroundBlue;
-extern s32 gSceneLightCount;
 
 void show_title_cards(char **cards, u32 count, u32 fadeIn, u32 hold, u32 fadeOut, s32 *skippable) {
     void *message;
@@ -70,7 +67,7 @@ void show_title_cards(char **cards, u32 count, u32 fadeIn, u32 hold, u32 fadeOut
                     }
                     if (!pending) {
                         begin_scene_list(gOverlayViewport, 1);
-                        emit_scene_lighting(gSceneLighting, gSceneLighting + 8, gSceneLightCount);
+                        emit_scene_lighting(&gSceneLighting.ambient, gSceneLighting.lights, gSceneLightCount);
                         draw_tinted_sprite(sprite, (480 - sprite->width) / 2, (240 - sprite->height) / 2,
                                            1024, 1024, 0, 0, 0, 255, 255, 255, (u8)alpha);
                         pending++;

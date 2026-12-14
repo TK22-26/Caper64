@@ -25,17 +25,15 @@ enum {
 };
 
 extern u8 gSaveBuffer[];
-extern s32 gEpisodeIndex, gPlayerCourage, gSavedCourage;
+extern s32 gEpisodeIndex, gSavedCourage;
 extern u32 gEpisodeTicks;
-extern s32 gControlStyle, gEffectsVolume, gMusicVolume;
+extern s32 gEffectsVolume, gMusicVolume;
 extern char gRoomName[16], gEntranceName[16], gSavedRoomName[16], gSavedEntranceName[16];
 extern u8 gEpisodeFlags[8], gSavedEpisodeFlags[8];
-extern s16 *gScriptVariables, *gSavedScriptVariables;
-extern u8 *gScriptFlags, *gSavedScriptFlags;
+
 extern u8 *gCollectedPickupBits, *gSavedPickupBits;
 extern u32 gPickupBitsetBytes;
-extern s32 gSelectedItemId, gInventoryCount;
-extern u8 *gInventoryFlags;
+
 extern RoomScriptState gEpisodeScriptState[1], gSavedEpisodeState[1];
 extern RoomScriptState gRoomScriptStates[19], gSavedRoomStates[19];
 

@@ -1,7 +1,5 @@
 #include "room_script.h"
 
-extern RoomActor *gScriptActorHead;
-
 RoomActor *find_actors_by_id(s32 id) {
     RoomActor *actor;
     RoomActor *matches = NULL;

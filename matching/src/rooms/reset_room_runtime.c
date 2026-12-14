@@ -1,11 +1,11 @@
-#include "room_runtime.h"
 #include "room_inventory.h"
+#include "room_lighting.h"
+#include "room_motion.h"
+#include "room_runtime.h"
+#include "scheduler.h"
 #include "screen_graphics.h"
 #include "screen_text.h"
 #include "sdk/timers.h"
-
-extern s32 gLightScale, gFogStartScale, gRetraceCounter;
-extern s32 gCutsceneActive, gCutsceneTrackReady, gPlayerActionBusy;
 
 s32 reset_room_runtime(void) {
     s32 i;

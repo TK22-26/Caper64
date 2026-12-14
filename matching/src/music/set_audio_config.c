@@ -1,6 +1,6 @@
-#include "sequence/bank.h"
+#include "sequence/worker.h"
 
-void set_audio_config(void *config)
+void set_audio_config(AudioHooks *config)
 {
     gAudioWorkerHooks = config;
 }

@@ -1,4 +1,5 @@
 #include "riders.h"
+#include "room_motion.h"
 
 extern char gRiderRootKey[];
 

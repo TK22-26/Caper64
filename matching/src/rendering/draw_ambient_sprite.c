@@ -1,7 +1,5 @@
 #include "screen_sprites.h"
 
-extern void *gAmbientLight;
-
 void draw_ambient_sprite(ScreenSprite *sprite, s32 x, s32 y, u32 dx, u32 dy,
                          u8 a, s32 translucent, s32 mode, s32 filter) {
     u32 depth = sprite->format & 15;

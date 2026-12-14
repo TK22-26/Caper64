@@ -20,9 +20,6 @@ typedef struct {
 
 extern RoomLighting gSceneLighting;
 extern s32 gLightScale, gFogStartScale;
-extern u8 gBackgroundRed, gBackgroundGreen, gBackgroundBlue;
-extern u8 gEnvironmentRed, gEnvironmentGreen, gEnvironmentBlue;
-extern u32 gFogStart, gFogEnd;
 
 void scale_camera_rgb(u32 scale, u8 *source, u8 *destination);
 void tint_cutscene_color(u32 scale, u8 *source, u8 *destination);
@@ -45,5 +42,7 @@ void tint_cutscene_color(u32 scale, u8 *source, u8 *destination);
     (light).direction[2] = (source)[2]; \
     (light).direction[3] = 0; \
 }
+
+extern s32 gSceneLightCount;
 
 #endif

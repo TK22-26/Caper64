@@ -1,4 +1,5 @@
 #include "riders.h"
+#include "room_motion.h"
 
 Pursuer *spawn_pursuer(void) {
     MeshRecord52 *point;

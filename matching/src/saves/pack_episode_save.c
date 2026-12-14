@@ -1,4 +1,5 @@
 #include "episode_save.h"
+#include "room_inventory.h"
 
 u8 *pack_episode_save(void) {
     u32 seconds;

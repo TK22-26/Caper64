@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 from assembly import assemble_unit
+from callbacks import compile_tables
 from compiler import Compiler, tools
 from link import difference, link_all, link_unit
 from objects import comparison
@@ -48,6 +49,8 @@ def summarize(report):
           f"disassembly {audit['fallback_bytes']:,} bytes")
     print(f"Mapped read-only data from source   "
           f"{audit['mapped_from_source']:,}/{audit['mapped_bytes']:,} bytes")
+    print(f"Callback data from C   {audit['callback_from_source']}/{audit['callback_bytes']} bytes   "
+          f"{audit['callback_entries']} pointers in {audit['callback_tables']} tables")
     print(f"Identical ROM   SHA-256 {report['rebuilt_sha256']}")
 
 
@@ -95,22 +98,22 @@ def build_objects(target, jobs, work, selected, authored):
                 f"{fn.name}: assembled {result['size']} bytes, expected {fn.size}")
         records[fn.name] = result
 
-    return cc, records
+    return cc, records, compile_tables(cc) if cc else {}
 
 
 def rebuild(target, options, work, digest, selected, authored):
     bins = ensure_tools(len(selected) + len(authored) < len(target.units))
-    cc, records = build_objects(target, options.jobs, work, selected, authored)
+    cc, records, callbacks = build_objects(target, options.jobs, work, selected, authored)
     # Neither a failed compilation nor a mismatch can retry with ROM instructions.
-    audit = coverage(target, records, options.require_complete)
-    elf = link_all(target, work, records)
+    audit = coverage(target, records, options.require_complete, callbacks=callbacks)
+    elf = link_all(target, work, records, callbacks)
     section = elf.contents(elf.get('.text'))
     artifacts = {name: sha((work/name).read_bytes()) for name in ARTIFACTS}
     proof = dict(schema=SCHEMA, revision=target.rev, input_sha256=target.rom['sha256'],
                  checked_utc=datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
                  rebuilt_sha256=artifacts['game.z64'], inputs_sha256=digest,
                  artifacts=artifacts, text_sha256=sha(section), coverage=audit,
-                 compiler=cc.config if selected else None,
+                 callbacks=callbacks, compiler=cc.config if selected else None,
                  headers=cc.headers if selected else {}, binutils=bins,
                  code_bytes=sum(fn.size for fn in target.units.values()),
                  matching_bytes=sum(fn.size for fn in selected),
@@ -170,9 +173,9 @@ def cpu(options):
             selected, authored = select_sources(target, require_complete=True)
             ensure_tools(cartridge_output=False)
             work = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix='caper64-cpu-')))
-            _, records = build_objects(target, options.jobs, work, selected, authored)
-            elf = link_all(target, work, records)
-            audit = coverage(target, records, require_complete=True, elf=elf)
+            _, records, callbacks = build_objects(target, options.jobs, work, selected, authored)
+            elf = link_all(target, work, records, callbacks)
+            audit = coverage(target, records, require_complete=True, elf=elf, callbacks=callbacks)
             verified.append((target, work, audit))
         require(digest == source_id(snapshot()), 'Sources changed during CPU build')
         for target, work, audit in verified:
@@ -182,6 +185,7 @@ def cpu(options):
             print(f"USA {target.rev}   verified from source without a ROM")
             print(f"CPU region SHA-256    {audit['cpu_sha256']}")
             print(f"Mapped data SHA-256   {audit['mapped_sha256']}")
+            print(f"Callbacks SHA-256     {audit['callbacks_sha256']}")
 
 
 def verify(options):

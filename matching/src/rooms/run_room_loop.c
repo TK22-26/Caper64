@@ -1,20 +1,16 @@
-#include "game_dialogue.h"
-#include "scheduler.h"
-#include "screen_graphics.h"
-#include "room_pak.h"
 #include "audio_transition.h"
 #include "credits.h"
-#include "scene_view.h"
-#include "sequence/playback.h"
+#include "game_dialogue.h"
 #include "room_inventory.h"
+#include "room_pak.h"
+#include "scene_view.h"
+#include "scheduler.h"
+#include "screen_graphics.h"
+#include "sequence/playback.h"
 
 enum { BUTTON_R = 0x10, BUTTON_START = 0x1000, BUTTON_Z = 0x2000 };
 enum { RETRACE = 1, FRAME_DONE = 2, PRE_NMI = 3 };
-
-extern RoomScript *gEpisodeScript, *gRoomScript;
-extern char gHorizonName[];
-extern s32 gSongHandle, gCreditsRequested, gRetraceCounter, gRoomTick, gCutsceneActive, gPlayerActionBusy;
-extern void *gSongData;
+extern s32 gRoomTick;
 
 s32 run_room_loop(void) {
     void *message;

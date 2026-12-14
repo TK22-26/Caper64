@@ -17,7 +17,7 @@ python3 matching/build.py cpu
 
 The first command downloads [GCC 2.7.2](https://github.com/decompals/mips-gcc-2.7.2/releases/tag/v0.1) and [GNU assembler 2.6](https://github.com/decompals/mips-binutils-2.6/releases/tag/v0.3). It checks the archives and each executable against [the toolchain lock](config/toolchain.json). The build stores these tools locally in `build/matching/tools/`. It uses your `mips-linux-gnu-as`, `mips-linux-gnu-ld` and `mips-linux-gnu-objcopy` for the surrounding build. The disassembly baseline also uses `mips-linux-gnu-objdump`.
 
-`cpu` compiles both revisions, links the code at its original addresses and checks the CPU region and mapped constants against [reference hashes](config/reference.json). Use `--revision 1.1` to check just that version. The result in `build/matching/us1.1/cpu/` is an ELF for inspection. Playing the game still requires your own ROM.
+`cpu` compiles both revisions, links the code at its original addresses and checks the CPU region, mapped constants and five callback tables against [reference hashes](config/reference.json). Use `--revision 1.1` to check just that version. The result in `build/matching/us1.1/cpu/` is an ELF for inspection. Playing the game still requires your own ROM.
 
 ## Rebuild your cartridge
 
@@ -31,9 +31,9 @@ python3 matching/build.py verify --require-complete
 
 For a single run covering both cartridges, give `build` a second `--rom` argument. Both versions must pass before either result replaces a previous verified build. Use `-j 4` to change the number of concurrent compilations.
 
-`verify` rechecks the saved outputs, their source files, compiler settings and linked symbols without recompiling. It runs with Python alone, including on Windows. Rebuild after editing the sources. A saved receipt records a local build, and a fresh compile provides the independent reproducibility check.
+`verify` rechecks the saved outputs, their source files, compiler settings and linked symbols without recompiling. It runs with Python alone, including on Windows. Rebuild after editing the sources. A saved receipt records a local build. Recompile from a clean checkout to test reproducibility.
 
-Open **`build/matching/Progress.html`** for the offline tracker. Select USA 1.0 or 1.1, search for a function or address, and open a tile to inspect its source, original location, build options and hashes. Each blue tile also explains the assembly routine’s purpose. The page reloads verified results while it is open. `Summary.svg` is a compact snapshot for this README.
+Open **`build/matching/Progress.html`** for the offline tracker. Select USA 1.0 or 1.1, search for a function or address, and open a tile to inspect its source, original location, build options and hashes. Each blue tile also explains the assembly routine’s purpose. Search for `callbacks` to show all 57 functions referenced by the five tables. Their detail panels link back to the table source and identify the slot or music command. The page reloads verified results while it is open. `Summary.svg` is a compact snapshot for this README.
 
 | Output under `build/matching/us1.0/` or `us1.1/` | Contents |
 | --- | --- |
@@ -79,9 +79,11 @@ The PC port maps 914 C++ routines. On the N64 side, 14 more entry points impleme
 
 The build follows the function-by-function matching workflow used by [A Bug’s Life for Nintendo 64](https://github.com/RetroReversing/a-bugs-life-n64-decomp/blob/main/README.md). Each C or assembly routine builds separately. The linker resolves symbols and relocations at the cartridge addresses. The verifier checks each function’s position, size and bytes, the complete CPU region including padding, and every byte of the reconstructed cartridge.
 
-The source also reproduces 4,364 bytes of mapped read-only data. These comprise 33 jump tables with 831 entries, 125 double constants, two single-precision constants and 32 interrupt priority bytes. The verifier checks that each jump table stays within its owning function and that 2,950 direct calls land at known entry points. It also checks the destinations and delay slots of 6,600 direct jumps and branches in USA 1.0 and 6,606 in USA 1.1. The 71 register-based calls in each revision have no encoded destination to check. The data checksum includes each table’s address and size in big-endian order followed by its bytes, in ascending address order.
+The source also reproduces 4,364 bytes of mapped read-only data. These comprise 33 jump tables with 831 entries, 125 double constants, two single-precision constants and 32 interrupt priority bytes. The verifier checks that each jump table stays within its owning function and that 2,950 direct calls land at known entry points. It also checks the destinations and delay slots of 6,600 direct jumps and branches in USA 1.0 and 6,606 in USA 1.1. The 71 register-based calls in each revision have no encoded destination to check.
 
-The full build gets the header, boot firmware, signal processor programs, remaining game data and assets from your dump. It packs the binary input to the assembler separately, excluding the CPU program and every recovered constant pool. Byte equality establishes the emitted program for this toolchain. Original variable names, source structure and intent remain reconstructions. Some original paths use a pre-existing register or stack value. Preserve these details when matching and consult the comments in the affected routines.
+The compiler also rebuilds **352 bytes in five callback tables**. The linker resolves 63 function pointers in these tables. The verifier checks the names, destinations and remaining fields separately from CPU instruction coverage. The checksums for constants and callbacks include each table’s address and size in big-endian order followed by its contents, in ascending address order.
+
+The full build gets the header, boot firmware, signal processor programs, remaining game data and assets from your dump. It packs the binary input to the assembler separately, excluding the CPU program, recovered constant pools and callback tables. Byte equality establishes the emitted program for this toolchain. Original variable names, source structure and intent remain reconstructions. Some original paths use a pre-existing register or stack value. Preserve these details when matching and consult the comments in the affected routines.
 
 <details>
 <summary>Verified full-image SHA-256 hashes</summary>
@@ -93,11 +95,21 @@ The full build gets the header, boot firmware, signal processor programs, remain
 
 </details>
 
+### Follow a callback
+
+| C table | Function pointers | What to look for |
+| --- | ---: | --- |
+| [Music commands](data/track_commands.c) | 45 | [The note reader](src/sequencer/music_read_note.c) uses the low seven bits of each command as its index. Command `0x80` ends the track. |
+| [Room spawns](data/room_spawns.c) | 4 | The first and fourth entries create props with different contact behavior. |
+| [Button codes](data/button_codes.c) | 8 | Six entries share a toggle handler. The other two advance the episode or toggle a courage boost. The input sequences stay in the cartridge data. |
+| [Game audio](data/game_audio.c) | 3 | The game supplies its own setup, wait and submit hooks. |
+| [Audio worker](data/worker_audio.c) | 3 | A pointer after the three default hooks selects the active set. |
+
 ## Work on a function
 
 The [source index](config/modules.json) groups all 931 functions by subsystem. Within each group, functions follow their cartridge address order. For example, [episode saves](src/saves/), [Controller Pak menus](src/pak_menu/) and the [Pak file system](src/os_pak/) are separate groups. Use the same groups in the tracker.
 
-[Named symbols](config/aliases.json) connect the source to the address map. For example, `gPlayer` is entry 4 in `gActorGroups`. Its label `D_800BBA80` gives the USA 1.1 address. The [address map](config/globals.json) gives `800BBA20` for USA 1.0. The same names appear in the linked ELF for either revision. A single address can have two names when it marks the end of one resource and the beginning of the next.
+[Named symbols](config/aliases.json) connect the source to the address map. For example, `gPlayer` is entry 4 in `gActorGroups`. Its label `D_800BBA80` gives the USA 1.1 address. The [address map](config/globals.json) gives `800BBA20` for USA 1.0. The same names appear in the linked ELF for either revision. A single address can mark the end of one resource and the beginning of the next. The same applies to the top of a downward-growing stack. For example, `gControllerStackTop` and `gInspectionTextDirectory` share an address. The controller thread uses the stack below that address.
 
 For a short example, [packing an episode save](src/saves/pack_episode_save.c) shows how elapsed ticks become seconds. To follow the title screen timeout, see how [run_menu_pages](src/menus/run_menu_pages.c) passes the result through [open_title_menu](src/menus/open_title_menu.c) to [the title loop](src/presentation/run_title_loop.c), which starts a demo. The [scene layouts](include/scene_types.h) describe how scripts, collision and rendering share actors and joints.
 

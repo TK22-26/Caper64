@@ -1,12 +1,9 @@
+#include "game_controller.h"
 #include "room_cinema.h"
-#include "room_script.h"
 #include "room_runtime.h"
+#include "room_script.h"
 #include "sdk/controllers.h"
 #include "sequence/playback.h"
-
-extern s32 gCutsceneActive, gFadeStepQ16;
-extern u8 gFadeAlpha, gFadeBlue, gFadeGreen, gFadeRed;
-extern PadInput gPad, gPrevPad;
 
 void advance_cutscene_director(CutsceneDirector *director)
 {

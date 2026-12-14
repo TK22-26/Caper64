@@ -1,3 +1,4 @@
+#include "room_motion.h"
 #include "room_runtime.h"
 
 void release_room_blocks(void) {

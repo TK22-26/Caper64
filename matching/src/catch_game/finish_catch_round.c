@@ -1,5 +1,6 @@
-#include "room_catch.h"
 #include "audio_transition.h"
+#include "room_catch.h"
+#include "room_script.h"
 #include "sequence/playback.h"
 
 void finish_catch_round(RoomActor *actor, CatchState *state)

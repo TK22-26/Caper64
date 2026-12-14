@@ -1,12 +1,10 @@
-#include "room_inventory.h"
-#include "game_dialogue.h"
-#include "scheduler.h"
 #include "display_list.h"
+#include "game_dialogue.h"
+#include "room_inventory.h"
 #include "scene_view.h"
+#include "scheduler.h"
 
 enum { RETRACE = 1, FRAME_DONE = 2, PRE_NMI = 3 };
-
-extern u8 gItemLighting[];
 
 #define SET_FOG_FACTOR(scale, offset) EMIT(0xDB080000, ((scale) << 16) | ((offset) & 0xFFFF))
 #define SET_ENVIRONMENT_COLOR(r, g, b, a) \

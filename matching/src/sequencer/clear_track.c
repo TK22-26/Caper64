@@ -1,6 +1,7 @@
 #include "sequence/track.h"
 
-s32 clear_track(MusicTrack *track)
+/* Command 0x80 ends the command stream. There is no next byte to read. */
+u8 *clear_track(MusicTrack *track, u8 *pc)
 {
     track->levelPC = NULL;
     track->pitchPC = NULL;
@@ -8,5 +9,5 @@ s32 clear_track(MusicTrack *track)
     track->effects = NULL;
     track->handle = 0;
     track->pending = NULL;
-    return 0;
+    return NULL;
 }

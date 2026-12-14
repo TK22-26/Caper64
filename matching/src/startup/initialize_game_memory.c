@@ -3,7 +3,6 @@
 #include "startup.h"
 
 extern u8 gGameHeapStart[];
-extern s32 gInitialPadCount;
 
 s32 initialize_game_memory(void) {
     if (resource_arena_initialize(gGameHeapStart, 0x8038F800U - (u32)gGameHeapStart)) {

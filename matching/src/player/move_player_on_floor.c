@@ -1,9 +1,7 @@
+#include "game_strings.h"
 #include "room_motion.h"
 #include "room_script.h"
 #include "room_text.h"
-#include "game_strings.h"
-
-extern RoomTextDirectory *gEpisodeScripts;
 
 void move_player_on_floor(RoomActor *actor, RoomPlayerState *state, s32 allowCamera)
 {

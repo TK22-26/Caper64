@@ -1,8 +1,6 @@
 #include "common.h"
-#include "sdk/pi.h"
 #include "resources.h"
-
-extern MessageQueue gResourceDmaQueue;
+#include "sdk/pi.h"
 
 void resource_rom_transfer(u32 offset, void *dest, u32 size)
 {

@@ -14,8 +14,6 @@ typedef struct {
     WaveTable *wave;
 } VoiceStart;
 
-extern s16 gMixerGainTable[];
-
 #define ROUND_BLOCK(n) ((((n) + MIXER_BLOCK / 2) / MIXER_BLOCK) * MIXER_BLOCK)
 
 AudioCommand *render_voice_updates(PhysicalVoice *source, s32 offset, AudioCommand *commands)

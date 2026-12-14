@@ -1,8 +1,5 @@
 #include "riders.h"
 
-extern s32 gFadeFramesLeft, gFadeAlphaQ16, gFadeStepQ16;
-extern u8 gFadeRed, gFadeGreen, gFadeBlue, gFadeAlpha;
-
 void begin_chase_fade(Rider *rider, RideState *ride) {
     (void)rider;
     gFadeFramesLeft = 12;

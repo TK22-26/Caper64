@@ -73,15 +73,39 @@ class VerifiedBuilds(unittest.TestCase):
                 bad = bytearray(image.data)
                 bad[text.offset + index] ^= 1
                 with self.assertRaisesRegex(Problem, error):
-                    verify_elf(target, Elf(bad, 2), objects)
+                    verify_elf(target, Elf(bad, 2), objects, receipt['callbacks'])
 
     def test_changed_constant(self):
-        for target, _, objects, image, _ in self.builds:
+        for target, receipt, objects, image, _ in self.builds:
             pool = next(x for x in image.sections if x.name.startswith('.pool_'))
             bad = bytearray(image.data)
             bad[pool.offset] ^= 1
             with self.assertRaisesRegex(Problem, 'changed data'):
-                verify_elf(target, Elf(bad, 2), objects)
+                verify_elf(target, Elf(bad, 2), objects, receipt['callbacks'])
+
+    def test_callback_bytes_and_declarations(self):
+        for target, receipt, objects, image, _ in self.builds:
+            callbacks = receipt['callbacks']
+            self.assertEqual(len(callbacks), 5)
+            self.assertEqual(sum(len(row['entries']) for row in callbacks.values()), 63)
+            self.assertEqual(receipt['coverage']['callback_from_source'], 352)
+            self.assertEqual(callbacks['room_spawns']['entries'],
+                             ['create_room_prop', 'create_script_actor', 'spawn_snack', 'create_room_prop'])
+            for key in callbacks:
+                section = image.get('.cb_' + key)
+                damaged = bytearray(image.data)
+                damaged[section.offset] ^= 1
+                with self.subTest(rev=target.rev, table=key), self.assertRaisesRegex(Problem, 'changed data'):
+                    verify_elf(target, Elf(damaged, 2), objects, callbacks)
+
+            swapped = copy.deepcopy(callbacks)
+            swapped['track_commands']['entries'].reverse()
+            with self.assertRaisesRegex(Problem, 'targets differ'):
+                coverage(target, objects, callbacks=swapped)
+            missing = copy.deepcopy(callbacks)
+            del missing['worker_audio']
+            with self.assertRaisesRegex(Problem, 'Incomplete callback'):
+                coverage(target, objects, callbacks=missing)
 
     def test_source_accounting(self):
         for target, receipt, objects, image, _ in self.builds:
@@ -103,7 +127,7 @@ class VerifiedBuilds(unittest.TestCase):
             with self.assertRaisesRegex(Problem, 'missing'):
                 coverage(target, missing)
             if audit['complete']:
-                self.assertEqual(coverage(target, objects, True, image), audit)
+                self.assertEqual(coverage(target, objects, True, image, callbacks=receipt['callbacks']), audit)
                 self.assertEqual(audit['fallback_bytes'], 0)
                 self.assertNotIn('.globl', (target.output/'original.s').read_text(encoding='utf-8'))
             else:

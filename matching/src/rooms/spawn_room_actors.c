@@ -1,6 +1,5 @@
+#include "room_lighting.h"
 #include "room_runtime.h"
-
-extern s32 gSceneLightCount;
 
 s32 spawn_room_actors(RoomSetup *room, SpawnHandler *handlers) {
     RoomSpawns *spawns;

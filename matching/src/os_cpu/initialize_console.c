@@ -1,15 +1,13 @@
 #include "common.h"
+#include "sdk/memory.h"
 #include "sdk/pi_boot.h"
 #include "sdk/video.h"
-#include "sdk/memory.h"
 
 typedef struct {
     u32 words[4];
 } ExceptionVector;
-
 extern s32 gConsoleInitFlag;
 extern u64 gClockRate;
-extern s32 gVideoClockHz;
 extern u32 gResetType;
 extern u8 gAppNmiBuffer[64];
 

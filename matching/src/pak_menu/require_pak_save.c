@@ -1,7 +1,5 @@
 #include "room_pak.h"
 
-extern const char gPakReturnToOptions[];
-
 s32 require_pak_save(void)
 {
     s32 status;

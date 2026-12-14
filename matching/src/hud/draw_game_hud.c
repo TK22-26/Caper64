@@ -1,23 +1,13 @@
-#include "game_dialogue.h"
 #include "display_list.h"
-#include "scene_view.h"
+#include "game_dialogue.h"
 #include "game_strings.h"
+#include "room_catch.h"
+#include "scene_view.h"
+#include "scheduler.h"
 
-extern ScreenFont gCreditsFont;
-extern ScreenViewport gPreviewViewport[], gOverlayViewport[];
-extern ScreenSprite *gCourageHudSprite, *gCourageSprites[], *gDialogueSprite;
 extern Basis gPreviewView;
-extern u8 gItemLighting[];
 extern char gDemoMessage[], gCatchIntroMessage[], gCatchTimerFormat[];
-extern u32 gCourageBarWidth;
-extern s32 gCourageDisplayState, gCutsceneActive, gCutsceneTrackReady, gRetraceCounter;
-extern s32 gDialogueSpriteY, gCatchIntroTimer, gCatchTimer, gDialogueSpriteX;
-extern TextAlign gDialogueAlign;
-extern void *gHudMessageTable;
-extern const char *gHudMessageKey;
-extern u8 gHudSpriteRed, gHudSpriteGreen, gHudSpriteBlue, gHudSpriteAlpha;
-extern u8 gDialogueFrameRed, gDialogueFrameGreen, gDialogueFrameBlue, gDialogueFrameAlpha;
-extern u8 gDialogueRed, gDialogueGreen, gDialogueBlue, gDialogueAlpha;
+extern s32 gCourageDisplayState;
 
 enum { COURAGE_VISIBLE, COURAGE_FADING, COURAGE_HIDDEN };
 

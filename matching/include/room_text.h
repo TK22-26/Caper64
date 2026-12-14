@@ -26,4 +26,7 @@ typedef struct {
 void relocate_text_directory(RoomTextDirectory *directory);
 void *resolve_text_key(RoomTextDirectory *directory, const char *name);
 
+extern RoomTextDirectory *gEpisodeScripts, *gEpisodeText, *gEpisodePaths;
+extern RoomTextDirectory *gItemTextDirectory, *gInspectionTextDirectory, *gSharedTextDirectory;
+
 #endif

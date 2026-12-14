@@ -1,5 +1,6 @@
 #include "frame_buffers.h"
 #include "scheduler.h"
+#include "sequence/worker.h"
 
 typedef struct {
     s16 type;
@@ -27,8 +28,6 @@ typedef struct {
     GraphicsCompletion *completion;
     u8 reserved58[0x18];
 } GraphicsTask;
-
-extern u8 gRspBootCode[], gRspBootCodeEnd[];
 extern GraphicsCompletion gGraphicsCompletionMessages[2];
 extern GraphicsTask gGraphicsTasks[2];
 extern u32 gDisplayCommandCount, gRspMatrixCount, gReflectionAxisPairCount;

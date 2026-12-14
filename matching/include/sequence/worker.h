@@ -44,17 +44,17 @@ typedef struct {
 } AudioHooks;
 
 /* Both revisions point this callback table at the game's scheduler bridge. */
-extern AudioHooks gGameAudioHooks;
+extern AudioHooks gGameAudioHooks, gDefaultAudioHooks;
 void register_audio_queues(void *hooks);
 void wait_audio_retraces(void);
 void submit_audio_task(AudioJob *job);
-void set_audio_config(void *callbacks);
+void set_audio_config(AudioHooks *callbacks);
 s32 music_initialize(WorkerConfig *config);
 
 extern u8 gRspBootCode[], gRspBootCodeEnd[];
 extern u8 gAudioMicrocode[], gAudioMicrocodeData[];
 extern AudioFrame *gPendingAudioFrame;
-extern void *gAudioWorkerHooks;
+extern AudioHooks *gAudioWorkerHooks;
 extern u32 gAudioFrameSamples, gShortAudioFrameSamples, gLongAudioFrameSamples, gAudioReserveSamples;
 extern s32 gFrameAdjustmentArmed;
 extern AudioMixer gAudioWorkerMixer;
@@ -75,7 +75,7 @@ u32 configure_audio_frames(u32 frames, u32 frequency, u32 rate, u32 percent);
 u32 choose_audio_frame(u32 queued);
 void audio_worker_loop(void *argument);
 void age_sample_cache(void);
-void subscribe_audio_worker(void);
+void subscribe_audio_worker(void *hooks);
 void wait_for_audio_frame(void);
 void run_audio_task(AudioJob *job);
 

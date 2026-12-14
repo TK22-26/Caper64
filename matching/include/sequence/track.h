@@ -130,7 +130,20 @@ typedef struct MusicTrack {
 typedef char TrackSizeCheck[sizeof(MusicTrack) == 0x13C ? 1 : -1];
 
 typedef u8 *TrackCommand(MusicTrack *track, u8 *pc);
-extern TrackCommand *gTrackCommandHandlers[];
+extern TrackCommand clear_track, track_instrument, track_hold_pitch, track_release_pitch;
+extern TrackCommand read_gain_envelope, set_music_tempo, track_large_offset;
+extern TrackCommand track_small_offset, vibrato_up, vibrato_down, track_clear_modulation;
+extern TrackCommand track_length, track_mark_note, track_note, track_mark_parameter;
+extern TrackCommand retune_track, music_load_envelope, track_enable_d6, track_disable_d6;
+extern TrackCommand track_enable_d7, track_disable_d7, track_loop_start, track_loop_end;
+extern TrackCommand track_sweep_settings, track_stop_sweep, track_enable_override;
+extern TrackCommand track_disable_override, track_override_value, track_pan, track_skip_pair;
+extern TrackCommand track_select_curve, track_clear_curve, track_skip_byte, track_jump;
+extern TrackCommand track_parameter_ca, track_vary_note, track_vary_level, track_vary_pan;
+extern TrackCommand track_level, spawn_child_track, scale_pitch_curve, track_pan_step;
+extern TrackCommand track_effect_index, track_emit_event, track_clear_length;
+
+extern TrackCommand *gTrackCommandHandlers[45];
 extern s32 gTrackCapacity;
 extern SequenceVoice *gSequenceVoices;
 extern MusicTrack *gMusicTracks;

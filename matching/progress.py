@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+from callbacks import TABLES
 from project import HERE, WORK, publish_file, read, require, revisions, sha
 from verification import SCHEMA
 
@@ -31,7 +32,17 @@ def portable_record(proof):
     require(audit['fallback_bytes'] + asm_size + proof['matching_bytes'] == proof['code_bytes']
             and audit['fallback_functions'] == sum(not r[5] and not r[10] for r in compare),
             'Inconsistent fallback totals')
+    names = {r[0] for r in compare}
+    callbacks = {}
+    for key, record in proof.get('callbacks', {}).items():
+        entries = record['entries']
+        require(key in TABLES and len(entries) == TABLES[key].count and set(entries) <= names,
+                'Unknown callback table or entry')
+        callbacks[key] = entries
+    require(sum(TABLES[k].size for k in callbacks) == audit.get('callback_from_source', 0),
+            'Inconsistent callback totals')
     return {'audit': audit, 'text': proof['text_sha256'], 'assembly': asm_size, 'rows': compare,
+            'callbacks': callbacks,
             'sha': proof['input_sha256'], 'id': proof['inputs_sha256'],
             'size': proof['code_bytes'], 'matched': proof['matching_bytes'],
             'gaps': sum(g['size'] for g in proof['gaps'].values() if g['kind'] == 'assembly'),

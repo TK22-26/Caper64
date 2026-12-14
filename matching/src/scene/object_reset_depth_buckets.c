@@ -1,7 +1,6 @@
 #include "scene_object.h"
+#include "scene_query.h"
 #include "scene_view.h"
-
-extern SceneObject *gObjectDepthBuckets[48];
 
 void object_reset_depth_buckets(void)
 {

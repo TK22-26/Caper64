@@ -32,4 +32,14 @@ void initialize_perspective(s32 fieldOfView, s32 aspect, s32 nearClip, s32 farCl
                             s32 width, s32 height, s32 left, s32 top, void *viewport);
 void emit_colored_rectangle(s32 x, s32 y, s32 width, s32 height, u8 r, u8 g, u8 b, u8 a);
 
+extern ScreenViewport gPreviewViewport[], gOverlayViewport[];
+extern u8 gBackgroundRed, gBackgroundGreen, gBackgroundBlue;
+extern u8 gEnvironmentRed, gEnvironmentGreen, gEnvironmentBlue;
+extern void *gAmbientLight;
+extern u8 gItemLighting[];
+extern s32 gFogStart, gFogEnd;
+
+extern s32 gFadeFramesLeft, gFadeAlphaQ16, gFadeStepQ16;
+extern u8 gFadeRed, gFadeGreen, gFadeBlue, gFadeAlpha;
+
 #endif

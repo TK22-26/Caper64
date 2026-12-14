@@ -65,7 +65,7 @@ dl{margin:15px 0 18px;padding:12px 0;border-block:1px solid var(--line)}
 dl div{display:flex;justify-content:space-between;gap:10px;margin:6px 0}
 dt{color:var(--sub)}dd{margin:0;text-align:right;overflow-wrap:anywhere;font-weight:500}
 a{color:var(--mint);text-underline-offset:3px}
-#source:not([hidden]){display:block;overflow-wrap:anywhere;margin-top:10px}
+#source:not([hidden]),#callbackLinks a{display:block;overflow-wrap:anywhere;margin-top:10px}
 #detail{font-size:14px}details{margin:12px 0 0;color:var(--sub)}summary{cursor:pointer}
 details code{display:block;font-size:12px;overflow-wrap:anywhere;margin:6px 0}
 aside h3{margin:0 0 8px}.note p+p{margin-top:8px}
@@ -101,7 +101,7 @@ footer{margin:22px 0 0;color:var(--sub);font-size:13px;overflow-wrap:anywhere}
 <aside>
 <section class="card"><div class="line"><small id="group"></small><span id="verdict"></span></div>
 <h2 id="selected"></h2><dl id="stats"></dl>
-<p id="detail"></p><a id="source" hidden>View C source</a>
+<p id="detail"></p><a id="source" hidden>View C source</a><div id="callbackLinks" class="caption"></div>
 <details><summary>Verification details</summary><div id="proof"></div></details>
 <div class="line" id="steps" style="margin-top:18px"><button id="prev">← Previous</button><button id="next">Next →</button></div>
 </section>
@@ -112,9 +112,10 @@ footer{margin:22px 0 0;color:var(--sub);font-size:13px;overflow-wrap:anywhere}
 <p id="recovered"></p>
 <p id="scope" class="caption"></p>
 <details><summary>Cartridge checks</summary>
-<p id="calls"></p><p id="pools"></p>
+<p id="calls"></p><p id="pools"></p><p id="callbackSummary"></p>
 <p>The cartridge still supplies the boot firmware, coprocessor programs, game data and assets.</p>
 <small>CPU region SHA-256</small><code id="cpuHash"></code>
+<small>Callback tables SHA-256</small><code id="callbackHash"></code>
 </details>
 </section></aside>
 </div>
@@ -278,9 +279,22 @@ const assemblyNotes={
  unsigned_long_quotient:'This chooses between two division routines according to the divisor’s high word. Both return directly to the original caller.',
  unsigned_long_remainder:'The two division routines leave the remainder in different registers. This helper moves it to the pair expected by the caller.'
 };
+const tableLabels={game_audio:'Game audio',room_spawns:'Room spawns',button_codes:'Button codes',track_commands:'Music commands',worker_audio:'Audio worker'};
+function showCallbacks(name){
+ for(const [key,entries] of Object.entries(revision().callbacks)){
+  const slots=[];
+  entries.forEach((fn,i)=>{if(fn===name)slots.push(key==='track_commands'?'0x'+(128+i).toString(16).toUpperCase():String(i))});
+  if(!slots.length)continue;
+  const link=document.createElement('a');
+  link.href='../../matching/data/'+key+'.c';
+  const label=key==='track_commands'?'opcode':slots.length===1?'slot':'slots';
+  link.textContent=tableLabels[key]+' · '+label+' '+slots.join(', ');
+  $('callbackLinks').append(link)
+ }
+}
 function select(name,focus=false){
  const row=visible.find(r=>r[0]===name);
- $('stats').replaceChildren();$('proof').replaceChildren();$('source').hidden=true;
+ $('stats').replaceChildren();$('proof').replaceChildren();$('callbackLinks').replaceChildren();$('source').hidden=true;
  $('prev').disabled=$('next').disabled=visible.length<2;
  $('verdict').className='';$('verdict').textContent='';
  if(!row){selected='';$('selected').textContent='No selection';$('group').textContent='Function';$('detail').textContent='Try another name, address or module.';return}
@@ -304,6 +318,7 @@ function select(name,focus=false){
   $('source').href='../../matching/'+(pass?'src/'+group+'/'+name+'.c':'asm/'+name+'.s');
   $('source').hidden=false
  }
+ showCallbacks(name);
  const facts=[['Cartridge code SHA-256',target]];
  if(src)facts.push(['Source SHA-256',src],[pass?'Compiler arguments':'Assembler arguments',flags.join(' ')]);
  for(const [label,value] of facts){
@@ -312,7 +327,11 @@ function select(name,focus=false){
 }
 function filter(){
  const q=$('query').value.trim().toLowerCase().replace(/^0x/,'').replace(/\s+/g,'_'),group=$('module').value,state=$('state').value;
- visible=revision().rows.filter(r=>(!q||r[0].includes(q)||r[1].toLowerCase().includes(q)||r[4].includes(q))&&
+ const related=new Set();
+ for(const [key,entries] of Object.entries(revision().callbacks)){
+  if(q==='callbacks'||q===key||q===tableLabels[key].toLowerCase().replaceAll(' ','_'))entries.forEach(name=>related.add(name))
+ }
+ visible=revision().rows.filter(r=>(!q||r[0].includes(q)||r[1].toLowerCase().includes(q)||r[4].includes(q)||related.has(r[0]))&&
     (!group||r[4]===group)&&(!state||state===result(r)));
  if(mode==='tree')visible.sort((a,b)=>b[3]-a[3]);
  const passed=visible.filter(r=>r[5]);
@@ -350,6 +369,9 @@ function render(){
  $('scope').textContent=remaining+' The total includes a '+record.gaps+'-byte exception fragment. It excludes alignment padding, assets and coprocessor programs.';
  $('calls').textContent=number(audit.direct_calls)+' direct calls reach named functions. All '+number(audit.direct_jumps+audit.branches)+' jumps and branches with encoded destinations reach mapped code. All '+number(audit.jump_entries)+' entries in '+number(audit.jump_tables)+' jump tables point inside their functions.';
  $('pools').textContent=number(audit.mapped_from_source)+' of '+number(audit.mapped_bytes)+' mapped data bytes come from source. This covers jump tables, floating-point constants and interrupt priorities.';
+ const distinct=new Set(Object.values(record.callbacks).flat()).size;
+ $('callbackSummary').textContent=distinct?number(audit.callback_from_source)+' bytes from C define '+number(audit.callback_tables)+' tables. They connect '+number(audit.callback_entries)+' stored pointers to '+number(distinct)+' distinct functions. Search for “callbacks” to see those functions and open their tables.':'This build uses the original callback data.';
+ $('callbackHash').textContent=audit.callbacks_sha256;
  $('cpuHash').textContent=record.text;
  const group=$('module').value;
  $('module').replaceChildren(new Option('All modules',''));

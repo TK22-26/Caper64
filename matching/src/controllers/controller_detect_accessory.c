@@ -1,9 +1,7 @@
 #include "common.h"
+#include "game_controller.h"
 #include "scheduler.h"
 #include "sdk/pfs.h"
-#include "game_controller.h"
-
-extern PadStatus gControllerStatus[4];
 
 enum { PAD_MISSING, PAD_UNKNOWN, PAD_STANDARD, PAD_RUMBLE, PAD_TRANSFER };
 

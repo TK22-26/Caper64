@@ -71,7 +71,6 @@ extern s32 gMenuPage, gMenuMode, gMenuPendingFrames;
 extern s32 gPakAccessInterrupted, gMenuBlackFrames, gLastKnownPakOpenStatus;
 extern PakHeader gGameNoteHeader;
 extern s32 gPakManagerCanceled, gMenuIdleRetraces, gStartupPakCheckComplete;
-extern s32 gRetraceCounter;
 
 enum {
     MENU_START = -1, MENU_BACK = -2, MENU_MOVE = -3, MENU_TICK = -4,
@@ -116,8 +115,6 @@ void release_menu_page(void);
 void draw_menu_page(void);
 s32 handle_menu_action(s32 action);
 
-extern MessageQueue gFrameQueue;
-
 #define OPEN_GAME_NOTE(write, create) \
     pak_open((write), (create), gGameNoteCompanyCode, gGameNoteGameCode, gGameNoteName, gGameNoteExtension, \
              PAK_SLOT_BYTES, PAK_SLOT_COUNT, &gGameNoteHeader)
@@ -125,5 +122,9 @@ extern MessageQueue gFrameQueue;
 void load_pak_font(void);
 
 u32 decode_pak_name(u8 *src, u8 *dst, u32 capacity, s32 mask);
+
+extern void *gPakFontTexture;
+extern const char gPakYes[], gPakSkipSaveLoad[], gPakSkipSave[], gPakSkipLoad[], gPakReturnToOptions[];
+extern s32 gMenuPreviewEffectHandle;
 
 #endif

@@ -2,8 +2,8 @@
 #include "room_pak.h"
 
 /* Dialog choices are pointers into the game's shared label table. */
-extern const char gPakRetry[], gPakRetryInsert[], gPakManage[], gPakSkipSaveLoad[];
-extern const char gPakSkipSave[], gPakInsertNew[], gPakRetryNew[], gPakRepair[], gPakYes[];
+extern const char gPakRetry[], gPakRetryInsert[], gPakManage[];
+extern const char gPakInsertNew[], gPakRetryNew[], gPakRepair[];
 
 s32 resolve_pak_status(s32 status, s32 write, s32 create)
 {

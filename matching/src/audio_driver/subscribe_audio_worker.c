@@ -1,7 +1,7 @@
-#include "sequence/mixer.h"
+#include "sequence/worker.h"
 #include "sequence/commands.h"
 
-void subscribe_audio_worker(void)
+void subscribe_audio_worker(void *hooks)
 {
     gAudioWorkerQueues = allocate_mixer_bytes(sizeof(WorkerQueues));
     create_message_queue(&gAudioWorkerQueues->frames, gAudioWorkerQueues->frameSlots, 4);

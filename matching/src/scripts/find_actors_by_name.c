@@ -1,7 +1,5 @@
-#include "room_script.h"
 #include "game_strings.h"
-
-extern RoomActor *gScriptActorHead;
+#include "room_script.h"
 
 RoomActor *find_actors_by_name(const char *name) {
     RoomActor *actor;

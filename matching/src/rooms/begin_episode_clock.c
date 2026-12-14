@@ -1,10 +1,6 @@
+#include "episode_save.h"
 #include "room_script.h"
 #include "sdk/timers.h"
-#include "episode_save.h"
-
-extern u8 gEpisodeFlags[8];
-extern u8 gSavedEpisodeFlags[8];
-extern u32 gEpisodeTicks;
 
 void begin_episode_clock(void)
 {

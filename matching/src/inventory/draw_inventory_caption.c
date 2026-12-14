@@ -2,8 +2,6 @@
 #include "room_text.h"
 #include "screen_text.h"
 
-extern void *gItemTextDirectory;
-extern ScreenFont gGameFont;
 extern const char gEmptyInventoryText[];
 
 #define DRAW_CAPTION(rect, border, text) do {                                       \

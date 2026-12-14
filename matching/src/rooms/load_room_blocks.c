@@ -1,3 +1,4 @@
+#include "room_motion.h"
 #include "room_runtime.h"
 
 s32 load_room_blocks(s32 index) {

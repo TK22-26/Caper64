@@ -1,4 +1,5 @@
 #include "episode_save.h"
+#include "room_inventory.h"
 #include "sequence/playback.h"
 
 void unpack_episode_save(void) {

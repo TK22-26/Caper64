@@ -1,8 +1,6 @@
+#include "room_lighting.h"
 #include "room_runtime.h"
 #include "scene_view.h"
-
-extern u8 gSceneLighting[];
-extern s32 gSceneLightCount;
 
 s32 draw_game_frame(s32 frame) {
     Basis **view = gActiveCamera;
@@ -10,7 +8,7 @@ s32 draw_game_frame(s32 frame) {
 
     if (*view != NULL) {
         bind_viewport(gRoomViewport, frame, 0);
-        emit_scene_lighting(gSceneLighting, gSceneLighting + 8, gSceneLightCount);
+        emit_scene_lighting(&gSceneLighting.ambient, gSceneLighting.lights, gSceneLightCount);
         set_scene_view(*view);
         if (gHorizonSprite != NULL) {
             draw_horizon(gHorizonSprite, gRoomViewport);

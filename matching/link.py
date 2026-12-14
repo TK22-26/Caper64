@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from assembly import assemble, binary_sections
+from callbacks import TABLES, check_symbols
 from elf import Elf, pools
 from project import Problem, require, run, write
 
@@ -54,10 +55,15 @@ def link_unit(target, fn, work, pool=None):
     return elf.contents(text)
 
 
-def link_all(target, work, objects):
-    assemble(target, work, objects)
-    sections = binary_sections(target, objects)
-    script = ['OUTPUT_ARCH(mips)', 'ENTRY(clear_bss_and_enter)', *definitions(target.globals),
+def link_all(target, work, objects, callbacks):
+    assemble(target, work, objects, callbacks)
+    sections = binary_sections(target, objects, callbacks)
+    # These definitions now come from .data in the compiled C objects.
+    globals_ = dict(target.globals)
+    for key in callbacks:
+        for symbol, _, _ in TABLES[key].symbols():
+            del globals_[symbol]
+    script = ['OUTPUT_ARCH(mips)', 'ENTRY(clear_bss_and_enter)', *definitions(globals_),
               'SECTIONS', '{']
     for name, offset, size, source in sections:
         source = source or f'original.o(.cart{name})'
@@ -71,17 +77,22 @@ def link_all(target, work, objects):
             source = f'original.o(.orig.{address:08x})'
         script.append('    ' + source)
     script += ['  }', '  ' + DROP, '}', '']
-    elf = link(work, '\n'.join(script), ['original.o'] + [n + '.o' for n in sorted(objects)])
-    verify_elf(target, elf, objects)
+    inputs = ['original.o'] + [n + '.o' for n in sorted(objects)]
+    inputs += ['data_' + key + '.o' for key in sorted(callbacks)]
+    elf = link(work, '\n'.join(script), inputs)
+    verify_elf(target, elf, objects, callbacks)
     if target.data is not None:
         run(['mips-linux-gnu-objcopy', '-O', 'binary', 'game.elf', 'game.z64'], cwd=work)
         verify_cartridge(target, (work/'game.z64').read_bytes())
     return elf
 
 
-def verify_elf(target, elf, objects):
+def verify_elf(target, elf, objects, callbacks):
     """Verify executable symbols, data placement and all linked bytes."""
-    sections = binary_sections(target, objects)
+    sections = binary_sections(target, objects, callbacks)
+    for key in callbacks:
+        table = TABLES[key]
+        check_symbols(elf, table, elf.get('.cb_' + key), target.globals[table.symbol])
     text = elf.get('.text')
     require(text.address == target.entry and text.size == target.end-target.entry,
             'Linked CPU region moved or changed size')

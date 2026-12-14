@@ -1,26 +1,14 @@
+#include "audio_transition.h"
 #include "game_dialogue.h"
+#include "game_strings.h"
+#include "riders.h"
 #include "room_actions.h"
 #include "room_approach.h"
 #include "room_catch.h"
 #include "room_inventory.h"
+#include "room_lighting.h"
 #include "room_motion.h"
-#include "audio_transition.h"
-#include "game_strings.h"
-#include "riders.h"
 #include "sequence/playback.h"
-
-extern RoomBlock gSongTable[];
-extern s32 gButtonCodeFlags[];
-extern s32 gDialogueSpriteY, gLightScale, gCreditsRequested, gHorizonOffset;
-extern s32 gDialogueSpriteX, gFogStartScale;
-extern char gHorizonName[], gPreviousRoomName[], gScriptNames[][16];
-extern ScreenSprite *gDialogueSprite;
-extern TextAlign gDialogueAlign;
-extern RoomTextDirectory *gSharedTextDirectory, *gEpisodePaths;
-extern RoomPad gPad, gPrevPad;
-extern u8 gDialogueFrameRed, gDialogueFrameGreen, gDialogueFrameBlue, gDialogueFrameAlpha;
-extern u8 gDialogueRed, gDialogueGreen, gDialogueBlue, gDialogueAlpha;
-extern u8 gHudSpriteRed, gHudSpriteGreen, gHudSpriteBlue, gHudSpriteAlpha;
 
 /* Each handler advances pc explicitly. Failed tests skip a count of four-byte
  * words measured from the current opcode, including its inline operands. */

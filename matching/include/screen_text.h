@@ -51,4 +51,6 @@ void draw_text_line(ScreenFont *font, const char *text, u32 length, TextAlign al
 s32 bind_font_textures(void);
 u32 text_line_width(ScreenFont *font, const char *text);
 
+extern ScreenFont gGameFont, gCreditsFont, gPakFont, gSystemFont;
+
 #endif

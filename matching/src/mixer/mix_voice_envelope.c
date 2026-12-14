@@ -1,8 +1,6 @@
 #include "common.h"
 #include "sequence/mixer.h"
 
-extern s16 gMixerGainTable[];
-
 AudioCommand *mix_voice_envelope(PhysicalVoice *source, s16 *out, s16 *aux, s32 count,
                                  AudioCommand *commands)
 {

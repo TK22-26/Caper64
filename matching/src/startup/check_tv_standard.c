@@ -1,11 +1,10 @@
-#include "scheduler.h"
 #include "resources.h"
+#include "room_actors.h"
+#include "scheduler.h"
 #include "screen_graphics.h"
 #include "screen_text.h"
 #include "startup.h"
 
-extern ScreenFont gSystemFont;
-extern ScreenViewport gRoomViewport[];
 extern char gSystemFontKey[], gTvStandardMessage[];
 
 void check_tv_standard(void) {

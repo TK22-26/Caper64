@@ -1,23 +1,17 @@
-#include "credits.h"
-#include "resources.h"
-#include "game_dialogue.h"
-#include "scheduler.h"
-#include "room_lighting.h"
 #include "audio_transition.h"
+#include "credits.h"
+#include "game_dialogue.h"
+#include "resources.h"
+#include "room_lighting.h"
+#include "scheduler.h"
 #include "sdk/timers.h"
 #include "sequence/playback.h"
 
 enum { BUTTON_START = 0x1000 };
 enum { RETRACE = 1, FRAME_DONE = 2, PRE_NMI = 3 };
 enum { FADE_IN, SCROLL, HOLD, FADE_OUT, CROSSFADE };
-
-extern ScreenFont gCreditsFont;
 extern RoomBlock gCreditMusicBlock;
-extern RoomTextDirectory *gSharedTextDirectory;
-extern ScreenViewport gOverlayViewport[];
 extern char gCreditRollFontKey[];
-extern s32 gSceneLightCount, gSongHandle;
-extern void *gSongData;
 
 #define CLOCK_MICROSECONDS() ((read_system_time() * 64) / 3000)
 

@@ -1,8 +1,6 @@
 #include "game_controller.h"
 #include "scheduler.h"
 
-extern void *gControllerSerialMessages[8];
-
 void controller_worker(void *argument)
 {
     void *event;

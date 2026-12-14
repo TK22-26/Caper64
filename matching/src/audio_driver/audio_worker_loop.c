@@ -12,10 +12,10 @@ void audio_worker_loop(void *argument)
     job.code = gAudioMicrocode;
     job.codeData = gAudioMicrocodeData;
     job.commands = gAudioCommandBuffer;
-    ((AudioHooks *)gAudioWorkerHooks)->setup(gAudioWorkerHooks);
+    gAudioWorkerHooks->setup(gAudioWorkerHooks);
 
     for (;;) {
-        ((AudioHooks *)gAudioWorkerHooks)->wait();
+        gAudioWorkerHooks->wait();
         busy = ai_status();
         queued = ai_buffer_length() >> 2;
         if (busy & 0x80000000) {
@@ -34,7 +34,7 @@ void audio_worker_loop(void *argument)
         end = build_mixer_frame(gAudioCommandBuffer, &count, guest_physical_address(frame->samples), frame->count);
         if (count) {
             job.bytes = (end - gAudioCommandBuffer) * sizeof(AudioCommand);
-            ((AudioHooks *)gAudioWorkerHooks)->submit(&job);
+            gAudioWorkerHooks->submit(&job);
             gPendingAudioFrame = frame;
         }
         index = (index + 1) % AUDIO_BUFFERS;

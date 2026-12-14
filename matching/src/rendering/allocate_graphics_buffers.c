@@ -3,7 +3,7 @@
 #include "startup.h"
 
 extern u8 gReflectionAxisStorage[], gRspViewportStorage[], gGraphicsTaskStackStorage[], gGraphicsYieldStorage[];
-extern s32 gScreenWidth, gScreenHeight, gFogStart, gFogEnd;
+extern s32 gScreenWidth, gScreenHeight;
 
 s32 allocate_graphics_buffers(void) {
     gRspOutputBuffer = resource_allocate(0x40000);

@@ -1,9 +1,8 @@
-#include "room_actions.h"
 #include "game_dialogue.h"
+#include "room_actions.h"
 #include "scene_query.h"
 
 extern u32 gPlayerContactGroups[], gPlayerContactGroupCount;
-extern RoomPad gPad, gPrevPad;
 
 void run_player_action(RoomActor *actor, RoomPlayerState *state)
 {

@@ -1,6 +1,4 @@
-#include "common.h"
-
-extern s32 gButtonCodeFlags[];
+#include "game_controller.h"
 
 void toggle_button_code(u32 index)
 {

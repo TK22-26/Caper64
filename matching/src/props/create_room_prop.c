@@ -1,7 +1,7 @@
 #include "room_models.h"
 #include "props.h"
 
-RoomProp *create_room_prop(RoomSpawn *spawn)
+RoomActor *create_room_prop(RoomSpawn *spawn)
 {
     RoomModel *model = resource_load_models(gResourceCatalog, spawn->model);
     RoomClip *clip;
@@ -30,7 +30,7 @@ RoomProp *create_room_prop(RoomSpawn *spawn)
                 animation_seek_frame(state->joints, clip, state->frame);
             }
             object_compute_radius(&prop->actor);
-            return prop;
+            return &prop->actor;
         }
         object_destroy(prop);
     }

@@ -32,4 +32,6 @@ void initialize_pi_access(void);
 void acquire_pi_access(void);
 void release_pi_access(void);
 
+extern MessageQueue gResourceDmaQueue;
+
 #endif

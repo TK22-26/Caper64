@@ -3,14 +3,6 @@
 #include "resources.h"
 #include "sequence/playback.h"
 
-typedef struct {
-    u32 start, end;
-} SongEntry;
-
-extern SongEntry gSongTable[];
-extern void *gSongData;
-extern s32 gSongHandle;
-
 void load_music_track(s32 track) {
     if (gSongData != NULL) {
         retire_music_buffer(gSongData, gSongHandle, 0);

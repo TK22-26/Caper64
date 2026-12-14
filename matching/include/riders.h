@@ -61,7 +61,7 @@ extern Rider *gRider;
 extern Pursuer *gPursuer;
 extern Basis gChaseView;
 extern RoomActor *gRiderGroupHead;
-extern RoomPad gPad;
+
 extern s32 gChaseFinished;
 
 void begin_chase_fade(Rider *rider, RideState *ride);

@@ -1,10 +1,5 @@
 #include "frame_buffers.h"
 
-extern ScreenSprite *gCachedFontAtlas;
-extern DisplayCommand *gFontCommandEnd;
-extern s32 gFogEnd, gFogStart;
-extern u8 gEnvironmentRed, gEnvironmentGreen, gEnvironmentBlue;
-
 #define OPAQUE(r, g, b) (((u32)(r) << 24) | ((g) << 16) | ((b) << 8) | 255)
 
 s32 begin_scene_list(void *projection, s32 clear) {

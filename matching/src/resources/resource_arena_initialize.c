@@ -1,8 +1,7 @@
 #include "heap.h"
-
 #include "scheduler.h"
+#include "sdk/pi.h"
 
-extern MessageQueue gResourceDmaQueue;
 extern void *gResourceDmaMessages[];
 
 s32 resource_arena_initialize(u8 *start, u32 bytes)

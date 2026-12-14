@@ -1,8 +1,7 @@
+#include "game_controller.h"
 #include "room_script.h"
 
-extern s32 gCourageBoostActive;
-
-void toggle_courage_boost(void)
+void toggle_courage_boost(u32 index)
 {
     if (gCourageBoostActive) {
         end_courage_boost();

@@ -1,3 +1,4 @@
+#include "game_dialogue.h"
 #include "room_runtime.h"
 
 typedef MeshRecord52 RoomEntrance;
@@ -7,10 +8,6 @@ typedef struct {
     /* Eight bytes before saved registers. No access establishes their type. */
     u8 reserved18[8];
 } PlayerSpawn;
-
-extern SpawnHandler gRoomSpawnHandlers[];
-extern RoomScript *gRoomScript;
-extern ScreenSprite *gCourageSprites[8], *gCourageHudSprite;
 extern char gCourageSprite0Key[], gCourageSprite1Key[];
 extern char gCourageSprite2Key[], gCourageSprite3Key[], gCourageSprite4Key[];
 extern char gCourageSprite5Key[], gCourageSprite6Key[], gCourageSprite7Key[], gCourageHudKey[];

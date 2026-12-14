@@ -1,7 +1,8 @@
+#include "room_pak.h"
 #include "room_runtime.h"
 #include "screen_text.h"
 
-extern void *gSystemFontTexture, *gGameFontTexture, *gCreditsFontTexture, *gPakFontTexture;
+extern void *gSystemFontTexture, *gGameFontTexture, *gCreditsFontTexture;
 extern char gSystemFontTextureKey[], gGameFontTextureKey[], gCreditsFontTextureKey[], gPakFontTextureKey[];
 
 s32 bind_font_textures(void) {

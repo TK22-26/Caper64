@@ -6,15 +6,13 @@ typedef struct {
     s32 rumble;
     u8 reserved[20];
 } ControllerPort;
-
-extern void *gControllerWorkerMessages[8], *gControllerSerialMessages[8];
-extern PadStatus gControllerStatus[4];
+extern void *gControllerWorkerMessages[8];
 extern Pak gControllerPaks[4];
 extern Thread gControllerThread;
 extern SceneClient gControllerSchedulerClient;
 extern ControllerPort gControllerPorts[4];
 /* The controller stack ends just before the inventory art pointer. */
-extern void *gInspectionTextDirectory;
+extern u8 gControllerStackTop[];
 
 s32 controller_initialize(s32 *count, s32 priority)
 {
@@ -47,7 +45,7 @@ s32 controller_initialize(s32 *count, s32 priority)
     create_message_queue(&gControllerWorkerQueue, gControllerWorkerMessages, 8);
     scheduler_add_client(&gSceneScheduler, &gControllerSchedulerClient, &gControllerWorkerQueue);
     gControllerSerialState = 0;
-    initialize_thread(&gControllerThread, 1, controller_worker, NULL, &gInspectionTextDirectory, priority);
+    initialize_thread(&gControllerThread, 1, controller_worker, NULL, gControllerStackTop, priority);
     start_thread(&gControllerThread);
     return 1;
 }

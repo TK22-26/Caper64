@@ -1,5 +1,6 @@
-#include "room_cinema.h"
 #include "game_strings.h"
+#include "room_cinema.h"
+#include "room_runtime.h"
 
 extern const char gCutsceneRootKey[];
 

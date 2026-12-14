@@ -22,10 +22,6 @@ enum {
     PLAYER_RETURN_JOINT = 61
 };
 
-extern s32 gPlayerActionBusy;
-extern void *gHudMessageTable, *gInspectionTextDirectory;
-extern const char *gHudMessageKey;
-
 void grant_item(const char *name);
 void move_player_on_floor(RoomActor *actor, RoomPlayerState *state, s32 allowCamera);
 void steer_player(RoomActor *actor, RoomPlayerState *state);

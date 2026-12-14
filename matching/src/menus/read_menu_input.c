@@ -1,4 +1,5 @@
 #include "room_pak.h"
+#include "scheduler.h"
 
 #define PRESSED(button) ((current->buttons & (button)) && !(previous->buttons & (button)))
 

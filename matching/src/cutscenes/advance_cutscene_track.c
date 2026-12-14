@@ -1,10 +1,8 @@
-#include "room_cinema.h"
+#include "game_dialogue.h"
 #include "room_actions.h"
+#include "room_cinema.h"
 #include "sdk/controllers.h"
 #include "sequence/playback.h"
-
-extern PadInput gPad, gPrevPad;
-extern void *gItemTextDirectory;
 
 #define TICK_ANIMATION(clearTransform) { \
     if (state->clip) { \
