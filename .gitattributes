@@ -19,3 +19,4 @@ launcher/assets/fonts/*-OFL.txt -text -whitespace
 *.ico binary
 *.woff2 binary
 *.ttf binary
+*.c64lang binary

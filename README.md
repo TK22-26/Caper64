@@ -16,6 +16,7 @@
   <a href="#get-started">Get started</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#enhancements">Enhancements</a> ·
+  <a href="#languages">Languages</a> ·
   <a href="#saves">Saves</a> ·
   <a href="#help">Help</a> ·
   <a href="#n64-decompilation-100-match">100% N64 match</a> ·
@@ -49,7 +50,7 @@ Choose **Caper64 1.0** for [Windows](#windows) or [Linux](#linux), or [build it 
 
 #### Windows
 
-Extract the entire ZIP and open **`Caper64.exe`**. Keep the `bin` and `ui` folders beside it. Install the [Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) if needed.
+Extract the entire ZIP and open **`Caper64.exe`**. Keep the `bin`, `languages` and `ui` folders beside it. Install the [Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) if needed.
 
 #### Linux
 
@@ -80,7 +81,7 @@ Start with the original framing, timing and English text. **Enhancements** in th
 
 | Option | What changes |
 | --- | --- |
-| Language | Switch the launcher, settings, dialogue and supported game menus together. The game applies the new text as it redraws. Voices stay in English. |
+| Language | Choose from [10 languages](#languages) for the launcher, settings and game text. |
 | Aspect ratio | Widen the 3D view to 16:9, 16:10, 21:9 or 32:9, or match the display. The HUD stays centered. Pure 2D screens retain their original shape. |
 | High refresh rate | Interpolate movement at the display rate or select 60, 90, 120, 144, 165 or 240 FPS. Game logic and sound keep their original timing. |
 | Upscaling | Use AMD FSR 1 to reconstruct a higher-resolution picture when the source is smaller than the output. |
@@ -101,11 +102,20 @@ Wider views can reveal unfinished scenery at the edges of a room. Select **Origi
 
 Windows builds with [NVIDIA DLSS Frame Generation](BUILD.md#nvidia-dlss-frame-generation-on-windows) offer an experimental 2× mode under **High refresh rate**. It requires a supported GPU, Windows hardware scheduling and NVIDIA’s separate runtime.
 
-### Languages
+## Languages
 
-The interface supports English, Simplified Chinese, Russian, Spanish, Brazilian Portuguese, German, Japanese, French, Polish and Korean. Caper64 offers languages that have a matching game text pack installed. Standard packages include English. Put compatible `.c64lang` files in `languages/` beside the launcher before starting Caper64. Then choose **Enhancements → Language** at any time.
+All **10 languages** are included. Choose **Enhancements → Language** in the launcher or during play. The launcher and game text switch together. Voices stay in English.
 
-The game lays out translated dialogue before drawing it. For labels stored as images, Caper64 replaces the lettering on a copy in memory. Hand-lettered level titles keep their artwork with a translated caption below. Switching back to English restores the original text. Your ROM stays unchanged.
+- English (default)
+- Simplified Chinese · 简体中文
+- Russian · Русский
+- Spanish · Español
+- Brazilian Portuguese · Português (Brasil)
+- German · Deutsch
+- Japanese · 日本語
+- French · Français
+- Polish · Polski
+- Korean · 한국어
 
 ## Saves
 
@@ -131,7 +141,7 @@ Keep your data folder private. To move a portable installation, take the entire 
 | Why was my ROM rejected? | Check the region, file size and [supported formats](#1-check-your-setup). A patched dump can have a different checksum. |
 | Where did my save go? | Check the active ROM revision and [profile folder](#saves). Choose **Change ROM** between sessions to switch revisions. |
 | Where’s my controller? | In the launcher, select your device under **Controllers**. During play, press **Esc**, choose **Controls → First available** and press **Enter** to reconnect. |
-| Can I change the text language? | Yes. With a [compatible text pack](#languages), choose **Enhancements → Language**. You can keep playing without restarting. |
+| Why is a [language](#languages) missing? | Extract the full ZIP or tarball, including `languages`, and reopen Caper64. |
 | Can I close the launcher? | Yes. The game keeps running. Reopen Caper64 with the same profile to reconnect. |
 
 ## How it works

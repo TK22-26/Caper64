@@ -205,6 +205,18 @@ struct Language : TextPack {
     Language(const std::filesystem::path& path, const Cartridge& source, std::span<const uint8_t> cart)
         : TextPack(path), index(source) {
         if (system.empty()) return; // C6L1 has only dialogue and item names.
+        // Unchanged words use the pack's typeface and the player's text.
+        // Empty image labels are left alone by MenuText::label.
+        auto inherit = [this](Line& line, std::string_view text) {
+            if (!line.empty()) return;
+            check(!text.empty() && text.size() <= 320);
+            for (unsigned char c : text) {
+                check(c == '\r' || (c >= 32 && c <= 126));
+                line.push_back(c == '\r' ? line_break : ascii[c-32]);
+            }
+        };
+        for (size_t i = 0; i < messages.size(); ++i)
+            inherit(messages[i], index.rows[i].english);
         for (size_t i = 0; i < system.size(); ++i) {
             const auto offset = system_offsets[i];
             auto p = reinterpret_cast<const char*>(cart.data() + offset - index.shift);
@@ -217,6 +229,7 @@ struct Language : TextPack {
                 key.resize(key.size()-3);
                 free_pages = key;
             }
+            inherit(system[i], key);
             check(prompts.emplace(key, std::move(system[i])).second);
         }
         // Keep the original credits' names and all scrolling line breaks.
@@ -226,7 +239,8 @@ struct Language : TextPack {
             size_t end = text.find('\r',pos);
             if (end == std::string::npos) end = text.size();
             if (heading < headings.size() && credit_headings[heading] == row) {
-                const auto& translated = headings[heading++];
+                auto& translated = headings[heading++];
+                inherit(translated, std::string_view(text).substr(pos,end-pos));
                 credits.insert(credits.end(),translated.begin(),translated.end());
             } else {
                 for (size_t i = pos; i < end; ++i) {

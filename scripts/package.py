@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tarfile
@@ -12,8 +13,13 @@ import zipfile
 from scripts.build import ROOT, VERSION, game_build
 
 RUNTIME_SHA = "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46"
+LANGUAGES = json.loads((ROOT/"config/languages.lock.json").read_bytes())
+if len(LANGUAGES) != 9 or any(not re.fullmatch(r"[a-z]{2}(?:-[A-Za-z]+)?", code) for code in LANGUAGES):
+    raise ValueError("Invalid language pack list")
+LANGUAGE_PACKS = {f"languages/{code}.c64lang": sha for code, sha in LANGUAGES.items()}
 RELEASE_METADATA = ("recomplauncher.json", "README.md", "BUILD.md", "THIRD_PARTY_NOTICES.md",
                     "matching/README.md", "matching/progress.svg")
+RELEASE_FILES = (*RELEASE_METADATA, *LANGUAGE_PACKS)
 
 
 def digest(path):
@@ -32,7 +38,7 @@ def files_for(platform):
     ui = build/f"ui-{platform}"/suffix
     service = build/f"service-{platform}"/suffix
     renderer = build/("renderer" if win else "renderer-linux")/suffix
-    for name in ("LICENSE", *RELEASE_METADATA,
+    for name in ("LICENSE", *RELEASE_FILES,
                  "art/banner.jpg", "art/launcher.png", "art/settings.png", "art/linux.svg", "art/windows.svg"):
         yield name, ROOT/name
     yield "Caper64"+ext, ui/("Caper64"+ext)
@@ -80,6 +86,8 @@ def bundle(platform, out):
             if marker in data or marker.decode().encode("utf-16le") in data:
                 raise ValueError(f"Local build path in {name}")
     hashes = {name:digest(source) for name,source in entries}
+    if any(hashes.get(name) != sha for name, sha in LANGUAGE_PACKS.items()):
+        raise ValueError("Language pack differs from the reviewed checksums")
     for path in (ROOT/"config"/"roms.json",):
         forbidden = {r["sha256"] for r in json.loads(path.read_text())["roms"]}
         if forbidden.intersection(hashes.values()):
@@ -155,7 +163,8 @@ def appimage(out):
     inventory = json.loads((out/(stem+".inventory.json")).read_text(encoding="utf-8"))
     if (inventory.get("cpu") != "decomp" or inventory.get("version") != VERSION
             or inventory.get("sha256") != digest(archive)
-            or any(inventory["members"].get(name) != digest(ROOT/name) for name in RELEASE_METADATA)):
+            or any(inventory["members"].get(name) != digest(ROOT/name) for name in RELEASE_FILES)
+            or any(inventory["members"].get(name) != sha for name, sha in LANGUAGE_PACKS.items())):
         raise ValueError("Build a matching Linux archive with scripts.package linux first")
     image = out/(stem+".AppImage")
     with tempfile.TemporaryDirectory() as tmp:

@@ -9,7 +9,7 @@ import tempfile
 import zlib
 from scripts.generate import normalize, root
 from scripts.build import VERSION
-from scripts.package import RELEASE_METADATA
+from scripts.package import LANGUAGE_PACKS, RELEASE_METADATA, digest
 
 
 def check(package, originals):
@@ -17,6 +17,11 @@ def check(package, originals):
     for name in RELEASE_METADATA:
         if (package / name).read_bytes() != (root / name).read_bytes():
             raise ValueError(f"Packaged {name} differs from this source revision")
+    packs = package / 'languages'
+    if (packs.is_symlink() or not packs.is_dir()
+            or any(not p.is_file() or p.is_symlink() for p in packs.iterdir())
+            or {p.relative_to(package).as_posix(): digest(p) for p in packs.iterdir()} != LANGUAGE_PACKS):
+        raise ValueError("Expected only the reviewed translation packs under languages/")
     profile = json.loads((package / 'recomplauncher.json').read_bytes())
     program = 'Caper64.exe' if os.name == 'nt' else 'AppRun'
     if program not in profile['start']['program'] or not (package / program).is_file():

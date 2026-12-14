@@ -74,8 +74,31 @@ else()
     target_sources(Caper64 PRIVATE "${pad_imgui}/backends/imgui_impl_opengl3.cpp")
 endif()
 
+# Copy only reviewed translations. Local working files may share this folder.
+set(language_lock "${CAPER_ROOT}/config/languages.lock.json")
+file(READ "${language_lock}" language_hashes)
+string(JSON language_count LENGTH "${language_hashes}")
+math(EXPR last_language "${language_count} - 1")
+set(language_packs)
+foreach(index RANGE ${last_language})
+    string(JSON code MEMBER "${language_hashes}" ${index})
+    string(JSON expected GET "${language_hashes}" "${code}")
+    if(NOT code MATCHES "^[a-z][a-z](-[A-Za-z]+)?$")
+        message(FATAL_ERROR "Invalid language code: ${code}")
+    endif()
+    set(pack "${CAPER_ROOT}/languages/${code}.c64lang")
+    file(SHA256 "${pack}" actual)
+    if(NOT actual STREQUAL expected)
+        message(FATAL_ERROR "Language pack checksum mismatch: ${code}")
+    endif()
+    list(APPEND language_packs "${pack}")
+endforeach()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${language_lock}" ${language_packs})
+
 set(ui "$<TARGET_FILE_DIR:Caper64>/ui")
 add_custom_target(caper64-resources ALL
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Caper64>/languages"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${language_packs} "$<TARGET_FILE_DIR:Caper64>/languages/"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets/art" "${ui}/art"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts" "${ui}/fonts"
     COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/assets/main.rml" "${CMAKE_CURRENT_SOURCE_DIR}/assets/panel.rml" "${CMAKE_CURRENT_SOURCE_DIR}/assets/theme.rcss" "${ui}/"

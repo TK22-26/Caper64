@@ -31,4 +31,8 @@ On Windows the RT64 build omits the Direct3D validator preload and corrects the 
 * Creepster, Fredoka and JetBrains Mono come from [Google Fonts](https://github.com/google/fonts/tree/66928797f271fed5ee428544e7229685e2d90127) under the SIL Open Font License 1.1. The original notices are in `launcher/assets/fonts/` in source and `ui/fonts/` in packages. Caper UI Medium is a renamed, static instance of Fredoka at weight 500 and width 100.
 * Caper UI Fallback combines renamed subsets of [Noto Sans](https://github.com/notofonts/noto-fonts/tree/ffebf8c1ee449e544955a7e813c54f9b73848eac) and [Noto Sans CJK](https://github.com/notofonts/noto-cjk/tree/523d033d6cb47f4a80c58a35753646f5c3608a78) under the SIL Open Font License 1.1. The notices are in `launcher-fonts/Noto-Sans-LICENSE` and `launcher-fonts/Noto-CJK-LICENSE`. See `third_party/launcher-fonts/provenance.json` in the source tree for the source files, changes and hashes.
 
-The MIT license does not grant rights to the original game, its characters, artwork, audio or trademarks. Players supply their own game data.
+## Game text
+
+The fan translations in `languages/` use glyphs rasterized from Noto Sans Bold and Noto Sans CJK Medium (Simplified Chinese, Japanese and Korean) under the SIL Open Font License 1.1. The font revisions, source hashes and notices are the same as for Caper UI Fallback above. The game reads the English text, original lettering, voices and staff names from the player's cartridge.
+
+The MIT license does not grant rights to the original game, its script, characters, artwork, audio or trademarks. Players supply their own game data.

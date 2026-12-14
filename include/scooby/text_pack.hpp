@@ -29,7 +29,7 @@ struct TextPack {
         auto check = [](bool valid) {
             if (!valid) throw std::runtime_error("Invalid language pack");
         };
-        // Even the longest permitted C6L2 file is less than one MiB.
+        // Even the longest permitted pack is less than one MiB.
         const auto size = std::filesystem::file_size(path);
         check(size >= 8 && size <= 1024*1024);
         std::vector<uint8_t> bytes(static_cast<size_t>(size));
@@ -44,7 +44,10 @@ struct TextPack {
         };
         check(half() == 0x3643);
         const unsigned version = half();
-        check(version == 0x314c || version == 0x324c);
+        // C6L3 omits unchanged rows. A zero length means to keep the
+        // player's own lettering or use the text in their cartridge.
+        const bool sparse = version == 0x334c;
+        check(version == 0x314c || version == 0x324c || sparse);
         const unsigned count = half();
         check(count >= 2 && count <= max_glyphs && half() == 0);
         check(pos + count*257 <= bytes.size());
@@ -60,8 +63,9 @@ struct TextPack {
         auto read_lines = [&](std::vector<Line>& lines, unsigned number, bool wrapped = false) {
             for (unsigned i = 0; i < number; ++i) {
                 const auto n = half();
-                check(n && n <= 320);
+                check((n || sparse) && n <= 320);
                 auto& line = lines.emplace_back();
+                if (!n) continue;
                 line.reserve(n);
                 for (unsigned j = 0; j < n; ++j) {
                     auto glyph = half();
@@ -72,7 +76,7 @@ struct TextPack {
             }
         };
         read_lines(messages,message_count,true);
-        if (version == 0x324c) {
+        if (version != 0x314c) {
             check(half() == prompt_count);
             read_lines(system,prompt_count);
             for (auto& id : ascii) {

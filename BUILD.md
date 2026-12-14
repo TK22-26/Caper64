@@ -82,7 +82,9 @@ For a hardware check, play through a moving 3D scene. Look in the active profile
 
 The two native launchers and the compact settings menu share the ordered UTF-8 catalogs in `include/scooby/ui/`. Keep the English keys and each translated row aligned, including the numbered placeholders. Both UI fonts are bundled so building requires no system font downloads. Their sources and licenses are recorded in `third_party/launcher-fonts/provenance.json`.
 
-Compatible game text packs are optional local inputs. The launcher scans `languages/` at startup and the runtime validates the pack records again before allowing live changes. These packs are excluded from standard packages.
+The nine `.c64lang` files in `languages/` contain fan translations and glyphs rendered from Noto fonts. The launcher build and release packages use only the files listed in `config/languages.lock.json` and verify their SHA-256 hashes. Keep working files and cartridge extracts out of this folder.
+
+English comes from the player's cartridge. The launcher checks each pack at startup and the game checks it against the selected revision. In the C6L3 format, an empty record keeps the player's original text or lettering. The game lays out translated dialogue before drawing it and updates image labels on a copy in memory. Older C6L1 and C6L2 packs still load.
 
 ## Profile locations
 
