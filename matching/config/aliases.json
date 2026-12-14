@@ -1,0 +1,11 @@
+{
+  "sound_pointers_end": "D_00061A30",
+  "song_bank_end": "D_005561A0",
+  "sqrtf": "square_root",
+  "catalog_end": "D_00D0D3F0",
+  "inventory_art_1_end_rom": "D_00A50A80",
+  "inventory_art_2_end_rom": "D_00A51E30",
+  "__udivdi3": "unsigned_long_quotient",
+  "__umoddi3": "unsigned_long_remainder",
+  "__divdi3": "signed_long_quotient"
+}

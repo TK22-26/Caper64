@@ -139,6 +139,8 @@ A Windows playthrough reached **100% completion** on USA 1.0. A follow-up listen
 
 Caper64 runs the game’s logic as native C++ recovered through decompilation. It reads the original assets from your local ROM and uses [RT64](https://github.com/rt64/rt64) for graphics. See [BUILD.md](BUILD.md) to build it yourself.
 
+The [N64 matching project](matching/README.md) rebuilds the original CPU program for both US cartridges. All 931 functions match byte for byte. Of those, 868 compile from C and 63 assemble from MIPS. [See the function map and verification steps](matching/README.md#how-to-read-the-results).
+
 ## Credits and license
 
 | Project | Contribution |

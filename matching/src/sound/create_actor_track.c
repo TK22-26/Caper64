@@ -1,0 +1,31 @@
+#include "sound_source.h"
+
+SoundSource *create_actor_track(SoundActor *actor, u32 start, u32 end) {
+    SoundSource *source = resource_allocate(sizeof(SoundSource));
+
+    if (source != NULL) {
+        source->song = load_rom_block(start, end - start);
+        if (source->song != NULL) {
+            spatialize_sound(&D_800946F4, &actor->position, &source->volume, &source->pan, &source->distance);
+            source->handle = music_start_song(source->song);
+            if (source->handle) {
+                source->option = 0;
+                source->pitch = 0.0f;
+                source->lastDistance = 0;
+                source->directional = 0;
+                source->isSong = 1;
+                source->fixed = 0;
+                source->actor = actor;
+
+                music_set_volume(source->handle, source->volume);
+                music_set_pan(source->handle, source->pan);
+                source->next = D_800946F0;
+                D_800946F0 = source;
+                return source;
+            }
+            resource_deallocate(source->song);
+        }
+        resource_deallocate(source);
+    }
+    return NULL;
+}

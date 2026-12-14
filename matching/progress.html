@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en" data-template="/*TEMPLATE*/"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Caper64 • N64 matching progress</title>
+<style>
+:root{--bg:#0f0e18;--panel:#1a1827;--line:#37324b;--text:#f6f4ff;--sub:#b5aec9;--mint:#baf383;--green:#63c58e;--open:#494462;--gold:#f3c983;--blue:#81bee9;--violet:#baacff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.48 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1550px;padding:24px clamp(14px,3vw,46px) 44px;margin:auto}
+.top,.line,.tools,.stat,.badge,.brand,.seg,nav,.counts{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top,.line{justify-content:space-between}
+.brand{font-weight:650;font-size:22px;letter-spacing:-.7px;gap:6px}
+.brand b{color:var(--mint);font-weight:600}.brand small{border-left:1px solid var(--line);margin-left:12px;padding:5px 0 5px 18px}
+small,.kicker{color:var(--sub);font:600 11px/1.25 "Segoe UI",system-ui,sans-serif;letter-spacing:1.6px;text-transform:uppercase}
+nav,.seg{background:#12111f;padding:4px;border-radius:10px;gap:4px;border:1px solid var(--line)}
+button,input,select{color:var(--text);background:#211e33;border:1px solid transparent;border-radius:6px;font:inherit;min-width:0;padding:8px 12px}
+button,select{cursor:pointer}button:hover,select:hover{background:#37324c}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+input,select{border-color:var(--line);background-color:#151321}
+input::placeholder{color:#aaa2be}
+nav button,.seg button{background:none;padding:6px 14px;font-size:14px;font-weight:550;color:var(--sub)}
+nav [aria-pressed=true],.seg [aria-pressed=true]{color:#fff;background:#494065}
+nav button:disabled{opacity:.35;cursor:default}
+.intro{margin:32px 0 22px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,3vw,38px);letter-spacing:-1px;line-height:1.2}
+p{color:var(--sub)}.intro p{margin-top:6px}
+.badge{padding:8px 13px;border:1px solid #38553f;background:#1a3025;color:#a8edbb;border-radius:20px;font-size:14px;font-weight:600;gap:7px}
+.badge:before{content:"✓";font-size:16px;font-weight:800}
+.badge.old{border-color:#765d40;color:var(--gold);background:#382c22}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 22px}
+.metric,.card{border-radius:14px;border:1px solid var(--line);background:var(--panel);padding:20px;min-width:0}
+.metric strong{font-size:clamp(27px,3vw,41px);letter-spacing:-1px;line-height:1;color:var(--mint)}
+.metric:last-child strong{color:var(--violet)}
+#overallPct{color:var(--blue)}
+#overallBar{background:var(--blue);overflow:hidden}
+#overallBar div{background:var(--green);border-radius:0}
+.note b{color:var(--text);font-weight:600}
+@media(max-width:970px){.metrics{grid-template-columns:1fr 1fr}.metric:first-child{grid-column:1/-1}.metric .line{gap:5px}}
+.metric .line{align-items:baseline}
+.bar{height:8px;background:#373349;overflow:hidden;border-radius:6px;margin:14px 0 9px}
+.bar div{width:0;height:100%;background:var(--mint);border-radius:6px}.metric:last-child .bar div{background:var(--violet)}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,26%);gap:14px;align-items:start}
+.tools{gap:9px;margin:14px 0}.tools input{flex:1;min-width:140px}.tools select{max-width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;color:var(--sub);font-size:13px}
+.dot{display:inline-block;vertical-align:middle;height:10px;width:10px;background:var(--open);margin-right:6px;border-radius:2px}
+.dot.ok{background:var(--green)}.dot.manual,.tile.manual{background:var(--blue);color:#112743}.tile.manual:hover{background:#b6dfff}.dot.pick{border:2px solid var(--gold);background:none}
+h2{font-size:19px;letter-spacing:-.25px}h3{font-size:16px}
+#map{display:block;position:relative;border-radius:6px;overflow:hidden;border:1px solid #100e19;background:#100e19;margin:12px 0}
+.tile{position:absolute;margin:0;padding:0;border:1px solid #100e19;border-radius:0;background:var(--open);overflow:hidden;color:#fff;text-align:left;white-space:nowrap;font-size:12px;font-weight:550;line-height:1.2}
+.tile.pass{background:var(--green);color:#0b261a}.tile.pass:hover{background:#94dfaf}.tile:hover{background:#7c749d}.tile[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:-2px;z-index:3}
+.tile span{display:block;overflow:hidden;text-overflow:ellipsis;padding:4px 6px}
+#map.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15px,1fr));gap:2px;padding:2px}
+#map.grid button{position:static;aspect-ratio:1;border:0;border-radius:2px}
+#map.list{display:block;max-height:58vh;overflow:auto;background:none}
+#map.list button{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:15px;text-align:left;align-items:center;padding:9px 10px;background:#201d31;border-radius:0;margin-bottom:1px;font-size:14px}
+#map.list button[aria-pressed=true],#map.list button:hover{background:#403958}
+#map.list .name{overflow:hidden;text-overflow:ellipsis}
+code,.name{font-family:Consolas,"Liberation Mono",monospace;font-size:13px}
+#empty{text-align:center;padding:64px 0}.caption{font-size:13px}
+aside{position:sticky;top:18px;display:grid;gap:14px;min-width:0}
+#selected{font:600 20px/1.36 Consolas,monospace;overflow-wrap:anywhere;margin:12px 0}
+#verdict{font-weight:600;color:var(--sub)}#verdict.ok{color:var(--green)}#verdict.manual{color:var(--blue)}
+dl{margin:15px 0 18px;padding:12px 0;border-block:1px solid var(--line)}
+dl div{display:flex;justify-content:space-between;gap:10px;margin:6px 0}
+dt{color:var(--sub)}dd{margin:0;text-align:right;overflow-wrap:anywhere;font-weight:500}
+a{color:var(--mint);text-underline-offset:3px}
+#source:not([hidden]){display:block;overflow-wrap:anywhere;margin-top:10px}
+#detail{font-size:14px}details{margin:12px 0 0;color:var(--sub)}summary{cursor:pointer}
+details code{display:block;font-size:12px;overflow-wrap:anywhere;margin:6px 0}
+aside h3{margin:0 0 8px}.note p+p{margin-top:8px}
+#steps button{flex:1;font-size:14px}
+footer{margin:22px 0 0;color:var(--sub);font-size:13px;overflow-wrap:anywhere}
+#tip{position:fixed;z-index:10;pointer-events:none;padding:7px 10px;background:#0e0c15;border:1px solid #8980ae;border-radius:5px;box-shadow:0 2px 10px #0006;max-width:85vw;font-size:13px;overflow-wrap:anywhere}
+@media(max-width:960px){.workspace{grid-template-columns:1fr}aside{position:static;grid-template-columns:1fr 1fr}.tools select{flex:auto}}
+@media(max-width:610px){.top,.intro{gap:16px}.brand small{display:none}.metrics{grid-template-columns:1fr;gap:10px}aside{grid-template-columns:1fr}.metric,.card{padding:14px}.tools input{min-width:100%}.seg button,nav button{padding:6px 10px}#map.list button{grid-template-columns:minmax(0,1fr) auto}#map.list code{display:none}.metric strong{font-size:28px}#map.grid{grid-template-columns:repeat(auto-fill,minmax(11px,1fr))}}
+</style>
+<main>
+<header class="top">
+<div class="brand"><svg viewBox="0 0 62 44" width="50" height="37" aria-hidden="true"><circle cx="29" cy="21" r="19" fill="#eff7a8"/><circle cx="21" cy="12" r="3" fill="#d6df91"/><path fill="#9f8bdf" d="M28 20q0-6 7-6 6-10 14 0 5-1 7 4 7 0 5 6H28z"/><path fill="#ded6ff" d="M1 35q0-6 7-6 3-13 14-8 5-1 9 6 9-1 10 8z"/></svg>
+<span>Caper<b>64</b></span><small>Preservation</small></div>
+<nav aria-label="Cartridge revision"><button id="rev11">USA 1.1</button><button id="rev10">USA 1.0</button></nav>
+</header>
+<div class="line intro"><div><h1>N64 matching progress</h1><p>Classic Creep Capers · Original cartridge code</p></div><span class="badge" id="status"></span></div>
+<div class="metrics">
+<div class="metric"><div class="line"><small>CPU code from source</small><strong id="overallPct"></strong></div><div class="bar"><div id="overallBar"><div id="share"></div></div></div><p id="overallText"></p></div>
+<div class="metric"><div class="line"><small>Functions in C</small><strong id="functionPct"></strong></div><div class="bar"><div id="functionBar"></div></div><p id="functionText"></p></div>
+<div class="metric"><div class="line"><small>CPU code in C</small><strong id="bytePct"></strong></div><div class="bar"><div id="byteBar"></div></div><p id="byteText"></p></div>
+</div>
+<div class="workspace">
+<section class="card">
+<div class="line"><h2>Function map</h2><div class="seg" aria-label="Map view"><button id="tree">By size</button><button id="grid">Grid</button><button id="list">List</button></div></div>
+<div class="tools">
+<input type="search" id="query" aria-label="Search by name, address or module" placeholder="Name, address or module">
+<select id="module" aria-label="Module"><option value="">All modules</option></select>
+<select id="state" aria-label="Result"><option value="">All results</option><option value="pass">Matched C</option><option value="manual">Matched MIPS</option><option value="asm">ROM assembly</option></select>
+</div>
+<div class="legend"><span><i class="dot ok"></i>Matched C <b id="yes"></b></span><span><i class="dot manual"></i>Matched MIPS <b id="manual"></b></span><span><i class="dot"></i>ROM assembly <b id="no"></b></span><span><i class="dot pick"></i>Selected</span></div>
+<div id="map" aria-label="Choose a routine"></div><p id="mapHelp" class="caption"></p>
+</section>
+<aside>
+<section class="card"><div class="line"><small id="group"></small><span id="verdict"></span></div>
+<h2 id="selected"></h2><dl id="stats"></dl>
+<p id="detail"></p><a id="source" hidden>View C source</a>
+<details><summary>Verification details</summary><div id="proof"></div></details>
+<div class="line" id="steps" style="margin-top:18px"><button id="prev">← Previous</button><button id="next">Next →</button></div>
+</section>
+<section class="card note"><h3>How to read the map</h3>
+<p><i class="dot ok"></i><b>Matched C</b> means the compiler reproduced the original bytes from C source.</p>
+<p><i class="dot manual"></i><b>Matched MIPS</b> means the assembler reproduced the bytes from MIPS source. Some routines can move to C later. Others, such as interrupt handlers, can stay in assembly.</p>
+<p><i class="dot"></i><b>ROM assembly</b> uses instructions extracted from the cartridge. These routines still need source.</p>
+<p id="recovered"></p>
+<p id="scope" class="caption"></p>
+<details><summary>Cartridge checks</summary>
+<p id="calls"></p><p id="pools"></p>
+<p>The cartridge still supplies the boot firmware, coprocessor programs, game data and assets.</p>
+<small>CPU region SHA-256</small><code id="cpuHash"></code>
+</details>
+</section></aside>
+</div>
+<footer id="stamp"></footer>
+</main>
+<div id="tip" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const number=x=>x.toLocaleString('en-US');
+function pretty(group){
+ const words=group.split('_').map(w=>({os:'OS',cpu:'CPU',hud:'HUD',pak:'Pak'})[w]||w);
+ return words[0][0].toUpperCase()+words.join(' ').slice(1)
+}
+let data=/*CHECKS*/null,mode='tree',selected='',visible=[];
+const preferred=()=>Object.keys(data.versions).find(k=>data.versions[k].id===data.current)||Object.keys(data.versions)[0];
+let rev=preferred();
+const views=['tree','grid','list'];
+const revision=()=>data.versions[rev];
+function metric(prefix,part,total,text){
+ const percent=(part===total?100:Math.min(99.99,100*part/total)).toFixed(2)+'%';
+ $(prefix+'Pct').textContent=percent;
+ $(prefix+'Bar').style.width=percent;
+ $(prefix+'Text').textContent=number(part)+' / '+number(total)+' '+text
+}
+const result=r=>r[5]?'pass':r[10]?'manual':'asm';
+const labelFor=r=>({pass:'Matched C',manual:'Matched MIPS',asm:'ROM assembly'})[result(r)];
+function tile(row){
+ const [name,address,offset,size,group,pass]=row;
+ const btn=document.createElement('button');
+ const text=name+' · '+number(size)+' B · '+labelFor(row);
+ btn.type='button';btn.dataset.fn=name;btn.setAttribute('aria-label',text);
+ btn.setAttribute('aria-pressed',String(name===selected));
+ btn.className='tile '+result(row);
+ if(mode==='list'){
+  btn.className='entry';
+  const span=document.createElement('span');
+  span.className='name';span.textContent=name;
+  const icon=document.createElement('i');icon.className='dot '+(pass?'ok':result(row));span.prepend(icon);
+  const addr=document.createElement('code');addr.textContent=address;
+  const bytes=document.createElement('span');bytes.textContent=number(size)+' B';
+  btn.append(span,addr,bytes);
+ }
+ btn.tabIndex=mode==='list'||name===selected?0:-1;
+ btn.onclick=()=>select(name);
+ btn.onpointermove=e=>{
+  if(e.pointerType==='touch')return;
+  const tip=$('tip');tip.hidden=false;tip.textContent=text;
+  tip.style.left=Math.max(4,Math.min(e.clientX+12,innerWidth-tip.offsetWidth-6))+'px';
+  tip.style.top=Math.max(4,Math.min(e.clientY+14,innerHeight-tip.offsetHeight-4))+'px'
+ };
+ btn.onpointerleave=()=>$('tip').hidden=true;
+ return btn
+}
+function draw(){
+ const box=$('map');
+ if(mode==='tree')box.className='';
+ const width=box.clientWidth;
+ const height=Math.max(475,Math.min(795,Math.round(width*.65)));
+ // Preserve scale when space allows. Give tiny routines a visible target.
+ const bytes=visible.reduce((sum,row)=>sum+row[3],0);
+ const minimum=48*bytes/Math.max(1,width*height);
+ const weight=row=>Math.max(minimum,row[3]);
+ const contents=document.createDocumentFragment();
+ function pack(list,x,y,w,h){
+  if(list.length===1){
+   const row=list[0],btn=tile(row);
+   Object.assign(btn.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+   if(w>73&&h>22){
+    const label=document.createElement('span');label.textContent=row[0];btn.append(label)
+   }
+   contents.append(btn);return
+  }
+  const total=list.reduce((s,v)=>s+weight(v),0);
+  let i=1,n=weight(list[0]);
+  while(i<list.length-1&&Math.abs(n+weight(list[i])-total/2)<Math.abs(n-total/2)){
+   n+=weight(list[i]);i++
+  }
+  if(w>=h){
+   const cut=Math.round(w*n/total);
+   pack(list.slice(0,i),x,y,cut,h);pack(list.slice(i),x+cut,y,w-cut,h)
+  }else{
+   const cut=Math.round(h*n/total);
+   pack(list.slice(0,i),x,y,w,cut);pack(list.slice(i),x,y+cut,w,h-cut)
+  }
+ }
+ box.className='';box.style.height='';$('tip').hidden=true;
+ if(!visible.length){
+  const p=document.createElement('p');p.id='empty';p.textContent='No routines match these filters.';contents.append(p)
+ }else if(mode==='tree'){
+  box.style.height=height+2+'px';pack(visible,0,0,width,height)
+ }else{
+  box.className=mode;visible.forEach(row=>contents.append(tile(row)))
+ }
+ box.replaceChildren(contents);
+ const msg={tree:'Area reflects code size. Tiny routines are enlarged for visibility.',grid:'One tile per routine, ordered by address.',list:'Routines ordered by address.'};
+ $('mapHelp').textContent=number(visible.length)+' shown. '+msg[mode]+' Use the arrow keys to move.'
+}
+const assemblyNotes={
+ clear_bss_and_enter:'The CPU enters the game here, before C has a stack. The code clears uninitialized storage and sets the stack pointer.',
+ scale_by_fraction:'This routine builds a fractional multiplier one bit at a time and uses the high half of a CPU multiply to scale a value.',
+ square_components:'This routine squares three coordinates. Each result comes from the low half of the CPU’s multiply result.',
+ transform_q12:'This applies a fixed-point transform and shifts the results back to the input vector’s units.',
+ transform_wide_q12:'The game adds the high and low halves of each product separately, preserving carries before the final shift.',
+ transform_unscaled:'This transform keeps the low 32 bits of each dot product without shifting the result.',
+ pack_translation:'This converts a position into the final row of a matrix for the N64 signal processor.',
+ copy_with_translation:'This updates a position while copying a matrix. The input and output can be the same matrix.',
+ pack_basis:'This packs the three axes of a matrix into the first three rows the signal processor reads.',
+ pack_affine_matrix:'This packs an affine transform for the signal processor, with a fixed fourth column.',
+ pack_homogeneous_matrix:'This keeps the fourth component of each row when packing a projection matrix for the signal processor.',
+ compose_affine_q12:'This combines two transforms. The order of the fixed-point multiplies and shifts determines how the result rounds.',
+ multiply_basis_q12:'The matrix code multiplies two sets of axes while leaving the position untouched.',
+ transpose_basis:'The routine reads all nine coordinates before writing any of them. It can transpose a matrix in place.',
+ euler_rotation_q12:'This constructs a fixed-point rotation from Euler angles. Several paths share the same assembly macros.',
+ scaled_rotation_q12:'This builds and scales a fixed-point rotation. It shares the rotation code with the unscaled version.',
+ diagonal_scale_basis:'This writes only the three axes of a scale matrix. The position and final column stay intact.',
+ heap_check_blocks:'This walks the heap one block at a time, checking that block lengths and links are aligned.',
+ heap_free_bytes:'This adds the free space in each block, excluding its 16-byte header.',
+ heap_take_low:'The allocator chooses the first block that fits. It writes the caller’s return address directly from a CPU register into the block header.',
+ heap_take_high:'The allocator chooses the last block that fits. It records the caller’s return address directly from a CPU register.',
+ heap_fill:'The word and byte loops decrement their counters in branch delay slots. The C versions tested so far produced a different instruction order.',
+ heap_return_block:'This puts a block back in address order and merges it with its free neighbors.',
+ object_query_list:'This walks the main object list. Integer distance tests check which objects are close enough to overlap.',
+ object_query_secondary_list:'This follows the group links between objects and applies the same distance tests as the main list.',
+ object_query_index:'This searches objects ordered by their X and Z coordinates, then checks the distance to each candidate.',
+ decode_yay0:'The Yay0 decoder reads a stream of flags and either copies a new byte or reuses a sequence already written.',
+ change_interrupt_mask:'This reads and changes the interrupt masks of both the CPU and the graphics and audio coprocessor.',
+ invalidate_data_cache:'The CPU must discard cached data for this range. At either end, it first saves any changed bytes outside the range.',
+ write_back_all_data_cache:'The CPU writes back and invalidates every line in its data cache.',
+ clear_bytes:'This zeroes a memory range using partial and full word stores, including when the first byte is unaligned.',
+ probe_virtual_address:'This asks the processor’s address translation hardware whether a virtual address has a physical mapping.',
+ pack_fixed_matrix:'This converts a floating-point matrix into the packed fixed-point format the signal processor expects.',
+ handle_exception:'The operating system installs these four instructions wherever the CPU can enter the exception handler.',
+ exception_handler:'The handler must save the interrupted program’s registers before the kernel can use them. It also handles hardware interrupts.',
+ send_event:'The exception handler delivers a kernel event here without a normal C stack frame.',
+ save_thread_context:'Before another thread runs, the kernel records the registers and return address needed to resume this thread.',
+ enqueue_thread:'This inserts a thread in priority order. Threads at the same priority keep their place in line.',
+ pop_thread:'The dispatcher and event handler use this routine to remove the first thread from a queue without setting up a stack frame.',
+ dispatch_thread:'This restores a thread’s CPU registers and executes the processor’s return-from-exception instruction.',
+ cleanup_thread:'A thread returns here when it finishes. The kernel then destroys the current thread.',
+ disable_interrupts:'This switches off interrupts in the processor status register and saves their previous state.',
+ restore_interrupts:'This restores the saved interrupt-enable bit without changing the other processor status bits.',
+ invalidate_instruction_cache:'The CPU invalidates cached instructions so it will fetch updated code from memory.',
+ write_back_data_cache:'The CPU writes changed cache lines back to memory. Large ranges use a sweep of the entire data cache.',
+ compare_memory_blocks:'This checks two blocks for differences, choosing word or byte loads according to their alignment.',
+ copy_memory_blocks:'The copy routine handles overlapping memory and uses different instructions for aligned and unaligned data.',
+ read_interrupt_cause:'This reads the CPU register that records the current exception and pending interrupts.',
+ read_count:'This reads the CPU’s hardware counter directly.',
+ read_cpu_status:'This reads the CPU status register, including the current interrupt and exception state.',
+ set_compare:'This sets the CPU timer’s next comparison value and acknowledges its pending interrupt.',
+ exchange_fp_control:'This changes the floating-point control register and returns its previous value, including rounding mode and flags.',
+ set_cpu_status:'This updates the CPU status register and allows time for the change to take effect.',
+ set_watchpoint:'This programs the CPU’s hardware watchpoint register.',
+ map_debug_port:'This reserves the last address translation slot for the debug port.',
+ unmap_user_pages:'This clears the user address mappings while keeping the final debug slot intact.',
+ multiply_long:'This helper multiplies two 64-bit numbers passed as pairs of 32-bit registers.',
+ divide_long_by_wide:'This divides by a value larger than one word and returns the remainder in the original dividend registers.',
+ divide_long_by_word:'This divides a 64-bit value by a single word. The caller expects the remainder in a specific temporary register.',
+ signed_long_quotient:'This helper divides signed 64-bit values using pairs of registers. It saves the result’s sign before dividing the magnitudes.',
+ signed_long_remainder:'This computes a signed 64-bit remainder while preserving the sign of the original dividend.',
+ unsigned_long_quotient:'This chooses between two division routines according to the divisor’s high word. Both return directly to the original caller.',
+ unsigned_long_remainder:'The two division routines leave the remainder in different registers. This helper moves it to the pair expected by the caller.'
+};
+function select(name,focus=false){
+ const row=visible.find(r=>r[0]===name);
+ $('stats').replaceChildren();$('proof').replaceChildren();$('source').hidden=true;
+ $('prev').disabled=$('next').disabled=visible.length<2;
+ $('verdict').className='';$('verdict').textContent='';
+ if(!row){selected='';$('selected').textContent='No selection';$('group').textContent='Function';$('detail').textContent='Try another name, address or module.';return}
+ selected=name;
+ const [,addr,offset,bytes,group,pass,target,src,flags,pool]=row;
+ const previous=$('map').querySelector('[aria-pressed=true]');
+ if(previous){previous.setAttribute('aria-pressed','false');if(mode!=='list')previous.tabIndex=-1}
+ const btn=$('map').querySelector('[data-fn="'+name+'"]');
+ if(btn){btn.setAttribute('aria-pressed','true');btn.tabIndex=0;if(focus)btn.focus()}
+ $('group').textContent=pretty(group);$('selected').textContent=name;
+ $('verdict').textContent=labelFor(row);$('verdict').className=pass?'ok':result(row);
+ const fields=[['N64 address','0x'+addr],['ROM offset','0x'+offset.toString(16).toUpperCase().padStart(6,'0')],['Code size',number(bytes)+' bytes']];
+ if(pool)fields.push(['Read-only data',number([pool,...(pool.additional||[])].reduce((n,p)=>n+p.size,0))+' bytes']);
+ for(const [label,value] of fields){
+  const div=document.createElement('div'),term=document.createElement('dt'),desc=document.createElement('dd');
+  term.textContent=label;desc.textContent=value;div.append(term,desc);$('stats').append(div)
+ }
+ $('detail').textContent=pass?'Compiled C matches every byte of this function.':row[10]?(assemblyNotes[name]||'The MIPS source matches every instruction in this function.'):'The build uses disassembly from the cartridge until source for this function matches.';
+ if(pass||row[10]){
+  $('source').textContent=pass?'View C source':'View MIPS source';
+  $('source').href='../../matching/'+(pass?'src/'+group+'/'+name+'.c':'asm/'+name+'.s');
+  $('source').hidden=false
+ }
+ const facts=[['Cartridge code SHA-256',target]];
+ if(src)facts.push(['Source SHA-256',src],[pass?'Compiler arguments':'Assembler arguments',flags.join(' ')]);
+ for(const [label,value] of facts){
+  const code=document.createElement('code');code.textContent=value;$('proof').append(label,code)
+ }
+}
+function filter(){
+ const q=$('query').value.trim().toLowerCase().replace(/^0x/,'').replace(/\s+/g,'_'),group=$('module').value,state=$('state').value;
+ visible=revision().rows.filter(r=>(!q||r[0].includes(q)||r[1].toLowerCase().includes(q)||r[4].includes(q))&&
+    (!group||r[4]===group)&&(!state||state===result(r)));
+ if(mode==='tree')visible.sort((a,b)=>b[3]-a[3]);
+ const passed=visible.filter(r=>r[5]);
+ const manual=visible.filter(r=>r[10]).length;
+ $('yes').textContent=number(passed.length);$('manual').textContent=number(manual);
+ $('no').textContent=number(visible.length-passed.length-manual);
+ if(!visible.some(r=>r[0]===selected))selected=(passed[0]||visible[0]||[''])[0];
+ views.forEach(id=>$(id).setAttribute('aria-pressed',String(id===mode)));
+ draw();select(selected)
+}
+function move(step,focus=false){
+ if(!visible.length)return;
+ const pos=visible.findIndex(r=>r[0]===selected);
+ select(visible[(pos+step+visible.length)%visible.length][0],focus)
+}
+function render(){
+ const record=revision(),rows=record.rows,pass=rows.filter(r=>r[5]).length;
+ const covered=record.matched+record.assembly,manual=rows.filter(r=>r[10]).length;
+ metric('overall',covered,record.size,'bytes · C + MIPS');
+ $('share').style.width=(covered?100*record.matched/covered:0)+'%';
+ metric('function',pass,rows.length,'functions matched');
+ metric('byte',record.matched,record.size,'CPU code bytes matched');
+ for(const v of ['1.0','1.1']){
+  const button=$('rev'+v.replace('.',''));button.disabled=!data.versions[v];
+  button.setAttribute('aria-pressed',String(v===rev));
+  button.onclick=()=>{rev=v;render()}
+ }
+ const current=record.id===data.current;
+ $('status').textContent=current?'ROM verified · USA '+rev:'Previous verified build · USA '+rev;
+ $('status').className='badge'+(current?'':' old');
+ $('stamp').textContent='Verified '+record.at+' · Input snapshot '+record.id.slice(0,12)+' · ROM SHA-256 '+record.sha;
+ $('recovered').textContent=number(pass+manual)+' of '+number(rows.length)+' functions match from C or MIPS. The C percentages count the green tiles only.';
+ const audit=record.audit;
+ const remaining=audit.complete?'Every CPU instruction is built from source.':number(audit.fallback_bytes)+' CPU bytes still need source.';
+ $('scope').textContent=remaining+' The total includes a '+record.gaps+'-byte exception fragment. It excludes alignment padding, assets and coprocessor programs.';
+ $('calls').textContent=number(audit.direct_calls)+' direct calls reach named functions. All '+number(audit.direct_jumps+audit.branches)+' jumps and branches with encoded destinations reach mapped code. All '+number(audit.jump_entries)+' entries in '+number(audit.jump_tables)+' jump tables point inside their functions.';
+ $('pools').textContent=number(audit.mapped_from_source)+' of '+number(audit.mapped_bytes)+' mapped data bytes come from source. This covers jump tables, floating-point constants and interrupt priorities.';
+ $('cpuHash').textContent=record.text;
+ const group=$('module').value;
+ $('module').replaceChildren(new Option('All modules',''));
+ for(const m of [...new Set(rows.map(r=>r[4]))].sort())$('module').append(new Option(pretty(m),m));
+ $('module').value=group;filter()
+}
+views.forEach(id=>$(id).onclick=()=>{mode=id;filter()});
+$('module').onchange=$('state').onchange=$('query').oninput=filter;
+$('next').onclick=()=>move(1);$('prev').onclick=()=>move(-1);
+$('map').onkeydown=e=>{
+ const direction={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];
+ if(direction){e.preventDefault();move(direction,true)}
+};
+const observer=new ResizeObserver(()=>{if(mode==='tree')draw()});
+observer.observe($('map').parentElement);
+render();
+window.acceptProof=next=>{
+ if(next.current===data.current&&JSON.stringify(next.versions)===JSON.stringify(data.versions))return;
+ data=next;if(!data.versions[rev])rev=preferred();render()
+};
+if(location.protocol==='file:'&&location.pathname.endsWith('/Progress.html')){
+ setInterval(()=>{
+  if(document.hidden)return;
+  const script=document.createElement('script');script.src='./verified.js?t='+Date.now();
+  script.onload=script.onerror=()=>script.remove();document.head.append(script)
+ },15000)
+}
+</script></html>

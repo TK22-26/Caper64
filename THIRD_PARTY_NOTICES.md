@@ -2,6 +2,12 @@
 
 The [MIT license](LICENSE) covers original project contributions. The components below retain their own licenses. Source checkouts include notices under `third_party/`. Packaged builds carry notices under `licenses/` and `ui/`.
 
+## N64 matching tools
+
+The optional [N64 matching build](matching/README.md) downloads [decompals’ MIPS GCC 2.7.2, release v0.1](https://github.com/decompals/mips-gcc-2.7.2/releases/tag/v0.1) and [MIPS binutils 2.6, release v0.3](https://github.com/decompals/mips-binutils-2.6/releases/tag/v0.3) to the local build directory. Their source trees include the GNU General Public License version 2 in [GCC COPYING](https://github.com/decompals/mips-gcc-2.7.2/blob/v0.1/COPYING) and [binutils COPYING](https://github.com/decompals/mips-binutils-2.6/blob/v0.3/COPYING). The [toolchain configuration](matching/config/toolchain.json) records archive and executable hashes.
+
+The build also invokes locally installed GNU MIPS cross-binutils. [objdiff](https://github.com/encounter/objdiff) is an optional external comparison tool. These tools stay outside the PC packages.
+
 ## Native code
 
 * [N64Recomp](https://github.com/N64Recomp/N64Recomp/tree/ffb39cdad1da5de07eaaa48bd1db4a89a7986771) provides RSPRecomp for audio microcode and the original guest register layout adapted in `src/game/cpu.hpp`. See `n64recomp/` for the tool and its dependencies.

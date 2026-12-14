@@ -1,0 +1,18 @@
+#include "sequence/track.h"
+
+s32 music_count_group(s32 mask)
+{
+    s32 i;
+    MusicTrack *track;
+    s32 count;
+
+    i = 0;
+    track = D_800B066C;
+    count = 0;
+    for (; i < D_800B0664; i++, track++) {
+        if (track->pc && (track->effects ? mask & 1 : mask & 2)) {
+            count++;
+        }
+    }
+    return count;
+}

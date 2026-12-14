@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 232" font-family="Segoe UI,Arial,sans-serif" font-size="18" fill="#f6f4ff" role="img">
+<title>N64 CPU matches by source language, ordered by address</title>
+<g transform="translate(0 0)">
+<rect width="1120" height="232" rx="18" fill="#171625"/>
+<text x="28" y="45" font-size="27" font-weight="bold">N64 matching progress</text>
+<text x="28" y="78" fill="#c9c7df">USA 1.0   291,244 / 291,244 bytes      ·      USA 1.1   291,332 / 291,332 bytes</text>
+<text x="1092" y="47" text-anchor="end" fill="#baf38c" font-size="36" font-weight="bold">100%</text>
+<text x="1092" y="78" text-anchor="end" fill="#c9c7df">CPU code from source</text>
+<path d="M36 105h1056M28 113h1064M28 121h416M572 121h16M636 121h456M28 129h856M916 129h176M28 137h1064M28 145h168M204 145h536M756 145h96M860 145h232M28 153h120M156 153h88M252 153h256M556 153h8M596 153h56M684 153h24M764 153h80M860 153h176" stroke="#65cb95" stroke-width="6" stroke-dasharray="6 2" fill="none"/>
+<rect x="28" y="190" width="14" height="14" rx="3" fill="#65cb95"/>
+<text x="52" y="203">Matched C  868</text>
+<path d="M28 105h8M444 121h128M588 121h48M884 129h32M196 145h8M740 145h16M852 145h8M148 153h8M244 153h8M508 153h48M564 153h32M652 153h32M708 153h56M844 153h16M1036 153h56" stroke="#85c8fa" stroke-width="6" stroke-dasharray="6 2" fill="none"/>
+<rect x="238" y="190" width="14" height="14" rx="3" fill="#85c8fa"/>
+<text x="262" y="203">Matched MIPS  63</text>
+<rect x="478" y="190" width="14" height="14" rx="3" fill="#69627e"/>
+<text x="502" y="203">ROM assembly  0</text>
+<text x="1092" y="203" text-anchor="end" fill="#c9c7df">931 functions · One per tile</text>
+</g>
+</svg>

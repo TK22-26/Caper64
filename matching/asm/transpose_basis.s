@@ -1,0 +1,21 @@
+/* Fetch all nine entries before writing so the basis can be transposed
+ * in place. Each fourth word in the destination is left alone. */
+    lw      $a2,  0($a0)
+    lw      $a3,  4($a0)
+    lw      $t0,  8($a0)
+    lw      $t1, 16($a0)
+    lw      $t2, 20($a0)
+    lw      $t3, 24($a0)
+    lw      $t4, 32($a0)
+    lw      $t5, 36($a0)
+    lw      $t6, 40($a0)
+    sw      $a2,  0($a1)
+    sw      $a3, 16($a1)
+    sw      $t0, 32($a1)
+    sw      $t1,  4($a1)
+    sw      $t2, 20($a1)
+    sw      $t3, 36($a1)
+    sw      $t4,  8($a1)
+    sw      $t5, 24($a1)
+    jr      $ra
+     sw     $t6, 40($a1)

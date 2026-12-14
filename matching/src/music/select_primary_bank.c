@@ -1,0 +1,9 @@
+#include "sequence/bank.h"
+
+SoundBank *select_primary_bank(SoundBank *bank)
+{
+    if (bank && bank->state < 0) {
+        D_800B0688 = bank;
+    }
+    return D_800B0688;
+}

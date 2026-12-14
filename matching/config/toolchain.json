@@ -1,0 +1,93 @@
+{
+  "archives": [
+    {
+      "url": "https://github.com/decompals/mips-gcc-2.7.2/releases/download/v0.1/gcc-2.7.2-linux.tar.gz",
+      "sha256": "e09e7b53d4e47d1b7bab1f854c4498c0bffbea2553b1d7201dc3e0e983923874",
+      "files": {
+        "gcc": "181803fe0a8406ed21f8470d09f77fe2c91044941b8c18eb30432b82bf9f41e1",
+        "cc1": "28cfa07804df7b40d5a13a525dc63eb2fa12f1b0133dc737950dce59611d3972",
+        "cpp": "61c1756ddbc47eaaa086cce5a7e3e455cecabd220d5a709be98874f55472545e"
+      }
+    },
+    {
+      "url": "https://github.com/decompals/mips-binutils-2.6/releases/download/v0.3/binutils-2.6-linux.tar.gz",
+      "sha256": "5a612cd28344e5b410c3344ec5dcfb92d9d03947756f190cd12404055b4a624d",
+      "files": {
+        "as": "ae891fb014e2f959e278bc51ae2fd47256b36955f752bbe4a38790ea4381139d"
+      }
+    }
+  ],
+  "flags": [
+    "-G0",
+    "-mips3",
+    "-mgp32",
+    "-mfp32",
+    "-O2"
+  ],
+  "overrides": {
+    "append_string": [
+      "-G0",
+      "-mips3",
+      "-mgp32",
+      "-mfp32",
+      "-O1"
+    ],
+    "compare_strings": [
+      "-G0",
+      "-mips3",
+      "-mgp32",
+      "-mfp32",
+      "-O1"
+    ],
+    "copy_string": [
+      "-G0",
+      "-mips3",
+      "-mgp32",
+      "-mfp32",
+      "-O1"
+    ],
+    "copy_string_limit": [
+      "-G0",
+      "-mips3",
+      "-mgp32",
+      "-mfp32",
+      "-O1"
+    ],
+    "heap_allocation_count": [
+      "-G0",
+      "-mips1",
+      "-mgp32",
+      "-mfp32",
+      "-O1"
+    ],
+    "heap_initialize": [
+      "-G0",
+      "-mips1",
+      "-mgp32",
+      "-mfp32",
+      "-O1"
+    ],
+    "sort_records": [
+      "-G0",
+      "-mips3",
+      "-mgp32",
+      "-mfp32",
+      "-O1"
+    ],
+    "square_root": [
+      "-G0",
+      "-mips3",
+      "-mgp32",
+      "-mfp32",
+      "-O2",
+      "-ffast-math"
+    ],
+    "swap_records": [
+      "-G0",
+      "-mips3",
+      "-mgp32",
+      "-mfp32",
+      "-O1"
+    ]
+  }
+}

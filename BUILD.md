@@ -34,6 +34,18 @@ Caper64 builds the decompilation in `src/decomp/`. Each module maps its C++ func
 
 The only program translated from the cartridge during the build is the audio processor’s microcode. RSPRecomp comes from the pinned N64Recomp source tree. The main CPU code comes entirely from this repository.
 
+### Verify the original N64 program
+
+The [matching build](matching/README.md) is an independent check of the two cartridge revisions. It uses a pinned MIPS compiler and assembler and runs separately from the PC build. On x86-64 Linux or WSL 2 with MIPS cross-binutils installed, run the following from the checkout root.
+
+```sh
+python3 matching/build.py setup
+python3 matching/build.py cpu
+python3 matching/build.py build --require-complete --rom "/path/to/your-game.z64"
+```
+
+The first two commands check the CPU program without a ROM. The third checks a full image and writes the local tracker to `build/matching/Progress.html`. Keep all matching outputs private.
+
 ### NVIDIA DLSS Frame Generation on Windows
 
 This experimental Vulkan path requests one generated frame per rendered frame. It uses the original game timing and pauses on menus, camera cuts and frames without valid scene data. It replaces RT64 interpolation for this mode. FSR 1 controls spatial upscaling separately.

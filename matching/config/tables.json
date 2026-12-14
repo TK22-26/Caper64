@@ -1,0 +1,1616 @@
+{
+  "1.0": {
+    "80093000": {
+      "kind": "double",
+      "size": 8,
+      "function": "show_title_cards"
+    },
+    "80093008": {
+      "kind": "double",
+      "size": 8,
+      "function": "show_title_cards"
+    },
+    "80093010": {
+      "kind": "double",
+      "size": 8,
+      "function": "show_title_cards"
+    },
+    "80093018": {
+      "kind": "double",
+      "size": 8,
+      "function": "show_title_cards"
+    },
+    "80093020": {
+      "kind": "double",
+      "size": 8,
+      "function": "show_title_cards"
+    },
+    "80093068": {
+      "kind": "jump",
+      "size": 20,
+      "function": "draw_game_hud"
+    },
+    "80093110": {
+      "kind": "double",
+      "size": 8,
+      "function": "draw_text_line"
+    },
+    "80093118": {
+      "kind": "double",
+      "size": 8,
+      "function": "draw_text_line"
+    },
+    "80093120": {
+      "kind": "jump",
+      "size": 624,
+      "function": "execute_event_script"
+    },
+    "80093390": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_event_script"
+    },
+    "80093398": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_event_script"
+    },
+    "80093478": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_cutscene_track"
+    },
+    "80093480": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_cutscene_track"
+    },
+    "80093488": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_cutscene_track"
+    },
+    "80093490": {
+      "kind": "jump",
+      "size": 56,
+      "function": "advance_cutscene_track"
+    },
+    "80093518": {
+      "kind": "double",
+      "size": 8,
+      "function": "steer_camera_relative"
+    },
+    "80093520": {
+      "kind": "double",
+      "size": 8,
+      "function": "steer_camera_variant"
+    },
+    "80093528": {
+      "kind": "jump",
+      "size": 40,
+      "function": "run_player_action"
+    },
+    "80093758": {
+      "kind": "jump",
+      "size": 40,
+      "function": "handle_menu_action"
+    },
+    "80093780": {
+      "kind": "jump",
+      "size": 96,
+      "function": "handle_menu_action"
+    },
+    "80094000": {
+      "kind": "double",
+      "size": 8,
+      "function": "scale_pitch_curve"
+    },
+    "80094010": {
+      "kind": "double",
+      "size": 8,
+      "function": "load_delay_preset"
+    },
+    "80094018": {
+      "kind": "double",
+      "size": 8,
+      "function": "load_delay_preset"
+    },
+    "80094020": {
+      "kind": "jump",
+      "size": 24,
+      "function": "create_delay_effect"
+    },
+    "80094038": {
+      "kind": "double",
+      "size": 8,
+      "function": "create_delay_effect"
+    },
+    "80094040": {
+      "kind": "double",
+      "size": 8,
+      "function": "create_delay_effect"
+    },
+    "80094050": {
+      "kind": "jump",
+      "size": 68,
+      "function": "render_voice_updates"
+    },
+    "80094098": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_gain_step"
+    },
+    "80094100": {
+      "kind": "double",
+      "size": 8,
+      "function": "resample_delay_tap"
+    },
+    "80094110": {
+      "kind": "double",
+      "size": 8,
+      "function": "mixer_samples"
+    },
+    "80094118": {
+      "kind": "double",
+      "size": 8,
+      "function": "mixer_samples"
+    },
+    "80094120": {
+      "kind": "double",
+      "size": 8,
+      "function": "aligned_mixer_samples"
+    },
+    "80094128": {
+      "kind": "double",
+      "size": 8,
+      "function": "aligned_mixer_samples"
+    },
+    "80094200": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_effect_initialize"
+    },
+    "80094208": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_effect_initialize"
+    },
+    "80094210": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_effect_initialize"
+    },
+    "80094220": {
+      "kind": "jump",
+      "size": 68,
+      "function": "pull_legacy_envelope"
+    },
+    "80094268": {
+      "kind": "double",
+      "size": 8,
+      "function": "split_envelope_ratio"
+    },
+    "80094270": {
+      "kind": "double",
+      "size": 8,
+      "function": "split_envelope_ratio"
+    },
+    "80094278": {
+      "kind": "double",
+      "size": 8,
+      "function": "split_envelope_ratio"
+    },
+    "80094300": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "80094308": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "80094310": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_resampler_pull"
+    },
+    "80094318": {
+      "kind": "jump",
+      "size": 36,
+      "function": "audio_resampler_set"
+    },
+    "80094340": {
+      "kind": "jump",
+      "size": 32,
+      "function": "audio_effect_set"
+    },
+    "80094360": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_effect_set"
+    },
+    "80094368": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_effect_set"
+    },
+    "80094370": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_effect_tap"
+    },
+    "80094378": {
+      "kind": "double",
+      "size": 8,
+      "function": "advance_effect_phase"
+    },
+    "80094380": {
+      "kind": "double",
+      "size": 8,
+      "function": "advance_effect_phase"
+    },
+    "80094388": {
+      "kind": "double",
+      "size": 8,
+      "function": "advance_effect_phase"
+    },
+    "80094390": {
+      "kind": "double",
+      "size": 8,
+      "function": "duration_in_samples"
+    },
+    "80094398": {
+      "kind": "double",
+      "size": 8,
+      "function": "duration_in_samples"
+    },
+    "80094400": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "80094410": {
+      "kind": "jump",
+      "size": 28,
+      "function": "choose_scheduler_tasks"
+    },
+    "80094430": {
+      "kind": "double",
+      "size": 8,
+      "function": "swap_video_context"
+    },
+    "80094440": {
+      "kind": "priority",
+      "size": 32,
+      "function": "exception_handler"
+    },
+    "80094460": {
+      "kind": "jump",
+      "size": 36,
+      "function": "exception_handler"
+    },
+    "80094490": {
+      "kind": "float",
+      "size": 4,
+      "function": "sine_single"
+    },
+    "80094670": {
+      "kind": "double",
+      "size": 8,
+      "function": "format_real_digits"
+    },
+    "80094678": {
+      "kind": "double",
+      "size": 8,
+      "function": "format_real_digits"
+    },
+    "80092CE0": {
+      "kind": "double",
+      "size": 8,
+      "function": "sound_doppler_offset"
+    },
+    "80092CE8": {
+      "kind": "double",
+      "size": 8,
+      "function": "set_source_pitch"
+    },
+    "80092CF0": {
+      "kind": "double",
+      "size": 8,
+      "function": "set_source_pitch"
+    },
+    "80092CF8": {
+      "kind": "double",
+      "size": 8,
+      "function": "update_sound_source"
+    },
+    "80092D00": {
+      "kind": "double",
+      "size": 8,
+      "function": "update_sound_source"
+    },
+    "800933A0": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_event_script"
+    },
+    "800933A8": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_event_script"
+    },
+    "800933B0": {
+      "kind": "jump",
+      "size": 20,
+      "function": "advance_script_actor"
+    },
+    "800933D8": {
+      "kind": "jump",
+      "size": 156,
+      "function": "execute_cutscene_track"
+    },
+    "800934F0": {
+      "kind": "jump",
+      "size": 36,
+      "function": "advance_player_action"
+    },
+    "800935E0": {
+      "kind": "jump",
+      "size": 40,
+      "function": "tick_catch_round"
+    },
+    "800937E0": {
+      "kind": "jump",
+      "size": 200,
+      "function": "handle_menu_action"
+    },
+    "800938A8": {
+      "kind": "jump",
+      "size": 260,
+      "function": "handle_menu_action"
+    },
+    "800939B0": {
+      "kind": "jump",
+      "size": 264,
+      "function": "handle_menu_action"
+    },
+    "80093AB8": {
+      "kind": "jump",
+      "size": 376,
+      "function": "handle_menu_action"
+    },
+    "80093C30": {
+      "kind": "jump",
+      "size": 24,
+      "function": "handle_menu_action"
+    },
+    "80093C48": {
+      "kind": "jump",
+      "size": 40,
+      "function": "initialize_menu_page"
+    },
+    "80093CA0": {
+      "kind": "jump",
+      "size": 48,
+      "function": "resolve_pak_status"
+    },
+    "80093CD0": {
+      "kind": "double",
+      "size": 8,
+      "function": "aim_chase_camera"
+    },
+    "80093CD8": {
+      "kind": "double",
+      "size": 8,
+      "function": "aim_chase_camera"
+    },
+    "80093D38": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_prop_toss"
+    },
+    "80093D40": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_prop_toss"
+    },
+    "80093D48": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_prop_toss"
+    },
+    "80093D50": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_prop_toss"
+    },
+    "80093D58": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_prop_toss"
+    },
+    "80093D60": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_prop_toss"
+    },
+    "80093D88": {
+      "kind": "jump",
+      "size": 20,
+      "function": "play_credit_roll"
+    },
+    "80093DB0": {
+      "kind": "double",
+      "size": 8,
+      "function": "perspective_frustum"
+    },
+    "80093DB8": {
+      "kind": "double",
+      "size": 8,
+      "function": "perspective_frustum"
+    },
+    "80093DC0": {
+      "kind": "double",
+      "size": 8,
+      "function": "perspective_frustum"
+    },
+    "80093DC8": {
+      "kind": "double",
+      "size": 8,
+      "function": "reflection_axes"
+    },
+    "80093DD0": {
+      "kind": "double",
+      "size": 8,
+      "function": "reflection_axes"
+    },
+    "80093DD8": {
+      "kind": "double",
+      "size": 8,
+      "function": "normalize_q12"
+    },
+    "80093DE0": {
+      "kind": "double",
+      "size": 8,
+      "function": "normalize_float3"
+    },
+    "80093DF0": {
+      "kind": "jump",
+      "size": 48,
+      "function": "pak_open"
+    },
+    "80093E20": {
+      "kind": "jump",
+      "size": 68,
+      "function": "animation_apply_frame"
+    },
+    "80093E68": {
+      "kind": "jump",
+      "size": 68,
+      "function": "animation_seek_frame"
+    },
+    "80093EB0": {
+      "kind": "jump",
+      "size": 68,
+      "function": "resource_relocate_commands"
+    },
+    "80093F00": {
+      "kind": "double",
+      "size": 8,
+      "function": "emit_model_list"
+    },
+    "80093F10": {
+      "kind": "double",
+      "size": 8,
+      "function": "move_on_triangle_mesh"
+    },
+    "80093F18": {
+      "kind": "double",
+      "size": 8,
+      "function": "move_on_triangle_mesh"
+    },
+    "80093F20": {
+      "kind": "double",
+      "size": 8,
+      "function": "sample_cubic_spline_q12"
+    },
+    "80093F28": {
+      "kind": "double",
+      "size": 8,
+      "function": "spline_position_and_angles"
+    },
+    "80093F30": {
+      "kind": "double",
+      "size": 8,
+      "function": "music_load_envelope"
+    },
+    "80093F38": {
+      "kind": "double",
+      "size": 8,
+      "function": "music_read_note"
+    },
+    "80093F40": {
+      "kind": "double",
+      "size": 8,
+      "function": "update_track_pitch"
+    },
+    "80093F48": {
+      "kind": "double",
+      "size": 8,
+      "function": "update_track_pitch"
+    },
+    "80093F50": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_pitch_curve"
+    },
+    "80093F58": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093F60": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093F68": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093F70": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093F78": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093F80": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093F88": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093F90": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093F98": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FA0": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FA8": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FB0": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FB8": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FC0": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FC8": {
+      "kind": "double",
+      "size": 8,
+      "function": "relocate_sample_bank"
+    },
+    "80093FD0": {
+      "kind": "double",
+      "size": 8,
+      "function": "read_gain_envelope"
+    },
+    "80093FD8": {
+      "kind": "double",
+      "size": 8,
+      "function": "vibrato_up"
+    },
+    "80093FE0": {
+      "kind": "double",
+      "size": 8,
+      "function": "vibrato_up"
+    },
+    "80093FE8": {
+      "kind": "double",
+      "size": 8,
+      "function": "vibrato_down"
+    },
+    "80093FF0": {
+      "kind": "double",
+      "size": 8,
+      "function": "vibrato_down"
+    },
+    "80093FF8": {
+      "kind": "double",
+      "size": 8,
+      "function": "retune_track"
+    },
+    "800940A0": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_gain_step"
+    },
+    "800940A8": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_gain_step"
+    },
+    "800940B0": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_gain_step"
+    },
+    "800940C0": {
+      "kind": "double",
+      "size": 8,
+      "function": "resample_voice_block"
+    },
+    "800940D0": {
+      "kind": "jump",
+      "size": 32,
+      "function": "set_delay_parameter"
+    },
+    "800940F0": {
+      "kind": "double",
+      "size": 8,
+      "function": "set_delay_parameter"
+    },
+    "800940F8": {
+      "kind": "double",
+      "size": 8,
+      "function": "set_delay_parameter"
+    },
+    "800941B0": {
+      "kind": "jump",
+      "size": 28,
+      "function": "pi_device_worker"
+    },
+    "800941D0": {
+      "kind": "double",
+      "size": 8,
+      "function": "configure_ai_frequency"
+    },
+    "800941E0": {
+      "kind": "double",
+      "size": 8,
+      "function": "build_low_pass_coefficients"
+    },
+    "800941E8": {
+      "kind": "jump",
+      "size": 24,
+      "function": "audio_effect_initialize"
+    },
+    "800942C0": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "800942C8": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "800942D0": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "800942D8": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "800942E0": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "800942E8": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "800942F0": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "800942F8": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "800943A0": {
+      "kind": "double",
+      "size": 8,
+      "function": "aligned_sample_duration"
+    },
+    "800943A8": {
+      "kind": "double",
+      "size": 8,
+      "function": "aligned_sample_duration"
+    },
+    "800943B8": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "800943C0": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "800943C8": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "800943D0": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "800943D8": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "800943E0": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "800943E8": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "800943F0": {
+      "kind": "float",
+      "size": 4,
+      "function": "sine_single"
+    },
+    "800943F8": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "800944C8": {
+      "kind": "jump",
+      "size": 336,
+      "function": "format_output_field"
+    }
+  },
+  "1.1": {
+    "80093060": {
+      "kind": "double",
+      "size": 8,
+      "function": "show_title_cards"
+    },
+    "80093068": {
+      "kind": "double",
+      "size": 8,
+      "function": "show_title_cards"
+    },
+    "80093070": {
+      "kind": "double",
+      "size": 8,
+      "function": "show_title_cards"
+    },
+    "80093078": {
+      "kind": "double",
+      "size": 8,
+      "function": "show_title_cards"
+    },
+    "80093080": {
+      "kind": "double",
+      "size": 8,
+      "function": "show_title_cards"
+    },
+    "80093170": {
+      "kind": "double",
+      "size": 8,
+      "function": "draw_text_line"
+    },
+    "80093178": {
+      "kind": "double",
+      "size": 8,
+      "function": "draw_text_line"
+    },
+    "80093180": {
+      "kind": "jump",
+      "size": 624,
+      "function": "execute_event_script"
+    },
+    "80093400": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_event_script"
+    },
+    "80093408": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_event_script"
+    },
+    "80093410": {
+      "kind": "jump",
+      "size": 20,
+      "function": "advance_script_actor"
+    },
+    "80093438": {
+      "kind": "jump",
+      "size": 156,
+      "function": "execute_cutscene_track"
+    },
+    "80093550": {
+      "kind": "jump",
+      "size": 36,
+      "function": "advance_player_action"
+    },
+    "80093578": {
+      "kind": "double",
+      "size": 8,
+      "function": "steer_camera_relative"
+    },
+    "80093580": {
+      "kind": "double",
+      "size": 8,
+      "function": "steer_camera_variant"
+    },
+    "80093588": {
+      "kind": "jump",
+      "size": 40,
+      "function": "run_player_action"
+    },
+    "80093640": {
+      "kind": "jump",
+      "size": 40,
+      "function": "tick_catch_round"
+    },
+    "80093840": {
+      "kind": "jump",
+      "size": 200,
+      "function": "handle_menu_action"
+    },
+    "80093908": {
+      "kind": "jump",
+      "size": 260,
+      "function": "handle_menu_action"
+    },
+    "80094000": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80094008": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80094010": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80094018": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80094020": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80094028": {
+      "kind": "double",
+      "size": 8,
+      "function": "relocate_sample_bank"
+    },
+    "80094030": {
+      "kind": "double",
+      "size": 8,
+      "function": "read_gain_envelope"
+    },
+    "80094038": {
+      "kind": "double",
+      "size": 8,
+      "function": "vibrato_up"
+    },
+    "80094040": {
+      "kind": "double",
+      "size": 8,
+      "function": "vibrato_up"
+    },
+    "80094048": {
+      "kind": "double",
+      "size": 8,
+      "function": "vibrato_down"
+    },
+    "80094050": {
+      "kind": "double",
+      "size": 8,
+      "function": "vibrato_down"
+    },
+    "80094058": {
+      "kind": "double",
+      "size": 8,
+      "function": "retune_track"
+    },
+    "80094060": {
+      "kind": "double",
+      "size": 8,
+      "function": "scale_pitch_curve"
+    },
+    "80094070": {
+      "kind": "double",
+      "size": 8,
+      "function": "load_delay_preset"
+    },
+    "80094078": {
+      "kind": "double",
+      "size": 8,
+      "function": "load_delay_preset"
+    },
+    "80094080": {
+      "kind": "jump",
+      "size": 24,
+      "function": "create_delay_effect"
+    },
+    "80094098": {
+      "kind": "double",
+      "size": 8,
+      "function": "create_delay_effect"
+    },
+    "80094100": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_gain_step"
+    },
+    "80094108": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_gain_step"
+    },
+    "80094110": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_gain_step"
+    },
+    "80094120": {
+      "kind": "double",
+      "size": 8,
+      "function": "resample_voice_block"
+    },
+    "80094130": {
+      "kind": "jump",
+      "size": 32,
+      "function": "set_delay_parameter"
+    },
+    "80094150": {
+      "kind": "double",
+      "size": 8,
+      "function": "set_delay_parameter"
+    },
+    "80094158": {
+      "kind": "double",
+      "size": 8,
+      "function": "set_delay_parameter"
+    },
+    "80094160": {
+      "kind": "double",
+      "size": 8,
+      "function": "resample_delay_tap"
+    },
+    "80094170": {
+      "kind": "double",
+      "size": 8,
+      "function": "mixer_samples"
+    },
+    "80094178": {
+      "kind": "double",
+      "size": 8,
+      "function": "mixer_samples"
+    },
+    "80094180": {
+      "kind": "double",
+      "size": 8,
+      "function": "aligned_mixer_samples"
+    },
+    "80094188": {
+      "kind": "double",
+      "size": 8,
+      "function": "aligned_mixer_samples"
+    },
+    "80094210": {
+      "kind": "jump",
+      "size": 28,
+      "function": "pi_device_worker"
+    },
+    "80094230": {
+      "kind": "double",
+      "size": 8,
+      "function": "configure_ai_frequency"
+    },
+    "80094240": {
+      "kind": "double",
+      "size": 8,
+      "function": "build_low_pass_coefficients"
+    },
+    "80094248": {
+      "kind": "jump",
+      "size": 24,
+      "function": "audio_effect_initialize"
+    },
+    "80094260": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_effect_initialize"
+    },
+    "80094268": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_effect_initialize"
+    },
+    "80094270": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_effect_initialize"
+    },
+    "80094280": {
+      "kind": "jump",
+      "size": 68,
+      "function": "pull_legacy_envelope"
+    },
+    "80094320": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "80094328": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "80094330": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "80094338": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "80094340": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "80094348": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "80094350": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "80094358": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "80094360": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "80094368": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_envelope_rate"
+    },
+    "80094370": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_resampler_pull"
+    },
+    "80094378": {
+      "kind": "jump",
+      "size": 36,
+      "function": "audio_resampler_set"
+    },
+    "80094400": {
+      "kind": "double",
+      "size": 8,
+      "function": "aligned_sample_duration"
+    },
+    "80094408": {
+      "kind": "double",
+      "size": 8,
+      "function": "aligned_sample_duration"
+    },
+    "80094418": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "80094420": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "80094428": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "80094430": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "80094438": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "80094440": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "80094448": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "80094450": {
+      "kind": "float",
+      "size": 4,
+      "function": "sine_single"
+    },
+    "80094458": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "80094460": {
+      "kind": "double",
+      "size": 8,
+      "function": "sine_single"
+    },
+    "80094470": {
+      "kind": "jump",
+      "size": 28,
+      "function": "choose_scheduler_tasks"
+    },
+    "80094490": {
+      "kind": "double",
+      "size": 8,
+      "function": "swap_video_context"
+    },
+    "80094528": {
+      "kind": "jump",
+      "size": 336,
+      "function": "format_output_field"
+    },
+    "80092D40": {
+      "kind": "double",
+      "size": 8,
+      "function": "sound_doppler_offset"
+    },
+    "80092D48": {
+      "kind": "double",
+      "size": 8,
+      "function": "set_source_pitch"
+    },
+    "80092D50": {
+      "kind": "double",
+      "size": 8,
+      "function": "set_source_pitch"
+    },
+    "80092D58": {
+      "kind": "double",
+      "size": 8,
+      "function": "update_sound_source"
+    },
+    "80092D60": {
+      "kind": "double",
+      "size": 8,
+      "function": "update_sound_source"
+    },
+    "800930C8": {
+      "kind": "jump",
+      "size": 20,
+      "function": "draw_game_hud"
+    },
+    "800933F0": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_event_script"
+    },
+    "800933F8": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_event_script"
+    },
+    "800934D8": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_cutscene_track"
+    },
+    "800934E0": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_cutscene_track"
+    },
+    "800934E8": {
+      "kind": "double",
+      "size": 8,
+      "function": "execute_cutscene_track"
+    },
+    "800934F0": {
+      "kind": "jump",
+      "size": 56,
+      "function": "advance_cutscene_track"
+    },
+    "800937B8": {
+      "kind": "jump",
+      "size": 40,
+      "function": "handle_menu_action"
+    },
+    "800937E0": {
+      "kind": "jump",
+      "size": 96,
+      "function": "handle_menu_action"
+    },
+    "80093A10": {
+      "kind": "jump",
+      "size": 264,
+      "function": "handle_menu_action"
+    },
+    "80093B18": {
+      "kind": "jump",
+      "size": 376,
+      "function": "handle_menu_action"
+    },
+    "80093C90": {
+      "kind": "jump",
+      "size": 24,
+      "function": "handle_menu_action"
+    },
+    "80093CA8": {
+      "kind": "jump",
+      "size": 40,
+      "function": "initialize_menu_page"
+    },
+    "80093D00": {
+      "kind": "jump",
+      "size": 48,
+      "function": "resolve_pak_status"
+    },
+    "80093D30": {
+      "kind": "double",
+      "size": 8,
+      "function": "aim_chase_camera"
+    },
+    "80093D38": {
+      "kind": "double",
+      "size": 8,
+      "function": "aim_chase_camera"
+    },
+    "80093D98": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_prop_toss"
+    },
+    "80093DA0": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_prop_toss"
+    },
+    "80093DA8": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_prop_toss"
+    },
+    "80093DB0": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_prop_toss"
+    },
+    "80093DB8": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_prop_toss"
+    },
+    "80093DC0": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_prop_toss"
+    },
+    "80093DE8": {
+      "kind": "jump",
+      "size": 20,
+      "function": "play_credit_roll"
+    },
+    "80093E10": {
+      "kind": "double",
+      "size": 8,
+      "function": "perspective_frustum"
+    },
+    "80093E18": {
+      "kind": "double",
+      "size": 8,
+      "function": "perspective_frustum"
+    },
+    "80093E20": {
+      "kind": "double",
+      "size": 8,
+      "function": "perspective_frustum"
+    },
+    "80093E28": {
+      "kind": "double",
+      "size": 8,
+      "function": "reflection_axes"
+    },
+    "80093E30": {
+      "kind": "double",
+      "size": 8,
+      "function": "reflection_axes"
+    },
+    "80093E38": {
+      "kind": "double",
+      "size": 8,
+      "function": "normalize_q12"
+    },
+    "80093E40": {
+      "kind": "double",
+      "size": 8,
+      "function": "normalize_float3"
+    },
+    "80093E50": {
+      "kind": "jump",
+      "size": 48,
+      "function": "pak_open"
+    },
+    "80093E80": {
+      "kind": "jump",
+      "size": 68,
+      "function": "animation_apply_frame"
+    },
+    "80093EC8": {
+      "kind": "jump",
+      "size": 68,
+      "function": "animation_seek_frame"
+    },
+    "80093F10": {
+      "kind": "jump",
+      "size": 68,
+      "function": "resource_relocate_commands"
+    },
+    "80093F60": {
+      "kind": "double",
+      "size": 8,
+      "function": "emit_model_list"
+    },
+    "80093F70": {
+      "kind": "double",
+      "size": 8,
+      "function": "move_on_triangle_mesh"
+    },
+    "80093F78": {
+      "kind": "double",
+      "size": 8,
+      "function": "move_on_triangle_mesh"
+    },
+    "80093F80": {
+      "kind": "double",
+      "size": 8,
+      "function": "sample_cubic_spline_q12"
+    },
+    "80093F88": {
+      "kind": "double",
+      "size": 8,
+      "function": "spline_position_and_angles"
+    },
+    "80093F90": {
+      "kind": "double",
+      "size": 8,
+      "function": "music_load_envelope"
+    },
+    "80093F98": {
+      "kind": "double",
+      "size": 8,
+      "function": "music_read_note"
+    },
+    "80093FA0": {
+      "kind": "double",
+      "size": 8,
+      "function": "update_track_pitch"
+    },
+    "80093FA8": {
+      "kind": "double",
+      "size": 8,
+      "function": "update_track_pitch"
+    },
+    "80093FB0": {
+      "kind": "double",
+      "size": 8,
+      "function": "tick_pitch_curve"
+    },
+    "80093FB8": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FC0": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FC8": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FD0": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FD8": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FE0": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FE8": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FF0": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "80093FF8": {
+      "kind": "double",
+      "size": 8,
+      "function": "pitch_ratio"
+    },
+    "800940A0": {
+      "kind": "double",
+      "size": 8,
+      "function": "create_delay_effect"
+    },
+    "800940B0": {
+      "kind": "jump",
+      "size": 68,
+      "function": "render_voice_updates"
+    },
+    "800940F8": {
+      "kind": "double",
+      "size": 8,
+      "function": "compute_gain_step"
+    },
+    "800942C8": {
+      "kind": "double",
+      "size": 8,
+      "function": "split_envelope_ratio"
+    },
+    "800942D0": {
+      "kind": "double",
+      "size": 8,
+      "function": "split_envelope_ratio"
+    },
+    "800942D8": {
+      "kind": "double",
+      "size": 8,
+      "function": "split_envelope_ratio"
+    },
+    "800943A0": {
+      "kind": "jump",
+      "size": 32,
+      "function": "audio_effect_set"
+    },
+    "800943C0": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_effect_set"
+    },
+    "800943C8": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_effect_set"
+    },
+    "800943D0": {
+      "kind": "double",
+      "size": 8,
+      "function": "audio_effect_tap"
+    },
+    "800943D8": {
+      "kind": "double",
+      "size": 8,
+      "function": "advance_effect_phase"
+    },
+    "800943E0": {
+      "kind": "double",
+      "size": 8,
+      "function": "advance_effect_phase"
+    },
+    "800943E8": {
+      "kind": "double",
+      "size": 8,
+      "function": "advance_effect_phase"
+    },
+    "800943F0": {
+      "kind": "double",
+      "size": 8,
+      "function": "duration_in_samples"
+    },
+    "800943F8": {
+      "kind": "double",
+      "size": 8,
+      "function": "duration_in_samples"
+    },
+    "800944A0": {
+      "kind": "priority",
+      "size": 32,
+      "function": "exception_handler"
+    },
+    "800944C0": {
+      "kind": "jump",
+      "size": 36,
+      "function": "exception_handler"
+    },
+    "800944F0": {
+      "kind": "float",
+      "size": 4,
+      "function": "sine_single"
+    },
+    "800946D0": {
+      "kind": "double",
+      "size": 8,
+      "function": "format_real_digits"
+    },
+    "800946D8": {
+      "kind": "double",
+      "size": 8,
+      "function": "format_real_digits"
+    }
+  }
+}

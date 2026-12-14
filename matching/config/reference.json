@@ -1,0 +1,10 @@
+{
+  "1.0": {
+    "cpu_sha256": "09f5c02690c8e8526e12e1c5cec360da47f987e9855b4b1adfd9526ba8666b3b",
+    "mapped_sha256": "2a431765ac229aa962fedabec115dcf998cbb3fb1fde461d5ed3d0890cf4e348"
+  },
+  "1.1": {
+    "cpu_sha256": "68694868a74f70df468f5c1c9fb2d585ba286ae7c6b945c49e15cda9b2b16194",
+    "mapped_sha256": "7910bb80850c81c7da4c179e1f3dc13521d2c3322f5a75a60a4d7a7e49146cdf"
+  }
+}
