@@ -20,6 +20,7 @@
 #include <deque>
 #include <iostream>
 #include <memory>
+#include <string_view>
 #include <tuple>
 #include <system_error>
 
@@ -55,7 +56,7 @@ struct Session {
     desktop::DataFolder data;
     Preferences prefs;
     json catalog;
-    bool quick=false,reset_settings=false;
+    bool quick=false,reset_settings=false,managed=false;
     int launcher_lock=-1,game_lock=-1;
     pid_t child=0;
     std::string status="Checking game files...";
@@ -71,6 +72,7 @@ struct Session {
             else if(arg.starts_with("--rom=") && arg.size()>6)rom=fs::absolute(arg.substr(6));
             else throw std::runtime_error("Unknown launcher argument");
         }
+        if(const auto* value=std::getenv("RECOMPLAUNCHER"))managed=std::string_view(value)=="1";
         if(const auto* dir=std::getenv("RECOMPLAUNCHER_DATA");dir && *dir)profile=dir;
         data.start(installation(root),profile.empty() && !portable ? data_directory() : fs::path{},
                    profile,portable);
@@ -151,7 +153,8 @@ struct Session {
                 // dup2 with equal descriptors clears FD_CLOEXEC in the child.
                 error=posix_spawn_file_actions_adddup2(&files,game_lock,game_lock);
 #ifdef POSIX_SPAWN_SETSID
-                if(!error)error=posix_spawnattr_setflags(&attributes,POSIX_SPAWN_SETSID);
+                // Keep the service and game in RecompLauncher's process group for Close Game.
+                if(!error && !managed)error=posix_spawnattr_setflags(&attributes,POSIX_SPAWN_SETSID);
 #endif
             }
             if(!error)error=posix_spawn(&pid,argv[0],&files,&attributes,argv.data(),environ);
@@ -191,7 +194,8 @@ struct Session {
     }
     // Reattached launchers have no child PID. Only reacquiring the lease
     // proves both service and game have finished writing this profile.
-    bool finished(){
+    bool finished(bool& succeeded){
+        succeeded=false;
         if(!playing())return false;
         if(child>0){
             const auto done=waitpid(child,nullptr,WNOHANG);
@@ -203,6 +207,7 @@ struct Session {
         try{
             const auto report=read_json(profile/"operations"/"play.json");
             status=report.value("message","Game closed.");
+            succeeded=report.value("ok",false);
         }catch(const std::exception&){
             status="Game closed without a report. See Help for session logs.";
         }
@@ -354,6 +359,7 @@ struct App final : Rml::EventListener {
     std::unique_ptr<PadMenu> pad_menu;
     float menu_wheel=0;
     bool running=true,restart=false,binding_pad=false,binding_armed=false,arm_pad=false,arm_menu=false,awaiting_frame=false;
+    bool exit_after_play=false;
     int binding=-1;
     Uint32 binding_time=0,started=0,last_poll=0,last_language_check=0;
     fs::file_time_type last_write{};
@@ -962,7 +968,11 @@ struct App final : Rml::EventListener {
         const Uint32 now=SDL_GetTicks();
         if(now-last_poll<80)return;
         last_poll=now;
-        if(session.finished()){
+        bool succeeded;
+        if(session.finished(succeeded)){
+            // Return to the library after direct play. Leave errors visible for recovery.
+            if(exit_after_play && succeeded){running=false;return;}
+            exit_after_play=false;
             awaiting_frame=false;
             last_write={};
             ui::set_language(session.prefs.game.language);
@@ -1251,7 +1261,11 @@ int main(int argc,char** argv) try {
     bool auto_play=launch;
     while(app.running){
         try {
-            if(auto_play){auto_play=false;app.play();}
+            if(auto_play){
+                auto_play=false;
+                app.play();
+                app.exit_after_play=session.managed;
+            }
             app.events();
         }catch(const std::exception& e){
             app.actions.clear();app.popup();session.status=e.what();app.refresh();
