@@ -8,15 +8,24 @@ import subprocess
 import tempfile
 import zlib
 from scripts.generate import normalize, root
+from scripts.build import VERSION
+from scripts.package import RELEASE_METADATA
 
 
 def check(package, originals):
     package = package.resolve()
-    profile = json.loads((package / 'recomplauncher.json').read_text())
-    if profile != json.loads((root / 'recomplauncher.json').read_text()):
-        raise ValueError("Manifest differs from this source revision")
-    if not any((package / name).is_file() for name in profile['start']['program']):
-        raise ValueError("No matching entry point")
+    for name in RELEASE_METADATA:
+        if (package / name).read_bytes() != (root / name).read_bytes():
+            raise ValueError(f"Packaged {name} differs from this source revision")
+    profile = json.loads((package / 'recomplauncher.json').read_bytes())
+    program = 'Caper64.exe' if os.name == 'nt' else 'AppRun'
+    if program not in profile['start']['program'] or not (package / program).is_file():
+        raise ValueError(f"Missing RecompLauncher entry point: {program}")
+    board = json.loads((root / '.recomp.json').read_text(encoding='utf-8'))
+    locations = {(entry.get('in', 'repo'), entry['path']) for entry in board['launchers']}
+    for location in ('repo', 'release'):
+        if (location, 'recomplauncher.json') not in locations:
+            raise ValueError(f"Missing launcher in .recomp.json for {location}")
     service = package / 'bin' / ('CaperService.exe' if os.name == 'nt' else 'CaperService')
     with tempfile.TemporaryDirectory(prefix='Caper64 profile ') as tmp:
         data = Path(tmp)
@@ -43,6 +52,11 @@ def check(package, originals):
             raw = original.read_bytes()
             canonical, _ = normalize(raw)
             item = expected[hashlib.sha256(canonical).hexdigest()]
+            sha1 = hashlib.sha1(canonical, usedforsecurity=False).hexdigest()
+            if not any(entry['revision'] == item['revision'] and entry['region'] == 'USA'
+                       and entry['sha1'] == sha1
+                       for entry in board['original']):
+                raise ValueError(f"Incorrect .recomp.json entry for USA {item['revision']}")
             for kind, unit in [('z64', 1), ('v64', 2), ('n64', 4)]:
                 candidate = data / ('input with spaces.' + kind)
                 swapped = bytearray(len(canonical))
@@ -63,6 +77,8 @@ def check(package, originals):
             print("Imported and rechecked USA", item['revision'], "in all three byte orders")
         assert not (data / 'saves').exists()
         report = Path(request('support')['file']).read_text()
+        if json.loads(report)['version'] != VERSION:
+            raise ValueError("Support report version differs from the packaged release")
         assert str(data) not in report and len(report) < 4096
         print('Import rejection, isolated profile and local support checks passed')
 

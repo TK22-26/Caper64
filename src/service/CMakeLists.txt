@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.22)
 project(CaperService LANGUAGES CXX)
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../packaging/version.cmake")
 add_executable(CaperService service.cpp)
+target_compile_definitions(CaperService PRIVATE CAPER_VERSION="${CAPER_VERSION}")
 target_compile_features(CaperService PRIVATE cxx_std_17)
 target_include_directories(CaperService PRIVATE ../../include ../../external/rt64/src/contrib/json)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../config/roms.json" roms)

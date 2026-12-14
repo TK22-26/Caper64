@@ -10,7 +10,7 @@ from urllib.request import urlopen
 ROOT = Path(__file__).resolve().parents[1]
 WINDOWS = sys.platform == "win32"
 PLATFORM = "windows" if WINDOWS else "linux"
-VERSION = "0.1.3"
+VERSION = (ROOT / "VERSION").read_text(encoding="ascii").strip()
 
 
 def game_build(platform, revision):
@@ -111,7 +111,7 @@ def main():
             *(["--target",*targets] if targets else []))
         return output / "Release" if WINDOWS else output
 
-    build("launcher", f"ui-{PLATFORM}", f"-DCAPER_VERSION={VERSION}", *dlss, targets=["Caper64"])
+    build("launcher", f"ui-{PLATFORM}", *dlss, targets=["Caper64"])
     build("src/service", f"service-{PLATFORM}")
     if args.ui_only:
         return
@@ -126,7 +126,7 @@ def main():
     if args.streamline_sdk:
         dlss.append(f"-DCAPER_STREAMLINE_SDK={args.streamline_sdk.resolve().as_posix()}")
     build("src/renderer", "renderer" if WINDOWS else "renderer-linux",
-          f"-DCAPER_VERSION={VERSION}", *compiler, *dlss, targets=["caper64_renderer"])
+          *compiler, *dlss, targets=["caper64_renderer"])
     for directory in builds:
         build("src/game", game_build(PLATFORM, directory.name),
               f"-DSCOOBY_PRIVATE_BOOT_DIR={directory.as_posix()}",

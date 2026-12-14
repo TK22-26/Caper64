@@ -12,6 +12,8 @@ import zipfile
 from scripts.build import ROOT, VERSION, game_build
 
 RUNTIME_SHA = "617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46"
+RELEASE_METADATA = ("recomplauncher.json", "README.md", "BUILD.md", "THIRD_PARTY_NOTICES.md",
+                    "matching/README.md", "matching/progress.svg")
 
 
 def digest(path):
@@ -30,7 +32,7 @@ def files_for(platform):
     ui = build/f"ui-{platform}"/suffix
     service = build/f"service-{platform}"/suffix
     renderer = build/("renderer" if win else "renderer-linux")/suffix
-    for name in ("LICENSE", "README.md", "BUILD.md", "THIRD_PARTY_NOTICES.md", "recomplauncher.json",
+    for name in ("LICENSE", *RELEASE_METADATA,
                  "art/banner.jpg", "art/launcher.png", "art/settings.png", "art/linux.svg", "art/windows.svg"):
         yield name, ROOT/name
     yield "Caper64"+ext, ui/("Caper64"+ext)
@@ -85,9 +87,12 @@ def bundle(platform, out):
     out.mkdir(parents=True, exist_ok=True)
     stem = f"Caper64-{VERSION}-{platform.capitalize()}-x64"
     manifest = json.loads((ROOT/"recomplauncher.json").read_text())
-    program = "Caper64.exe" if platform == "windows" else stem+".AppImage"
-    if program not in manifest["start"]["program"]:
-        raise ValueError("RecompLauncher entry point does not match package version")
+    program = "Caper64.exe" if platform == "windows" else "AppRun"
+    programs = manifest["start"]["program"]
+    if program not in members or program not in programs:
+        raise ValueError(f"Missing RecompLauncher entry point: {program}")
+    if platform == "linux" and stem+".AppImage" not in programs:
+        raise ValueError("RecompLauncher AppImage name does not match package version")
     slot = out/stem
     with tempfile.TemporaryDirectory(dir=out) as tmp:
         tmp = Path(tmp)
@@ -149,7 +154,8 @@ def appimage(out):
     archive = out/(stem+".tar.gz")
     inventory = json.loads((out/(stem+".inventory.json")).read_text(encoding="utf-8"))
     if (inventory.get("cpu") != "decomp" or inventory.get("version") != VERSION
-            or inventory.get("sha256") != digest(archive)):
+            or inventory.get("sha256") != digest(archive)
+            or any(inventory["members"].get(name) != digest(ROOT/name) for name in RELEASE_METADATA)):
         raise ValueError("Build a matching Linux archive with scripts.package linux first")
     image = out/(stem+".AppImage")
     with tempfile.TemporaryDirectory() as tmp:

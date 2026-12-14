@@ -24,7 +24,7 @@ RT64’s Vulkan shaders use typed framebuffer transfers. CMake checks the pinned
 
 One `--rom` works for development. Packaging requires both revisions. Subsequent builds can omit the ROM arguments to reuse the generated files.
 
-When upgrading from an earlier preview, repeat the command with `--rom` once for each revision. For later changes to the C++ code, run `python -m scripts.build`.
+When upgrading from an earlier version, repeat the command with `--rom` once for each revision. For later changes to the C++ code, run `python -m scripts.build`.
 
 Keep `generated/`, `external/`, ROMs, save files and local profiles out of version control. Do not distribute cartridge extracts or generated sources.
 
@@ -44,7 +44,7 @@ python3 matching/build.py cpu
 python3 matching/build.py build --require-complete --rom "/path/to/your-game.z64"
 ```
 
-The first two commands check the CPU program without a ROM. The third checks a full image and writes the local tracker to `build/matching/Progress.html`. Keep all matching outputs private.
+The first two commands check the CPU program without a ROM. The third checks a full image and writes the local tracker to `build/matching/Progress.html`. Only the [summary graphic](matching/README.md#tests) is intended for the READMEs. Keep all other matching outputs private.
 
 ### NVIDIA DLSS Frame Generation on Windows
 
@@ -92,18 +92,20 @@ For a single run, use `--profile <folder>` to select an existing profile or `--p
 
 Run the commands for your host platform. The packaging step checks all archived files against the staging list and writes checksums and a file inventory in `dist/`. Use an empty output location for each release. Never keep user data under `dist/`.
 
+The repository root holds `.recomp.json` for [recomp.fyi](https://recomp.fyi/spec). It describes the N64 decompilation and PC source port together. Each package includes [`recomplauncher.json`](recomplauncher.json) beside the Windows executable or Linux `AppRun`, including inside the AppImage. When changing `VERSION`, update the AppImage name in the launcher manifest and the filenames in both guides.
+
 **Windows**
 
 ```powershell
 python -m scripts.package windows
-python -m scripts.check_package dist/Caper64-0.1.3-Windows-x64 "C:\ROMs\USA-1.0.z64" "C:\ROMs\USA-1.1.z64"
+python -m scripts.check_package dist/Caper64-1.0-Windows-x64 "C:\ROMs\USA-1.0.z64" "C:\ROMs\USA-1.1.z64"
 ```
 
 **Linux**
 
 ```sh
 python -m scripts.package linux
-python -m scripts.check_package dist/Caper64-0.1.3-Linux-x64 /path/to/USA-1.0.z64 /path/to/USA-1.1.z64
+python -m scripts.check_package dist/Caper64-1.0-Linux-x64 /path/to/USA-1.0.z64 /path/to/USA-1.1.z64
 ```
 
 For the AppImage, download the [x86-64 type 2 runtime](https://github.com/AppImage/type2-runtime/releases) to `build/runtime-x86_64` and run `python -m scripts.package appimage`. The required SHA-256 is `617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46`. A newer runtime needs a separate review. The AppImage expects the same system libraries as the tarball. Use the tarball if FUSE is unavailable.

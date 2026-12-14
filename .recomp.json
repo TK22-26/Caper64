@@ -1,0 +1,34 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Scooby-Doo! Classic Creep Capers",
+  "wikidata": "Q1860996",
+  "system": "N64",
+  "type": ["decomp", "port"],
+  "project": "Caper64",
+  "status": "playable",
+  "targets": ["Windows", "Linux"],
+  "original": [
+    {
+      "region": "USA",
+      "revision": "1.0",
+      "serial": "NUS-NSYE-USA",
+      "sha1": "fa22bd1216094124c84987414dde1b50af90d928"
+    },
+    {
+      "region": "USA",
+      "revision": "1.1",
+      "serial": "NUS-NSYE-USA",
+      "sha1": "44dc4f2a148e56fe8088805cb5a860dbc3a638e2"
+    }
+  ],
+  "toolchain": ["GCC 2.7.2", "GNU as 2.6", "objdiff", "RT64"],
+  "approach": "Matching C and MIPS assembly for the N64. The native Windows and Linux port runs recovered C++ with RT64 graphics.",
+  "notes": "100% of the N64 CPU code matches byte for byte in both US revisions. All 931 functions rebuild from source, 868 in C and 63 in MIPS assembly. The PC port supports optional widescreen and high refresh rates. Players supply their own copy of the game.",
+  "maintainers": [
+    { "name": "TK22-26", "link": "https://github.com/TK22-26" }
+  ],
+  "launchers": [
+    { "path": "recomplauncher.json", "in": "repo", "format": "RecompLauncher" },
+    { "path": "recomplauncher.json", "in": "release", "format": "RecompLauncher" }
+  ]
+}

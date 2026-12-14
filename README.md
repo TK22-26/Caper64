@@ -18,6 +18,7 @@
   <a href="#enhancements">Enhancements</a> ·
   <a href="#saves">Saves</a> ·
   <a href="#help">Help</a> ·
+  <a href="#n64-decompilation-100-match">100% N64 match</a> ·
   <a href="BUILD.md">Build from source</a>
 </p>
 
@@ -34,7 +35,7 @@
 
 ## Get started
 
-**Preview 0.1.3** is in local playtesting. Public downloads are pending. You can [build Caper64 from source](BUILD.md) or use an existing preview package.
+Choose **Caper64 1.0** for [Windows](#windows) or [Linux](#linux), or [build it from source](BUILD.md).
 
 ### 1. Check your setup
 
@@ -54,7 +55,7 @@ Extract the entire ZIP and open **`Caper64.exe`**. Keep the `bin` and `ui` folde
 
 | Package | Start the launcher |
 | --- | --- |
-| AppImage | Run `chmod +x Caper64-0.1.3-Linux-x64.AppImage`, then `./Caper64-0.1.3-Linux-x64.AppImage`. |
+| AppImage | Run `chmod +x Caper64-1.0-Linux-x64.AppImage`, then `./Caper64-1.0-Linux-x64.AppImage`. |
 | `.tar.gz` | Extract the archive, open the extracted folder in a terminal and run `./AppRun`. This also works without FUSE. |
 
 ### 3. Solve the mystery
@@ -125,8 +126,6 @@ Keep your data folder private. To move a portable installation, take the entire 
 
 ## Help
 
-A Windows playthrough reached **100% completion** on USA 1.0. A follow-up listening test confirmed the fix for intermittent audio pops. The new optional enhancements are still in playtesting.
-
 | Question | What to try |
 | --- | --- |
 | Why was my ROM rejected? | Check the region, file size and [supported formats](#1-check-your-setup). A patched dump can have a different checksum. |
@@ -139,7 +138,15 @@ A Windows playthrough reached **100% completion** on USA 1.0. A follow-up listen
 
 Caper64 runs the game’s logic as native C++ recovered through decompilation. It reads the original assets from your local ROM and uses [RT64](https://github.com/rt64/rt64) for graphics. See [BUILD.md](BUILD.md) to build it yourself.
 
-The [N64 matching project](matching/README.md) rebuilds the original CPU program for both US cartridges. All 931 functions match byte for byte. Of those, 868 compile from C and 63 assemble from MIPS. [See the function map and verification steps](matching/README.md#how-to-read-the-results).
+## N64 decompilation (100% match)
+
+All **931 CPU functions** match the original code byte for byte in **USA 1.0** and **USA 1.1**. Each block represents one function. Green marks the **868** compiled from C and blue marks the **63** written in MIPS assembly.
+
+<p align="center">
+  <a href="matching/README.md#how-to-read-the-results"><img src="matching/progress.svg" width="100%" alt="N64 function map in address order. All 931 functions match in both revisions."></a>
+</p>
+
+[Verify the CPU code without a ROM](matching/README.md#quick-check-without-a-rom) · [Compare a complete cartridge image](matching/README.md#rebuild-your-cartridge)
 
 ## Credits and license
 

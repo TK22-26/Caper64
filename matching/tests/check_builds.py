@@ -11,7 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from elf import Elf
 from link import verify_elf
-from project import Problem, WORK, cartridge, revisions, sha
+from progress import portable_record, summary_svg
+from project import HERE, Problem, WORK, cartridge, revisions, sha
 from verification import coverage, snapshot, verify_saved
 
 
@@ -32,6 +33,12 @@ class VerifiedBuilds(unittest.TestCase):
                 cls.builds.append((target, receipt, objects, image, section))
         if not cls.builds:
             raise RuntimeError('Run matching/build.py build with your ROM before these tests.')
+
+    def test_readme_map(self):
+        records = {target.rev: portable_record(receipt) for target, receipt, *_ in self.builds}
+        if len(records) != len(revisions()) or not all(r['audit']['complete'] for r in records.values()):
+            self.skipTest('The public map covers both complete US builds')
+        self.assertEqual((HERE/'progress.svg').read_text(encoding='utf-8'), summary_svg(records))
 
     def test_changed_inputs(self):
         changed = {**self.files, 'matching/build.py': sha(b'changed')}

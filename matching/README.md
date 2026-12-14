@@ -141,3 +141,5 @@ python3 matching/tests/check_builds.py
 ```
 
 The first suite runs offline without game files. The second requires a verified local build and checks that changes to code, padding, constants, source identity and receipts are detected. It injects test changes in memory.
+
+With both revisions verified, the second suite also checks the block map in both READMEs. To refresh it after a change, run `python3 matching/build.py verify --require-complete --revision 1.0 --revision 1.1` and copy only `build/matching/Summary.svg` to `matching/progress.svg`. Keep the other build files private.
