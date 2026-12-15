@@ -79,6 +79,16 @@ target_include_directories(rt64 PRIVATE "${RT64_SOURCE}/src/render")
 include(fsr1.cmake)
 include(framebuffer_formats.cmake)
 
+# TransformProcessor::process only builds interpolated arrays for mapped
+# workloads. Use the same condition at upload, including the first frame of
+# a new room. Adapted from JFG v1.5.2 (see THIRD_PARTY_NOTICES.md).
+set(transforms "${RT64_SOURCE}/src/render/rt64_transform_processor.cpp")
+read_pinned_source("${transforms}" "ffd56ba45e76a82c18397c4d777b228a2b0963ac28c6ba9c618b417437bebcf0")
+string(REPLACE "const bool prevFrameValid = (p.prevFrame != nullptr);"
+    "const bool prevFrameValid = (p.prevFrame != nullptr) && p.curFrame->frameMap.workloads[w].mapped;"
+    source "${source}")
+use_patched_source(rt64 "${transforms}")
+
 # RT64's pending interpolation targets belong to one display list. The game
 # can issue another VI event for that same list before drawing the next one.
 set(presenter "${RT64_SOURCE}/src/hle/rt64_present_queue.cpp")
@@ -90,18 +100,31 @@ string(REPLACE "// Create the framebuffers if necessary."
         static thread_local uint64_t lastBatch = 0;
         static thread_local const RenderTarget *lastTarget = nullptr;
         static thread_local VI lastVI{};
+        static thread_local uint32_t lastSlot = UINT32_MAX;
         const bool batch = framesToPresent > 1 && !present.paused && !lockedWorkloadMutex &&
             !present.debuggerFramebuffer.view && present.fbOperations.empty() && colorTarget &&
             presentationMode == EnhancementConfiguration::Presentation::Mode::SkipBuffering;
-        if (batch && lastBatch == present.workloadId && lastTarget == colorTarget &&
-            lastVI.status.word == present.screenVI.status.word && lastVI.compatibleWith(present.screenVI) &&
-            !swapChainFramebuffers.empty() && swapChainValid) {
-            notifyPresentId(present);
-            return;
+        const bool same = lastBatch && lastBatch == present.workloadId && lastTarget == colorTarget &&
+            lastVI.status.word == present.screenVI.status.word && lastVI.compatibleWith(present.screenVI);
+        if (same && present.fbOperations.empty() && !present.debuggerFramebuffer.view) {
+            if (batch && !swapChainFramebuffers.empty() && swapChainValid) {
+                notifyPresentId(present);
+                return;
+            }
+            // A menu redraw must retain the most recently displayed pose.
+            // The game's base color buffer holds the first sample.
+            auto &targets = ext.sharedResources->interpolatedColorTargets;
+            std::scoped_lock<std::mutex> lock(ext.sharedResources->interpolatedMutex);
+            if (lastSlot < targets.size() && targets[lastSlot]) {
+                colorTarget = targets[lastSlot].get();
+                framesToPresent = 1;
+            }
+        } else {
+            lastBatch = batch ? present.workloadId : 0;
+            lastTarget = batch ? colorTarget : nullptr;
+            lastSlot = UINT32_MAX;
+            lastVI = present.screenVI;
         }
-        lastBatch = batch ? present.workloadId : 0;
-        lastTarget = batch ? colorTarget : nullptr;
-        lastVI = present.screenVI;
 
         // Create the framebuffers if necessary.]=] source "${source}")
 if(NOT source MATCHES "lastBatch == present.workloadId")
@@ -121,11 +144,12 @@ if(CAPER_HAS_DLSSG)
     set(native_motion "!frameGeneration && ${native_motion}")
 endif()
 string(REPLACE "matchingProfiler.end();"
-    "if (${native_motion}) caper::interpolate_motion(curFrame, workload.viOriginalRate == 0);\n                    matchingProfiler.end();"
+    "if (${native_motion}) caper::interpolate_motion(curFrame, *this, workload.viOriginalRate == 0);\n                    matchingProfiler.end();"
     source "${source}")
 if(NOT source MATCHES "caper::interpolate_motion")
     message(FATAL_ERROR "Cannot place camera motion handling")
 endif()
+include(cadence.cmake)
 if(CAPER_HAS_DLSSG)
     set(caper_workload_source "${source}")
     include(dlssg.cmake)

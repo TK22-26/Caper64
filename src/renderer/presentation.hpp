@@ -1,5 +1,6 @@
 #pragma once
 #include "camera_shot.hpp"
+#include "scene_capture.hpp"
 #include "hle/rt64_application.h"
 #include "scooby/preferences.hpp"
 #include "scooby/view.hpp"
@@ -20,13 +21,19 @@ struct SceneSequence {
     struct Camera {
         std::array<float,9> axes{};
         CameraShot shot{};
+        uint64_t serial=0;
+        uint32_t tick=0;
         bool world=false, hud=false;
         bool complete() const { return world && hud; }
     };
     Camera current{}, previous{};
-    void begin(const uint8_t* ram,bool usa11) {
+    void begin(const uint8_t* ram,bool usa11,const motion::Submission* frame=nullptr) {
         current={};
-        current.shot=CameraShot::read(ram,usa11);
+        if(frame) {
+            current.shot=frame->shot;
+            current.serial=frame->serial;
+            current.tick=frame->tick;
+        } else current.shot=CameraShot::read(ram,usa11);
     }
     void matrix(const RT64::RSP& rsp) {
         if(current.world || current.hud || rsp.projectionMatrixStackSize<1) return;
@@ -35,7 +42,7 @@ struct SceneSequence {
             current.axes[3*i+j]=float(matrix[i][j]);
         current.world=true;
     }
-    void finish(RT64::State& state) {
+    bool finish(RT64::State& state) {
         // Avoid interpolating a camera cut as a fast sweep. Relative camera
         // rotation has squared matrix distance 4*(1-cos(angle)). A quarter
         // is about 20 degrees in one game frame.
@@ -44,10 +51,15 @@ struct SceneSequence {
             const float delta=current.axes[i]-previous.axes[i];
             distance+=delta*delta;
         }
-        const bool continuous=current.complete() && previous.complete() &&
+        // room_loop.cpp submits one scene every second field. A missing
+        // submission, suspended simulation or reset clock breaks continuity.
+        const bool adjacent=(!current.serial && !previous.serial) ||
+            (previous.serial && current.serial==previous.serial+1 && current.tick-previous.tick==2);
+        const bool continuous=adjacent && current.complete() && previous.complete() &&
             current.shot==previous.shot && distance<0.25f;
         state.setRefreshRate(continuous?30:0);
         previous=current;
+        return continuous;
     }
 };
 
@@ -55,6 +67,7 @@ struct Presentation {
     using Config=RT64::UserConfiguration;
     double width=1.0;
     SceneSequence scenes;
+    motion::Capture capture;
     bool world_view=false, previous_interpolation=false;
 
     // The presentation ID is signalled after the first image in a batch.
@@ -152,14 +165,14 @@ struct Presentation {
         const bool snap=next.aspect!=0;
         const bool snap_changed=app.enhancementConfig.rect.fixRectLR!=snap;
         app.enhancementConfig.rect.fixRectLR=snap;
-        if(retimed || resized || snap_changed) scenes={};
+        if(retimed || resized || snap_changed) { scenes={}; capture.reset(); }
         if(!initial) {
             if(retimed || snap_changed) app.updateEnhancementConfig();
             if(changed) replace_targets(app);
         }
     }
 
-    void begin(RT64::Application& app,const scooby::launcher::Preferences& p,const uint8_t* ram,bool usa11) {
+    void begin(RT64::Application& app,const scooby::launcher::Preferences& p,const uint8_t* ram,bool usa11,uint32_t list=0) {
         // Each previous task has completed before we begin another one.
         // No present event can consume frames if its VI never arrived. Free
         // those targets before a resize waits for the old presentation.
@@ -173,7 +186,8 @@ struct Presentation {
             replace_targets(app);
             scenes={};
         }
-        scenes.begin(p.game.refresh ? ram : nullptr,usa11);
+        capture.begin(list,previous_interpolation);
+        scenes.begin(p.game.refresh ? ram : nullptr,usa11,capture.frame);
     }
 
     void finish(RT64::Application& app,const scooby::launcher::Preferences& p) {
@@ -185,7 +199,11 @@ struct Presentation {
             if(update_view(app,p)) replace_targets(app);
             scenes.previous={};
         }
-        if(scooby::frontend::interpolate(p.game)) scenes.finish(*app.state);
+        if(scooby::frontend::interpolate(p.game)) {
+            const bool continuous=scenes.finish(*app.state);
+            auto& queue=*app.workloadQueue;
+            capture.finish(queue.workloads[queue.writeCursor].drawData,scenes.current.complete(),continuous);
+        }
     }
 
     void pause(RT64::Application& app) {
@@ -199,6 +217,7 @@ struct Presentation {
             batch.count=1;
         }
         scenes={};
+        capture.reset();
     }
 };
 } // namespace caper

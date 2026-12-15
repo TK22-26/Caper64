@@ -1,4 +1,5 @@
 #include "graphics.hpp"
+#include "frame_events.hpp"
 
 namespace recovered {
 using namespace graphics;
@@ -23,8 +24,10 @@ struct Scene {
     Memory m;
     Address facing_matrices = 0;
     uint32_t total = 0;
+    bool collect = false;
 
     void prepare_view() {
+        collect = caper::timing::begin_view();
         const Address local = f.sp+16;
         copy_matrix(m,view,local);
         const Address first = m.u32(matrix_cursor);
@@ -56,6 +59,7 @@ struct Scene {
             m.put32(matrix_cursor,output+64);
             f.cpu.r3 = extend(output+64);
             f.call(pack_node,relative,node,packed);
+            if(collect) caper::timing::bind({packed,object,node});
         }
         return head ? m.u32(object+Object::last_node) : 0;
     }

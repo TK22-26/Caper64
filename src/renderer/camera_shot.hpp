@@ -4,6 +4,9 @@
 #include <cstring>
 
 namespace caper {
+// Renderer-only tag for RT64's perspective group. Never written to RDRAM.
+inline constexpr uint32_t worldCameraId=0xC6400001;
+
 // The player and the cutscene director each reuse a single matrix for all
 // their shots. The RSP sees only its rotation. Objects are already relative
 // to the eye, so blending two parallel views can fly through a wall.

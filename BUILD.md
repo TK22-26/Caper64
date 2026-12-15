@@ -46,6 +46,12 @@ python3 matching/build.py build --require-complete --rom "/path/to/your-game.z64
 
 The first two commands check the CPU program without a ROM. The third checks a full image and writes the local tracker to `build/matching/Progress.html`. Only the [summary graphic](matching/README.md#tests) is intended for the READMEs. Keep all other matching outputs private.
 
+### Check the built-in refresh rate
+
+Choose **Enhancements → High refresh rate** and move around a 3D room for at least five seconds. In the active profile’s `operations/game-*.log`, look for `Native high refresh`. It reports the target and the rate of successful presentations over four seconds. This measures what Caper64 sends to the display. The game still updates at 30 Hz.
+
+Camera cuts and pauses clear motion history. If rendering falls behind, Caper64 skips late images. Under sustained load it spaces fewer images evenly across each update and returns to your chosen rate when the GPU catches up.
+
 ### NVIDIA DLSS Frame Generation on Windows
 
 This experimental Vulkan path requests one generated frame per rendered frame. It uses the original game timing and pauses on menus, camera cuts and frames without valid scene data. It replaces RT64 interpolation for this mode. FSR 1 controls spatial upscaling separately.

@@ -430,22 +430,41 @@ void* scooby_renderer_create_v2(uint8_t* ram,uint32_t bytes,const uint8_t* heade
     } catch(const std::exception& error) { last_error=error.what(); return nullptr; }
 }
 
-#ifdef CAPER_HAS_DLSSG
 SCOOBY_RENDER_API void scooby_renderer_frame_event_v1(void* opaque,caper::timing::Event kind,uint32_t list) noexcept {
     auto& c=*static_cast<Context*>(opaque);
+    auto& capture=c.presentation.capture;
+    if(kind==caper::timing::Event::suspend) {
+        capture.reset();
+        c.presentation.scenes.previous={};
+    }
+    if(kind==caper::timing::Event::submit && scooby::frontend::interpolate(c.prefs.game))
+        capture.frames.submit(list);
+#ifdef CAPER_HAS_DLSSG
     if(c.menu || c.display_trial.active() || c.cached_input.pause_requested || c.window.close_requested) {
         c.generation.pause();
         return;
     }
     c.generation.event(kind,list);
-}
 #endif
+}
+
+SCOOBY_RENDER_API bool scooby_renderer_scene_draw_v1(void* opaque,const caper::timing::Draw* draw) noexcept {
+    auto& c=*static_cast<Context*>(opaque);
+    auto& frames=c.presentation.capture.frames;
+    if(!draw) return scooby::frontend::interpolate(c.prefs.game) &&
+                    frames.begin(c.ram,c.header[0x3f^3]==1);
+    frames.bind(c.ram,*draw);
+    return true;
+}
 
 int scooby_renderer_task(void* opaque,const uint8_t* rsp,const uint32_t* vi,ScoobyRenderResult* result) {
     try {
         ensure(opaque && rsp && vi && result,"renderer task arguments invalid");
         auto& c=*static_cast<Context*>(opaque); auto& app=*c.app;
         ensure(beword(rsp+0xFC0)==1,"renderer received a non-graphics task");
+        // The host may run audio and VI events while RT64 finishes the
+        // previous intermediate images. Join before touching the next list.
+        if(c.presentation.previous_interpolation) app.workloadQueue->waitForIdle();
         for(unsigned i=0;i<4096;++i) { c.dmem[i^3]=rsp[i]; c.imem[i^3]=rsp[i+4096]; }
         std::copy_n(vi,14,c.vi.begin()); c.mi=0;
         const auto text=beword(rsp+0xFD0)&0xFFFFFF, data=beword(rsp+0xFD8)&0xFFFFFF;
@@ -457,7 +476,8 @@ int scooby_renderer_task(void* opaque,const uint8_t* rsp,const uint32_t* vi,Scoo
         auto* gbi=app.interpreter->hleGBI;
         ensure(gbi && (gbi->ucode==RT64::GBIUCode::F3DEX2 || gbi->ucode==RT64::GBIUCode::L3DEX2),"unsupported graphics microcode");
         auto& state=*app.state;
-        c.presentation.begin(app,c.prefs,c.ram,c.header[0x3f^3]==1);
+        c.presentation.begin(app,c.prefs,c.ram,c.header[0x3f^3]==1,start);
+        auto& capture=c.presentation.capture;
         const bool watch_scene=c.prefs.game.refresh!=0 || c.prefs.game.aspect!=0;
         state.displayListAddress=start; ++state.displayListCounter;
         state.checkRDRAM(); state.listProcessBegin();
@@ -496,14 +516,20 @@ int scooby_renderer_task(void* opaque,const uint8_t* rsp,const uint32_t* vi,Scoo
                 }
             }
             const bool camera=watch_scene && dl->w0==0xDA380005;
+            const bool track=capture.frame && c.presentation.scenes.current.world &&
+                !c.presentation.scenes.current.hud && (op==1 || op==2 || op==0xda || op==0xd8);
+            auto& queue=*app.workloadQueue;
+            if(track) capture.prepare(*state.rsp,queue.workloads[queue.writeCursor].drawData,dl->w0,dl->w1);
             function(&state,&dl);
+            if(track) capture.complete(*state.rsp,queue.workloads[queue.writeCursor].drawData);
             if(camera) c.presentation.scenes.matrix(*state.rsp);
             if(dl) ++dl;
         }
         state.listProcessEnd(); state.spInterrupt();
-        // Render-to-RAM full-sync waits for GPU readback before returning.
+        // Full sync already completed render-to-RAM. The workload ID is
+        // released when the first image is ready for the next VI.
         app.workloadQueue->waitForWorkloadId(state.workloadId);
-        app.workloadQueue->waitForIdle();
+        if(!c.presentation.previous_interpolation) app.workloadQueue->waitForIdle();
         if(c.launcher) {
             const std::scoped_lock lock(app.sharedQueueResources->configurationMutex);
             scooby::frontend::write(c.launcher->render_scale_x100,int32_t(app.sharedQueueResources->resolutionScale.y*100.0f));

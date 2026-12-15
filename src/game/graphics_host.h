@@ -60,13 +60,11 @@ struct GraphicsHost {
             destroy=symbol<decltype(destroy)>("scooby_renderer_destroy");
             error=symbol<decltype(error)>("scooby_renderer_error");
             input=symbol<decltype(input)>("scooby_renderer_input_v2");
+            const auto event=symbol<caper::timing::Handler>("scooby_renderer_frame_event_v1");
+            const auto draw=symbol<caper::timing::DrawHandler>("scooby_renderer_scene_draw_v1");
             context=create(ram,8*1024*1024,header,api,languages);
             if(!context) throw std::runtime_error(error());
-#ifdef _WIN32
-            // Baseline renderers have no timing subscriber.
-            auto notify = GetProcAddress(module,"scooby_renderer_frame_event_v1");
-            if(notify) caper::timing::renderer = {context, reinterpret_cast<caper::timing::Handler>(notify)};
-#endif
+            caper::timing::renderer = {context,event,draw};
         } catch(...) { unload(); throw; }
     }
     void run(const uint8_t* rsp,const uint32_t* vi) {
