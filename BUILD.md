@@ -76,7 +76,9 @@ bin/
 
 Restart the launcher and select **Enhancements → High refresh rate → DLSS Frame Generation**. When changing it during play, restart the game to activate it. If the files, signatures or hardware checks fail, Caper64 can still run at the original game rate. Choose a built-in refresh target to use built-in interpolation.
 
-For a hardware check, play through a moving 3D scene. Look in the active profile’s `operations/game-*.log` for `DLSS Frame Generation confirmed by the driver`. The message requires a driver report of multiple frames actually presented. An available menu option or a higher FPS counter alone cannot confirm this.
+For a hardware check, keep the game window focused and move through a 3D room for a few seconds. Open and close the menu, then cross a camera transition. Check that movement and audio stay smooth.
+
+In the active profile’s `operations/game-*.log`, look for `DLSS Frame Generation over 120 game frames`. It compares the rendered rate with the output rate reported by the driver during a continuous sample. After exit, `driver reports with extra frames` counts how often NVIDIA reported additional frames while the game supplied valid scene data. Switching away from the game can suspend frame generation.
 
 ## Interface text and language packs
 
@@ -113,3 +115,5 @@ python -m scripts.check_package dist/Caper64-1.0-Linux-x64 /path/to/USA-1.0.z64 
 For the AppImage, download the [x86-64 type 2 runtime](https://github.com/AppImage/type2-runtime/releases) to `build/runtime-x86_64` and run `python -m scripts.package appimage`. The required SHA-256 is `617aa77314d57c8b8e4fae9c3f0b35af7b30d5529cb69e98f64f92510ed98a46`. A newer runtime needs a separate review. The AppImage expects the same system libraries as the tarball. Use the tarball if FUSE is unavailable.
 
 The package test checks the manifest, imports, rejection of invalid files, all three cartridge byte orders and a local support report. It runs with a disposable profile and never starts gameplay. Check controller input, saves, sound, scene transitions and completion separately before release.
+
+On a machine with a display and Vulkan, add `--renderer` to either package check to verify that the renderer reads the saved language, volume, backup setting and aspect ratio at startup. This check uses a hidden window and needs no ROM.

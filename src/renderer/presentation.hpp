@@ -66,6 +66,25 @@ struct Presentation {
     SceneSequence scenes;
     bool world_view=false, previous_interpolation=false;
 
+    // The presentation ID is signalled after the first image in a batch.
+    // Later images can still be sampling the old render targets. Finish
+    // both workers before a view change lets RT64 destroy those targets.
+    static void replace_targets(RT64::Application& app) {
+        app.workloadQueue->waitForWorkloadId(app.state->workloadId);
+        app.presentQueue->waitForPresentId(app.state->presentId);
+        app.workloadQueue->waitForIdle();
+        app.presentQueue->waitForIdle();
+        {
+            auto& resources=*app.sharedQueueResources;
+            const std::scoped_lock lock(resources.interpolatedMutex);
+            for(auto& batch:resources.interpolatedFrames) {
+                batch={};
+                batch.count=1;
+            }
+        }
+        app.updateUserConfig(true);
+    }
+
     bool update_view(RT64::Application& app,const scooby::launcher::Preferences& p) {
         auto& user=app.userConfig;
         const bool automatic=p.game.resolution==1;
@@ -145,7 +164,7 @@ struct Presentation {
         if(retimed || resized || snap_changed) scenes={};
         if(!initial) {
             if(retimed || snap_changed) app.updateEnhancementConfig();
-            if(changed) app.updateUserConfig(true);
+            if(changed) replace_targets(app);
         }
     }
 
@@ -160,7 +179,7 @@ struct Presentation {
         }
         previous_interpolation=scooby::frontend::interpolate(p.game);
         if((p.game.aspect || (p.game.upscaler && p.game.resolution==1)) && update_view(app,p)) {
-            app.updateUserConfig(true);
+            replace_targets(app);
             scenes={};
         }
         scenes.begin(p.game.refresh ? ram : nullptr,usa11);
@@ -172,7 +191,7 @@ struct Presentation {
         // stays in its original 4:3 frame, including the first transition.
         if(p.game.aspect && world_view!=scenes.current.complete()) {
             world_view=scenes.current.complete();
-            if(update_view(app,p)) app.updateUserConfig(true);
+            if(update_view(app,p)) replace_targets(app);
             scenes.previous={};
         }
         if(scooby::frontend::interpolate(p.game)) scenes.finish(*app.state);

@@ -252,12 +252,11 @@ struct Window {
         }
         return DefWindowProcW(h,m,w,l);
     }
-    explicit Window(scooby::frontend::Channel& channel) {
-        channel.open_environment();
+    explicit Window(const Preferences& prefs) {
         controllers.open();
         std::promise<HWND> ready;
         auto future=ready.get_future();
-        owner=std::thread([this,prefs=channel.preferences(),ready=std::move(ready)]() mutable {
+        owner=std::thread([this,prefs,ready=std::move(ready)]() mutable {
             const auto instance=GetModuleHandleW(nullptr);
             WNDCLASSEXW cls{sizeof(WNDCLASSEXW)};
             cls.hInstance=instance;
@@ -339,9 +338,7 @@ struct Window {
     bool rumbling=false;
     scooby::frontend::PadFamily family=scooby::frontend::PadFamily::none;
     bool fullscreen=false;
-    explicit Window(scooby::frontend::Channel& channel) {
-        channel.open_environment();
-        const auto& prefs=channel.preferences();
+    explicit Window(const Preferences& prefs) {
         scooby::linux_window::set_identity();
         // The game filters input after polling, including pause on focus loss.
         SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS,"1");

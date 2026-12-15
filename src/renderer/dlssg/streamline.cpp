@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -49,6 +50,7 @@ struct Api {
     PFun_slGetNewFrameToken* token{};
     PFun_slSetConstants* constants{};
     PFun_slSetTagForFrame* tag{};
+    PFun_slFreeResources* freeResources{};
     PFun_slDLSSGGetState* state{};
     PFun_slDLSSGSetOptions* options{};
     PFun_slReflexSetOptions* reflex{};
@@ -67,7 +69,8 @@ struct Api {
             proc(stop, "slShutdown") && proc(supports, "slIsFeatureSupported") &&
             proc(loaded, "slIsFeatureLoaded") && proc(requirements, "slGetFeatureRequirements") &&
             proc(lookup, "slGetFeatureFunction") && proc(token, "slGetNewFrameToken") &&
-            proc(constants, "slSetConstants") && proc(tag, "slSetTagForFrame");
+            proc(constants, "slSetConstants") && proc(tag, "slSetTagForFrame") &&
+            proc(freeResources, "slFreeResources");
     }
 
     // Resolve plugin methods after the proxy has created the Vulkan device.
@@ -107,9 +110,12 @@ struct Runtime {
     std::array<HANDLE, std::size(modules)> files{};
     bool initialized{}, attached{}, paused{}, desired{}, initialRequest{};
     bool capable{}, usable{}, enabled{}, reset{true}, prepared{}, acquired{};
-    bool presentingNow{}, pendingOff{}, queueDrain{};
+    bool presentingNow{}, pendingOff{}, queueDrain{}, retained{};
     uint64_t epoch{};
     uint64_t validReports{}, multiFrameReports{};
+    std::chrono::steady_clock::time_point sampleStart{};
+    uint32_t sampleFrames{}, sampleOutputs{};
+    bool sampleLogged{};
     Status beforeToggle = Status::Off;
     Status status = Status::Off;
     uint32_t graphicsQueues{}, computeQueues{}, pingMessage{}, minDimension{};
@@ -367,6 +373,9 @@ bool tag(const Frame& frame, VkCommandBuffer buffer, const Inputs* input) {
 sl::DLSSGOptions options(const Inputs* input) {
     sl::DLSSGOptions opt{};
     opt.mode = input ? Mode::eOn : Mode::eOff;
+    // A retrace can have no matching game frame. Skip generation for that
+    // present without reallocating the driver's buffers on the next one.
+    opt.flags = sl::DLSSGFlags::eRetainResourcesWhenOff;
     opt.numFramesToGenerate = 1;
     opt.queueParallelismMode = sl::DLSSGQueueParallelismMode::eBlockPresentingClientQueue;
     opt.onErrorCallback = api_error;
@@ -412,12 +421,24 @@ void deactivate() {
     rt.pendingOff = false;
     if (rt.enabled) drain_inputs();
     if (rt.lastTag) tag(rt.lastTag, nullptr, nullptr);
-    if (rt.enabled && rt.api.options(viewport, options(nullptr)) != ok) {
+    const bool disabled = !rt.enabled || rt.api.options(viewport, options(nullptr)) == ok;
+    // A user switching to another refresh mode can do so from a paused
+    // menu, after the last frame already switched the feature off. Only
+    // free retained memory once that present and its input fence are done.
+    if (!disabled) {
+        // Leave cleanup to slShutdown if the feature could still be active.
+        rt.retained = false;
         rt.capable = false;
         rt.status = Status::RuntimeError;
+    } else if (rt.retained && !rt.desired && !rt.queueDrain) {
+        rt.retained = false;
+        if (rt.api.freeResources(sl::kFeatureDLSS_G, viewport) != ok)
+            std::fprintf(stderr, "DLSS Frame Generation resource release failed\n");
     }
     rt.lastTag = {};
     rt.enabled = rt.prepared = false;
+    rt.sampleStart = {};
+    rt.sampleFrames = rt.sampleOutputs = 0;
     rt.reset = true;
     rt.finalCommands = VK_NULL_HANDLE;
     rt.previous = 0;
@@ -431,6 +452,7 @@ void fail(Status reason) {
 
 void stop() {
     if (!rt.initialized) return;
+    rt.desired = false;
     deactivate();
     if (rt.api.reflex) rt.api.reflex(sl::ReflexOptions{});
     rt.api.stop();
@@ -565,6 +587,23 @@ void observe() {
         if (rt.status == Status::Active && ++rt.multiFrameReports == 1)
             std::fprintf(stderr, "DLSS Frame Generation confirmed by the driver (%u frames presented)\n",
                          unsigned(state.numFramesActuallyPresented));
+        // Time a continuous run, excluding the initial present and any
+        // intervening menus. Never infer output FPS from a target rate.
+        if (!rt.sampleLogged) {
+            using Clock = std::chrono::steady_clock;
+            if (rt.sampleStart == Clock::time_point{}) {
+                if (rt.status == Status::Active) rt.sampleStart = Clock::now();
+            } else {
+                rt.sampleOutputs += state.numFramesActuallyPresented;
+                if (++rt.sampleFrames == 120) {
+                    const double seconds = std::chrono::duration<double>(Clock::now() - rt.sampleStart).count();
+                    if (seconds > 0)
+                        std::fprintf(stderr, "DLSS Frame Generation over 120 game frames: %.2f rendered FPS, %.2f driver-reported FPS\n",
+                                     rt.sampleFrames / seconds, rt.sampleOutputs / seconds);
+                    rt.sampleLogged = true;
+                }
+            }
+        }
     }
 }
 } // namespace
@@ -744,6 +783,11 @@ bool wants_inputs() noexcept {
     return eligible();
 }
 
+bool already_presented(uint64_t id) noexcept {
+    std::lock_guard lock(mutex);
+    return rt.running() && rt.enabled && !rt.reset && rt.previous == id;
+}
+
 void skip() noexcept {
     std::lock_guard lock(mutex);
     discard();
@@ -756,10 +800,15 @@ bool prepare(VkCommandBuffer commands, const Inputs& inputs) noexcept {
         return false;
     }
     if (!rt.enabled) {
-        if (rt.api.options(viewport, options(&inputs)) != ok) {
+        // The driver counts presents since the previous state query. Drain
+        // any intervening menu or untagged frames before counting this run.
+        sl::DLSSGState baseline{};
+        if (rt.api.state(viewport, baseline, nullptr) != ok ||
+            rt.api.options(viewport, options(&inputs)) != ok) {
             fail(Status::RuntimeError);
             return false;
         }
+        rt.retained = true;
         rt.enabled = true;
     }
     rt.lastTag = rt.presenting;

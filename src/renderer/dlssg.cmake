@@ -89,10 +89,18 @@ string(REPLACE "            }\n        }\n\n        // Mark targets for resolve.
 caper_use_capture_source("${raster}" capture_draw)
 
 # Only the final present queue knows the actual VI crop and backbuffer size.
-set(presenter "${RT64_SOURCE}/src/hle/rt64_present_queue.cpp")
-read_pinned_source("${presenter}" "023dc3f4bc74bf6863e37ad1781fb32eaa543a7713bd8b9a3757b2262a1a1e52")
+set(source "${caper_presenter_source}")
 string(REPLACE "#include \"rt64_present_queue.h\""
     "#include \"rt64_present_queue.h\"\n#include \"dlssg/compose.hpp\"" source "${source}")
+# Keep VI history, queue notifications and barriers running on a repeated
+# retrace. Skip only the duplicate swapchain work for an unchanged 3D frame.
+string(REPLACE "const bool presentFrame = (i < framesToPresent) && swapChainValid;"
+    [=[const bool repeatFrame = framesToPresent == 1 && !present.paused && !lockedWorkloadMutex &&
+                !present.debuggerFramebuffer.view && present.fbOperations.empty() && colorTarget &&
+                colorTarget->downsampleMultiplier == 1 &&
+                caper::dlssg::repeat_frame(present.workloadId, present.screenVI, colorTarget->getResolvedTexture());
+            const bool presentFrame = (i < framesToPresent) && swapChainValid && !repeatFrame;]=]
+    source "${source}")
 string(REPLACE "VIRenderer::RenderParams renderParams;"
     "caper::dlssg::begin_present(present.workloadId);\n                VIRenderer::RenderParams renderParams;"
     source "${source}")
@@ -102,7 +110,7 @@ string(REPLACE "commandList->barriers(RenderBarrierStage::NONE, RenderTextureBar
 string(REPLACE "ext.presentGraphicsWorker->wait();\n                }"
     "ext.presentGraphicsWorker->wait();\n                    caper::dlssg::submitted();\n                }"
     source "${source}")
-caper_use_capture_source("${presenter}" begin_present compose submitted)
+caper_use_capture_source("${presenter}" repeat_frame begin_present compose submitted)
 
 # Join both workers before destroying their resources, while the VkDevice and
 # the queue used by the swapchain are still alive.

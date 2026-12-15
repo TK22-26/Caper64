@@ -28,6 +28,13 @@ uint64_t ticks() {
 using caper::Controls;
 using caper::Preferences;
 
+// Frame generation chooses the Vulkan loader before the window opens. Read
+// the selected profile once so both use the same settings from the start.
+Preferences startup_preferences(scooby::frontend::Channel& channel) {
+    channel.open_environment();
+    return channel.preferences();
+}
+
 // Block just the keys, buttons and axes held at a menu transition. A held
 // confirmation button must not also press A in the game after resuming.
 struct ReleaseGate {
@@ -62,9 +69,9 @@ struct ReleaseGate {
 
 struct Context {
     scooby::frontend::Channel launcher;
-    Preferences prefs=launcher.preferences();
+    Preferences prefs=startup_preferences(launcher);
     caper::FrameSession generation;
-    caper::Window window{launcher};
+    caper::Window window{prefs};
     caper::Presentation presentation;
     caper::Overlay overlay;
     ReleaseGate gate;

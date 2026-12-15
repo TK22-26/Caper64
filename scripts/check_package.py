@@ -1,12 +1,14 @@
 """Check a staged directory using temporary user data. Never starts gameplay."""
 from pathlib import Path
 import argparse
+import ctypes as ct
 import hashlib
 import json
 import os
 import subprocess
 import tempfile
 import zlib
+from unittest.mock import patch
 from scripts.generate import normalize, root
 from scripts.build import VERSION
 from scripts.package import LANGUAGE_PACKS, RELEASE_METADATA, digest
@@ -88,9 +90,56 @@ def check(package, originals):
         print('Import rejection, isolated profile and local support checks passed')
 
 
+class Sample(ct.Structure):
+    # ScoobyInputSample in src/renderer/renderer_bridge.h
+    _fields_ = [('buttons', ct.c_uint16), ('stick_x', ct.c_int8), ('stick_y', ct.c_int8)] + [
+        (name, ct.c_uint32) for name in (
+            'close_requested', 'pause_requested', 'volume', 'muted', 'settings_valid',
+            'language', 'backups', 'wide_scale_q16')
+    ]
+
+
+def check_renderer(package):
+    library = package.resolve() / 'bin' / ('caper64_renderer.dll' if os.name == 'nt' else 'libcaper64_renderer.so')
+    with tempfile.TemporaryDirectory(prefix='Caper64 renderer ') as profile, patch.dict(os.environ):
+        os.environ.pop('CAPER64_LAUNCHER_CHANNEL', None)
+        os.environ.update(CAPER64_DATA=profile, SDL_JOYSTICK_HIDAPI='0', SDL_JOYSTICK_RAWINPUT='0')
+        settings = dict(schema=1, language='ja', volume=49, device=0, backups=True, aspect=1)
+        (Path(profile) / 'settings.json').write_text(json.dumps(settings), encoding='utf-8')
+        api = ct.CDLL(str(library))
+        create = api.scooby_renderer_create_v2
+        create.restype = ct.c_void_p
+        create.argtypes = [ct.c_void_p, ct.c_uint32, ct.c_void_p, ct.c_uint32, ct.c_uint32]
+        api.scooby_renderer_input_v2.argtypes = [ct.c_void_p, ct.POINTER(Sample)]
+        api.scooby_renderer_destroy.argtypes = [ct.c_void_p]
+        api.scooby_renderer_error.restype = ct.c_char_p
+        ram = (ct.c_uint8 * (8 << 20))()
+        header = (ct.c_uint8 * 64)()
+        japanese = 6
+        # Vulkan with a hidden window. No game tasks or controller input required.
+        context = create(ram, len(ram), header, 1, 1 | (1 << japanese))
+        if not context:
+            raise RuntimeError(api.scooby_renderer_error())
+        try:
+            sample = Sample()
+            if not api.scooby_renderer_input_v2(context, ct.byref(sample)):
+                raise RuntimeError(api.scooby_renderer_error())
+            actual = (sample.settings_valid, sample.language, sample.volume, sample.backups, sample.wide_scale_q16)
+            expected = (1, japanese, 49, 1, round((16 / 9) / (4 / 3) * 65536))
+            if actual != expected:
+                raise ValueError(f'First renderer sample {actual} differs from saved settings {expected}')
+        finally:
+            if not api.scooby_renderer_destroy(context):
+                raise RuntimeError(api.scooby_renderer_error())
+    print('Renderer startup profile passed on', library.name)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--renderer', action='store_true', help='Check the first Vulkan input sample with saved settings')
     parser.add_argument('package', type=Path)
     parser.add_argument('rom', nargs='*', type=Path)
     args = parser.parse_args()
     check(args.package, args.rom)
+    if args.renderer:
+        check_renderer(args.package)

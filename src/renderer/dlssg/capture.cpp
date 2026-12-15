@@ -59,6 +59,8 @@ struct Display {
     VulkanDevice* device=nullptr;
     VulkanQueue* queue=nullptr;
     uint64_t previous=0;
+    VI previous_vi{};
+    const RenderTexture* previous_color=nullptr;
     bool tagged=false;
 
     bool wait() noexcept {
@@ -302,6 +304,15 @@ void begin_present(uint64_t workload_id) noexcept {
     present_workload(workload_id);
 }
 
+// The room loop draws every other retrace. The VI can change its scanline
+// or origin while RT64 still displays the same rendered texture. Presenting
+// it a second time would turn off generation and reset motion history.
+bool repeat_frame(uint64_t id,const VI& vi,const RenderTexture* color) noexcept {
+    return id && display.previous==id && color && display.previous_color==color &&
+           display.previous_vi.status.word==vi.status.word && display.previous_vi.compatibleWith(vi) &&
+           already_presented(id);
+}
+
 namespace {
 bool present_frame(uint64_t id,const VIRenderer::RenderParams& params,RenderTexture* backbuffer) {
     auto& d=display;
@@ -386,6 +397,8 @@ bool present_frame(uint64_t id,const VIRenderer::RenderParams& params,RenderText
     d.tagged=true;
     if(!prepare(vk->vk,inputs)) return false;
     d.previous=id;
+    d.previous_vi=*params.vi;
+    d.previous_color=params.texture;
     return true;
 }
 } // namespace

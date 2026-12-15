@@ -96,6 +96,7 @@ struct Inputs {
 // Keep the tagged images alive until the present worker has waited for them.
 bool prepare(VkCommandBuffer commands, const Inputs& inputs) noexcept;
 bool wait_for_inputs(VkDevice device) noexcept;
+bool already_presented(uint64_t workloadId) noexcept;
 
 namespace plume {
 PFN_vkGetInstanceProcAddr loader() noexcept;

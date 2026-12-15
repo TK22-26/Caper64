@@ -78,8 +78,40 @@ use_patched_source(rt64 "${uploader}")
 target_include_directories(rt64 PRIVATE "${RT64_SOURCE}/src/render")
 include(fsr1.cmake)
 include(framebuffer_formats.cmake)
+
+# RT64's pending interpolation targets belong to one display list. The game
+# can issue another VI event for that same list before drawing the next one.
+set(presenter "${RT64_SOURCE}/src/hle/rt64_present_queue.cpp")
+read_pinned_source("${presenter}" "023dc3f4bc74bf6863e37ad1781fb32eaa543a7713bd8b9a3757b2262a1a1e52")
+target_include_directories(rt64 PRIVATE "${RT64_SOURCE}/src/hle")
+string(REPLACE "// Create the framebuffers if necessary."
+    [=[// Each queue has a dedicated presentation thread. Keep VI history
+        // and queue notifications, but never rewind an interpolation batch.
+        static thread_local uint64_t lastBatch = 0;
+        static thread_local const RenderTarget *lastTarget = nullptr;
+        static thread_local VI lastVI{};
+        const bool batch = framesToPresent > 1 && !present.paused && !lockedWorkloadMutex &&
+            !present.debuggerFramebuffer.view && present.fbOperations.empty() && colorTarget &&
+            presentationMode == EnhancementConfiguration::Presentation::Mode::SkipBuffering;
+        if (batch && lastBatch == present.workloadId && lastTarget == colorTarget &&
+            lastVI.status.word == present.screenVI.status.word && lastVI.compatibleWith(present.screenVI) &&
+            !swapChainFramebuffers.empty() && swapChainValid) {
+            notifyPresentId(present);
+            return;
+        }
+        lastBatch = batch ? present.workloadId : 0;
+        lastTarget = batch ? colorTarget : nullptr;
+        lastVI = present.screenVI;
+
+        // Create the framebuffers if necessary.]=] source "${source}")
+if(NOT source MATCHES "lastBatch == present.workloadId")
+    message(FATAL_ERROR "Cannot place the interpolation replay check")
+endif()
 if(CAPER_HAS_DLSSG)
+    set(caper_presenter_source "${source}")
     include(dlssg.cmake)
+else()
+    use_patched_source(rt64 "${presenter}")
 endif()
 
 include("${ROOT}/packaging/ui_fonts.cmake")
