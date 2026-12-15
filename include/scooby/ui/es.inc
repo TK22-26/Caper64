@@ -38,7 +38,7 @@
 "Sigue jugando en el nuevo idioma sin reiniciar.",
 "Solo está instalado el inglés.",
 "Amplía la vista del escenario sin deformar la imagen.",
-"En algunas escenas pueden verse zonas sin terminar en los bordes. Elige Original para recuperar el encuadre inicial.",
+"La vista panorámica deforma algunos escenarios. Elige Original (4:3) para evitarlo.",
 "Suaviza el movimiento al generar fotogramas entre las actualizaciones del juego.",
 "El juego mantiene su velocidad original. Tu pantalla limita los fotogramas por segundo.",
 "Mejora la nitidez si la resolución de renderizado es menor que la de salida.",

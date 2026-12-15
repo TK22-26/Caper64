@@ -38,7 +38,7 @@
 "Spiele ohne Neustart in der neuen Sprache weiter.",
 "Nur Englisch ist installiert.",
 "Erweitert das Sichtfeld, ohne das Bild zu verzerren.",
-"Manchmal werden unfertige Ränder sichtbar. „Original“ stellt den ursprünglichen Bildausschnitt wieder her.",
+"Im Breitbild fehlen in manchen Szenen Teile der Kulisse. Wähle „Original (4:3)“.",
 "Zusätzliche Zwischenbilder sorgen für flüssigere Bewegungen.",
 "Das Spieltempo bleibt gleich. Die Bildrate hängt vom Monitor ab.",
 "Schärft das Bild, wenn die Renderauflösung unter der Ausgabeauflösung liegt.",

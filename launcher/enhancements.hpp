@@ -63,6 +63,7 @@ inline std::string enhancements(const frontend::Settings& s,bool confirm_reset) 
     std::string html=R"(<div class="panel"><div class="section-title">Picture and language</div>)";
     html+=row(names[0],select("language",s.language,lang));
     html+=row(names[1],select("aspect",s.aspect,choices(aspect_labels)));
+    html+="<p class=\"panel-note aspect-warning\">"+escaped(aspect_warning)+"</p>";
     html+=row(names[2],select("refresh",s.refresh,rates));
     html+=row(names[3],select("upscaler",s.upscaler,choices(upscaler_labels)));
     html+=R"(</div><div class="panel"><div class="section-title"><span>Controller and saves</span>)";

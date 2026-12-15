@@ -102,15 +102,16 @@
           "include/scooby/pad_profiles.hpp",
           "include/scooby/display_sizes.hpp"
         ],
-        "ui_codepoints": 1279,
-        "ui_non_ascii_codepoints": 1205,
+        "ui_codepoints": 1273,
+        "ui_non_ascii_codepoints": 1199,
         "total_codepoints": 1736,
-        "additional_coverage": "Printable ASCII, Latin-1, Latin Extended-A, Cyrillic, punctuation, spaces, arrows, controller symbols and the replacement character.",
+        "additional_coverage": "Printable ASCII, Latin-1, Latin Extended-A, Cyrillic, punctuation, spaces, arrows, controller symbols, five CJK characters from earlier UI text and the replacement character.",
         "additional_ranges": [
           "U+0020-007E", "U+00A0-017F", "U+0400-04FF", "U+2007", "U+2009", "U+2010-2027",
           "U+202F-203F", "U+20AC", "U+2122", "U+2190-2199", "U+21D0", "U+21D2", "U+21D4",
           "U+21E6-21E9", "U+2212", "U+25A0-25A1", "U+25B2-25B3", "U+25B6-25B7", "U+25BC-25BD",
-          "U+25C0-25C1", "U+25C6-25C7", "U+25CB", "U+25CF", "U+25EF", "U+2713", "U+3000", "U+FFFD"
+          "U+25C0-25C1", "U+25C6-25C7", "U+25CB", "U+25CF", "U+25EF", "U+2713", "U+3000",
+          "U+56F3", "U+6765", "U+69CB", "U+7AEF", "U+AD6C", "U+FFFD"
         ]
       }
     },

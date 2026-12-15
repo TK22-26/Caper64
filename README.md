@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <a href="#windows"><img src="art/windows.svg" height="46" alt="Windows x64 setup for the ZIP"></a>
+  <a href="https://github.com/TK22-26/Caper64/releases/download/v1.0/Caper64-1.0-Windows-x64.zip"><img src="art/windows.svg" height="46" alt="Download Caper64 for Windows x64 (ZIP)"></a>
   <a href="#linux"><img src="art/linux.svg" height="46" alt="Linux x64 setup for the AppImage or tarball"></a>
 </p>
 
@@ -36,7 +36,7 @@
 
 ## Get started
 
-Choose **Caper64 1.0** for [Windows](#windows) or [Linux](#linux), or [build it from source](BUILD.md).
+Download **[Caper64 1.0](https://github.com/TK22-26/Caper64/releases/tag/v1.0)** for [Windows](#windows) or [Linux](#linux), or [build it from source](BUILD.md). The release includes SHA-256 checksums for all three packages.
 
 ### 1. Check your setup
 
@@ -50,14 +50,14 @@ Choose **Caper64 1.0** for [Windows](#windows) or [Linux](#linux), or [build it 
 
 #### Windows
 
-Extract the entire ZIP and open **`Caper64.exe`**. Keep the `bin`, `languages` and `ui` folders beside it. Install the [Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) if needed.
+Download the [Windows x64 ZIP](https://github.com/TK22-26/Caper64/releases/download/v1.0/Caper64-1.0-Windows-x64.zip), extract it and open **`Caper64.exe`**. Keep the `bin`, `languages` and `ui` folders beside it. Install the [Microsoft Visual C++ x64 runtime](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist) if needed.
 
 #### Linux
 
 | Package | Start the launcher |
 | --- | --- |
-| AppImage | Run `chmod +x Caper64-1.0-Linux-x64.AppImage`, then `./Caper64-1.0-Linux-x64.AppImage`. |
-| `.tar.gz` | Extract the archive, open the extracted folder in a terminal and run `./AppRun`. This also works without FUSE. |
+| [AppImage](https://github.com/TK22-26/Caper64/releases/download/v1.0/Caper64-1.0-Linux-x64.AppImage) | Run `chmod +x Caper64-1.0-Linux-x64.AppImage`, then `./Caper64-1.0-Linux-x64.AppImage`. |
+| [Tarball (.tar.gz)](https://github.com/TK22-26/Caper64/releases/download/v1.0/Caper64-1.0-Linux-x64.tar.gz) | Extract the archive, open the extracted folder in a terminal and run `./AppRun`. This also works without FUSE. |
 
 ### 3. Solve the mystery
 
@@ -82,7 +82,7 @@ Start with the original framing, timing and English text. **Enhancements** in th
 | Option | What changes |
 | --- | --- |
 | Language | Choose from [10 languages](#languages) for the launcher, settings and game text. |
-| Aspect ratio | Widen the 3D view to 16:9, 16:10, 21:9 or 32:9, or match the display. The HUD stays centered. Pure 2D screens retain their original shape. |
+| Aspect ratio | Widen the 3D view to 16:9, 16:10, 21:9 or 32:9, or match the display. **Widescreen breaks geometry in some scenes.** Choose **Original (4:3)** to avoid this. |
 | High refresh rate | Interpolate movement at the display rate or select 60, 90, 120, 144, 165 or 240 FPS. Game logic and sound keep their original timing. |
 | Upscaling | Use AMD FSR 1 to reconstruct a higher-resolution picture when the source is smaller than the output. |
 | Save backups | Keep up to ten previous Controller Pak images for each cartridge revision. [Restore a backup](#saves) from the launcher. |
@@ -98,7 +98,7 @@ Open **Video → Window mode** in either menu. **Windowed** is resizable. **Bord
 
 **Resolution** sets internal detail independently of the window and aspect ratio. Choose **Window** for automatic scaling or **1x**, **2x** or **4x** for a fixed scale. With FSR 1 on, **Window** chooses a lower internal scale when possible. Fixed scales are respected.
 
-Wider views can reveal unfinished scenery at the edges of a room. Select **Original (4:3)** for the original camera framing. High refresh is limited by the display and GPU. Camera cuts, pauses and some transitions can skip interpolation.
+The HUD stays centered in widescreen, and 2D screens keep their original shape. High refresh is limited by the display and GPU. Camera cuts, pauses and some transitions can skip interpolation.
 
 Windows builds with [NVIDIA DLSS Frame Generation](BUILD.md#nvidia-dlss-frame-generation-on-windows) offer an experimental 2× mode under **High refresh rate**. It requires a supported GPU, Windows hardware scheduling and NVIDIA’s separate runtime.
 

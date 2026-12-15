@@ -38,7 +38,7 @@
 "Continuez à jouer dans la nouvelle langue sans redémarrer.",
 "Seul l’anglais est installé.",
 "Élargit le champ de vision en conservant les proportions de l’image.",
-"Des zones inachevées peuvent apparaître sur les côtés. Choisissez Original pour retrouver le cadrage initial.",
+"En écran large, certains décors se déforment. Choisissez Original (4:3) pour l’éviter.",
 "Fluidifie les mouvements en créant des images entre les mises à jour du jeu.",
 "Le jeu garde sa vitesse d’origine. L’écran limite le nombre d’images par seconde.",
 "Améliore la netteté quand la résolution de rendu est inférieure à la résolution de sortie.",

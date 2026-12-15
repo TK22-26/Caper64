@@ -157,6 +157,7 @@
     {
       "id": "aspect",
       "label": "Aspect ratio",
+      "help": "Widescreen breaks geometry in some scenes. Use Original (4:3) to avoid this.",
       "choices": [
         {
           "label": "Original (4:3)",

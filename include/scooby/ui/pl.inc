@@ -38,7 +38,7 @@
 "Graj dalej w nowym języku bez ponownego uruchamiania.",
 "Zainstalowano tylko język angielski.",
 "Poszerza pole widzenia i zachowuje proporcje obrazu.",
-"Na brzegach mogą być widoczne niedokończone elementy. Wybierz „Oryginalne”, by przywrócić kadr.",
+"W trybie panoramicznym w części scen widać błędy geometrii. Wybierz „Oryginalne (4:3)”.",
 "Dodatkowe klatki między aktualizacjami gry wygładzają ruch.",
 "Tempo gry się nie zmienia. Liczba klatek zależy od możliwości ekranu.",
 "Wyostrza obraz, gdy rozdzielczość renderowania jest niższa od rozdzielczości wyjściowej.",

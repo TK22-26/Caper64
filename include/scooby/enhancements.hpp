@@ -8,6 +8,8 @@ namespace scooby::frontend {
 // system's output size, render scale, camera shape and timing are independent.
 inline constexpr std::array<const char*,3> window_labels{"Windowed","Borderless","Fullscreen"};
 inline constexpr std::array<const char*,6> aspect_labels{"Original (4:3)","16:9","16:10","21:9","32:9","Match display"};
+inline constexpr char aspect_warning[] =
+    "Widescreen breaks geometry in some scenes. Use Original (4:3) to avoid this.";
 inline constexpr std::array<const char*,9> refresh_labels{
     "Original","Match display","60 FPS","90 FPS","120 FPS","144 FPS","165 FPS","240 FPS","DLSS Frame Generation"};
 static_assert(refresh_rates.size()==refresh_labels.size());

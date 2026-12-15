@@ -38,7 +38,7 @@
 "Continue jogando no novo idioma sem reiniciar.",
 "Só o inglês está instalado.",
 "Veja mais do cenário sem distorcer a imagem.",
-"Algumas cenas podem ter bordas incompletas. Selecione Original para voltar ao enquadramento inicial.",
+"A tela larga distorce o cenário em algumas cenas. Escolha Original (4:3) para evitar isso.",
 "Suaviza o movimento gerando quadros entre as atualizações do jogo.",
 "O jogo mantém a velocidade original. A tela limita a taxa de quadros.",
 "Melhora a nitidez quando a resolução de renderização é menor que a de saída.",

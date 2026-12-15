@@ -313,7 +313,7 @@ struct Panel : Canvas {
         return s.dialog == Dialog::closed && ((s.row == i && select) || (click && over(r)));
     }
 
-    struct Help { std::string title, body, note; };
+    struct Help { std::string title, body, note; bool warning=false; };
     Help help;
     void group(float y, const char* title) {
         text(left+2,y,24,lime,title,span-32);
@@ -429,7 +429,7 @@ struct Panel : Canvas {
         case 0: help={labels[0],"Change the launcher, menus and game text together. Voices stay in English.",
             n>1 ? "Continue playing in the new language without restarting." : "Only English is installed."};break;
         case 1: help={labels[1],"Show a wider view of the world while keeping the original proportions.",
-            "Some scenes may show unfinished edges. Choose Original for the original framing."};break;
+            aspect_warning,true};break;
         case 2:
             if(game.refresh==dlss_frame_generation)
                 help={scooby::frontend::refresh_labels.back(),"NVIDIA DLSS adds one frame between rendered frames. Game speed stays the same.",
@@ -673,9 +673,9 @@ struct Panel : Canvas {
             cy += leading;
         }
         cy += 26;
-        if (!notes.empty()) fill({x+26,cy-10,4,leading*notes.size()-8},lime,2);
+        if (!notes.empty()) fill({x+26,cy-10,4,leading*notes.size()-8},help.warning ? peach : lime,2);
         for (const auto& note : notes) {
-            text(x+43,cy,size,lilac,note,w-70,0,true);
+            text(x+43,cy,size,help.warning ? peach : lilac,note,w-70,0,true);
             cy += leading;
         }
     }

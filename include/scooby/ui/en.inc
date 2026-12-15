@@ -38,7 +38,7 @@
 "Continue playing in the new language without restarting.",
 "Only English is installed.",
 "Show a wider view of the world while keeping the original proportions.",
-"Some scenes may show unfinished edges. Choose Original for the original framing.",
+"Widescreen breaks geometry in some scenes. Use Original (4:3) to avoid this.",
 "Smooth movement by drawing extra frames between game updates.",
 "The game runs at its original speed. Your display limits the frame rate.",
 "Reconstruct a sharper picture when the render resolution is lower than the output size.",
