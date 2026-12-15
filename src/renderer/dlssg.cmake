@@ -48,8 +48,7 @@ endfunction()
 
 # Retain matching so VertexProcessor has previous world transforms. Each
 # workload supplies one real frame when Streamline is doing the interpolation.
-set(workload "${RT64_SOURCE}/src/hle/rt64_workload_queue.cpp")
-read_pinned_source("${workload}" "6e53030e8899c42347b51e67879fcb9679ad487ac067c192612c432d85bca4a4")
+set(source "${caper_workload_source}")
 string(REPLACE "#include \"rt64_workload_queue.h\""
     "#include \"rt64_workload_queue.h\"\n#include \"dlssg/capture.hpp\"" source "${source}")
 string(REPLACE "ElapsedTimer workloadTimer;"

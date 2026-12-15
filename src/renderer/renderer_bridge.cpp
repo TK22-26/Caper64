@@ -86,6 +86,7 @@ struct Context {
     std::array<uint8_t,4096> dmem{},imem{};
     std::array<uint32_t,8> dpc{};
     std::array<uint32_t,14> vi{},last_vi{};
+    uint32_t scene_buffer=0;
     uint32_t mi=0;
     std::unique_ptr<RT64::Application> app;
     explicit Context(bool fallback=false): generation(prefs.game,fallback) {}
@@ -148,6 +149,24 @@ struct Context {
     }
     void present() {
         const auto previous=app->state->presentId;
+        if(scene_buffer && scooby::frontend::interpolate(prefs.game)) {
+            // The VI interrupt runs before the game swaps buffers. Two
+            // retraces may both name the old image, then a later pair can
+            // name both images. Present each finished scene on its first
+            // retrace. Only adjust our copy of the progressive VI registers.
+            const auto screen=app->core.decodeVI();
+            const auto game_buffer=[](uint32_t address) {
+                // The two 480 x 240 color buffers in geometry/graphics.cpp.
+                return address==0x38F800u || address==0x3C7C00u;
+            };
+            if(screen.visible() && !screen.status.serrate && screen.status.type==VI_STATUS_TYPE_16_BIT &&
+               screen.width==480 && game_buffer(screen.fbAddress()) && game_buffer(scene_buffer)) {
+                vi[1]=scene_buffer+screen.width*2;
+                // A changed scanline alone would queue a second wait behind
+                // the whole batch and stall audio. RT64 still checks RAM.
+                vi[4]=0;
+            }
+        }
         last_vi=vi;
         app->updateScreen();
         if(ready || app->state->presentId==previous || !app->state->lastScreenVI.visible()) return;
@@ -458,10 +477,11 @@ int scooby_renderer_task(void* opaque,const uint8_t* rsp,const uint32_t* vi,Scoo
             auto function=gbi->map[op]; ensure(function!=nullptr,"unknown graphics opcode");
             if(watch_scene) {
                 auto& scene=c.presentation.scenes.current;
-                if(dl->w0==0xDB080000 && dl->w1==0x3200CF00) {
+                // Some rooms use the same fog as drawHudActors. Only the
+                // command after the world view starts the HUD pass.
+                if(scene.world && !scene.hud && dl->w0==0xDB080000 && dl->w1==0x3200CF00) {
 #ifdef CAPER_HAS_DLSSG
-                    if(c.generation.recording() && scene.world && !scene.hud)
-                        caper::dlssg::mark_hud(app);
+                    if(c.generation.recording()) caper::dlssg::mark_hud(app);
 #endif
                     scene.hud=true;
                 }
@@ -493,6 +513,8 @@ int scooby_renderer_task(void* opaque,const uint8_t* rsp,const uint32_t* vi,Scoo
         if(auto* fb=state.framebufferManager.find(result->address)) {
             result->width=fb->width; result->height=fb->height; result->pixel_size=fb->siz;
         }
+        c.scene_buffer=c.presentation.previous_interpolation && c.presentation.scenes.current.complete() &&
+                       result->width==480 && result->height==240 ? result->address : 0;
         return 1;
     } catch(const std::exception& error) {
         if(opaque) static_cast<Context*>(opaque)->generation.pause();

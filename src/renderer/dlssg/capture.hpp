@@ -1,4 +1,5 @@
 #pragma once
+#include "../camera_shot.hpp"
 #include <array>
 #include <cstdint>
 
@@ -20,7 +21,7 @@ namespace plume {
 namespace caper::dlssg {
 // Called on the game thread, before RT64 assigns the next workload ID.
 void mark_hud(RT64::Application& app) noexcept;
-void capture_scene(RT64::Application& app,bool enabled,const std::array<uint32_t,3>& shot) noexcept;
+void capture_scene(RT64::Application& app,bool enabled,const CameraShot& shot) noexcept;
 void discard_scene() noexcept;
 
 // Workload thread. Record the world before the first HUD camera changes it.

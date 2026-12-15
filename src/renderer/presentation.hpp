@@ -1,11 +1,11 @@
 #pragma once
+#include "camera_shot.hpp"
 #include "hle/rt64_application.h"
 #include "scooby/preferences.hpp"
 #include "scooby/view.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstring>
 #include <mutex>
 
 namespace caper {
@@ -19,23 +19,14 @@ void use_fsr1(bool enabled);
 struct SceneSequence {
     struct Camera {
         std::array<float,9> axes{};
-        std::array<uint32_t,3> shot{};
+        CameraShot shot{};
         bool world=false, hud=false;
         bool complete() const { return world && hud; }
     };
     Camera current{}, previous{};
     void begin(const uint8_t* ram,bool usa11) {
         current={};
-        if(!ram) return;
-        // The view matrix omits translation (objects are eye-relative).
-        // A cut to a parallel camera can have an identical rotation. Compare
-        // the level, room and active camera from player/scene.hpp and player.hpp.
-        const auto word=[&](uint32_t offset) {
-            uint32_t value;
-            std::memcpy(&value,ram+offset+(usa11?0x60:0),sizeof(value));
-            return value;
-        };
-        current.shot={word(0xBB970),word(0xBB060),word(0xC0268)};
+        current.shot=CameraShot::read(ram,usa11);
     }
     void matrix(const RT64::RSP& rsp) {
         if(current.world || current.hud || rsp.projectionMatrixStackSize<1) return;

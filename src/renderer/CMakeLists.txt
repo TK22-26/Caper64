@@ -107,10 +107,31 @@ string(REPLACE "// Create the framebuffers if necessary."
 if(NOT source MATCHES "lastBatch == present.workloadId")
     message(FATAL_ERROR "Cannot place the interpolation replay check")
 endif()
+set(caper_presenter_source "${source}")
+
+# Camera cuts must also break the object matcher's velocity history. Patch
+# the pinned worker in the build directory for both renderer builds.
+set(workload "${RT64_SOURCE}/src/hle/rt64_workload_queue.cpp")
+read_pinned_source("${workload}" "6e53030e8899c42347b51e67879fcb9679ad487ac067c192612c432d85bca4a4")
+target_include_directories(rt64 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+string(REPLACE "#include \"rt64_workload_queue.h\""
+    "#include \"rt64_workload_queue.h\"\n#include \"scene_motion.hpp\"" source "${source}")
+set(native_motion "workloadConfig.targetRate > 0 && !workload.paused")
 if(CAPER_HAS_DLSSG)
-    set(caper_presenter_source "${source}")
+    set(native_motion "!frameGeneration && ${native_motion}")
+endif()
+string(REPLACE "matchingProfiler.end();"
+    "if (${native_motion}) caper::interpolate_motion(curFrame, workload.viOriginalRate == 0);\n                    matchingProfiler.end();"
+    source "${source}")
+if(NOT source MATCHES "caper::interpolate_motion")
+    message(FATAL_ERROR "Cannot place camera motion handling")
+endif()
+if(CAPER_HAS_DLSSG)
+    set(caper_workload_source "${source}")
     include(dlssg.cmake)
 else()
+    use_patched_source(rt64 "${workload}")
+    set(source "${caper_presenter_source}")
     use_patched_source(rt64 "${presenter}")
 endif()
 

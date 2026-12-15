@@ -20,7 +20,7 @@ using namespace RT64;
 struct Scene {
     uint64_t id=0;
     uint32_t hud_start=0;
-    std::array<uint32_t,3> shot{};
+    CameraShot shot{};
     bool active=false,cut=true;
 };
 
@@ -98,7 +98,7 @@ void mark_hud(Application& app) noexcept {
     marker_call=pending.gameCallCount+uint32_t(app.state->drawCall.triangleCount!=0);
 }
 
-void capture_scene(Application& app,bool enabled,const std::array<uint32_t,3>& shot) noexcept {
+void capture_scene(Application& app,bool enabled,const CameraShot& shot) noexcept {
     const uint64_t id=app.state->workloadId+1;
     const std::scoped_lock guard(lock);
     const bool valid=enabled && marker_id==id && marker_call>0;
